@@ -14,6 +14,16 @@ The product owner defines what to build, authorizes an engineering phase, resolv
 | [Current state and gaps](docs/product/CURRENT_STATE_AND_GAPS.md) | Evidence-based maturity assessment as of December 8, 2026 |
 | [Engineering guardrails](docs/engineering/ENGINEERING_GUARDRAILS.md) | Rules for safe, genuine and repeatable execution |
 
+## Architecture audit and delivery
+
+| Document | Purpose |
+| --- | --- |
+| [Architecture audit](docs/audit/README.md) | Point-in-time cross-repository findings and evidence |
+| [Delivery control](docs/delivery/README.md) | Workflow for continuing ECC development across threads |
+| [Roadmap](docs/delivery/ROADMAP.md) | Ten dependency-driven implementation work packages |
+| [Current delivery state](docs/delivery/STATE.json) | Authoritative active package, status and outstanding verification |
+| [New-thread prompt](docs/delivery/NEW_THREAD_PROMPT.md) | Reusable ChatGPT Project continuation instructions |
+
 ## Current state
 
 As of December 8, 2026, Alpha.7g.6c has demonstrated the constrained Phase 02 qualification application's implementation, independent review, advisory assessment, controlled promotion, post-promotion verification and isolated rollback. The promoted candidate is verified but Baseline 003 is not yet accepted. General-purpose plan execution, autonomous orchestration, exploratory QA and autonomous correction remain incomplete.
@@ -24,4 +34,4 @@ The production goal is not to accumulate more project-specific gates. It is to e
 
 This repository is intended for ECC controller and UI source, reusable engineering workflows, tests and product documentation. The customized native Zed agent is maintained separately. Application source and its project artifacts may be co-located in the ECC working codebase under project-specific boundaries; credentials, live runtime state, private evidence, generated dependencies and local environment files must not be published here.
 
-The source import is pending. This initial commit contains product documentation, not the installed controller.
+The Alpha.7g.6c controller source has been imported. The clean checkout is not yet independently runnable because required qualification inputs are missing. See the delivery state for the current work package and evidence disposition. The installed runtime is separate from GitHub source.
