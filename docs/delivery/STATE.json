@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "roadmapVersion": "1.0",
+  "roadmapVersion": "1.1",
   "updatedAt": "2026-12-08",
   "activePackage": "WP01",
   "authoritativeBranches": {
@@ -96,7 +96,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/2026-12-08-INITIAL-STATE.md",
+  "latestHandoff": "docs/delivery/handoffs/2026-12-08-GITHUB-FIRST-ADOPTION.md",
   "pendingDelivery": null,
   "blockers": [
     "Clean repository missing required qualification plan inputs and root fixtures; recover only sanitized source assets.",
@@ -104,6 +104,17 @@
     "Baseline 003 verified but explicit local acceptance pending.",
     "Zed upstream tag visibility not confirmed; commit comparison verified."
   ],
-  "nextAction": "Start WP01 in a new thread using NEW_THREAD_PROMPT.md; inspect current repository heads and obtain missing non-sensitive fixture assets from the installed host if necessary.",
-  "productionAccepted": false
+  "nextAction": "Start WP01 using NEW_THREAD_PROMPT.md. Inspect current repository heads, recover missing non-sensitive fixtures if necessary, commit implementation to scoped remote work branch, provide pinned local qualification commands, and reconcile reports before requesting integration approval.",
+  "productionAccepted": false,
+  "deliveryWorkflow": {
+    "version": "2.0",
+    "mode": "github_first",
+    "policy": "docs/delivery/GITHUB_DEVELOPMENT_WORKFLOW.md",
+    "qualificationProtocol": "docs/delivery/QUALIFICATION_PROTOCOL.md",
+    "implementationDelivery": "remote_work_branch",
+    "ownerQualification": "local_pinned_commits_and_sanitized_report",
+    "integration": "explicit_owner_approval_then_verified_integration",
+    "standardQualificationTooling": "planned_in_WP01",
+    "downloadableUpdates": "exception_only_with_owner_approval"
+  }
 }
