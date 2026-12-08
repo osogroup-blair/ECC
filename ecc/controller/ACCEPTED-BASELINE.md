@@ -1,0 +1,9 @@
+# Alpha.7g.3c accepted local baseline
+
+This release records revision 2 for `qualification-app` after explicit local operator acceptance of the exact current review fingerprint. It reuses `project_source_snapshots`, retaining the original snapshot, and commits the successor snapshot and immutable `project_accepted_baselines` receipt in one SQLite transaction. The receipt records the predecessor fingerprint, recovery evidence, candidate and engineering lineage, verified post-promotion report, qualified disposable rollback and bound historical advisory archive. Phase 01, T01/T02 and R01–R05 completion are projections of the accepted receipt; the original reviewed plan is never edited.
+
+The controller recomputes the preview and checks all bound evidence before and during commit, including the original project documents, the full registered application tree and exact candidate/recovery bytes. It also requires no registered rollback attempt and no active project, verification or rollback work. An existing accepted receipt is never overwritten. A later mismatch is reported as `drift_or_evidence_unverified`; no replay or source restoration is authorized.
+
+No application file writes, new inference, or production acceptance occur. The older single-promotion lock remains deliberately in place until a subsequent assignment adapter can resolve and authorize work against the accepted baseline. The legacy registered rollback endpoint cannot change an accepted baseline; future rollback must be a new governed revision. Historical post-promotion and rollback records remain unchanged. Release is bounded to the first qualified project and successor revision, not a generalized multi-revision engine.
+
+Tests use real SQLite and local source/recovery operations with test-only browser/advisory status projections; installed live qualification is separate.

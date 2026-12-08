@@ -1,0 +1,13 @@
+{
+  "version": "alpha.6e.3-v1",
+  "provider": "oso-router",
+  "endpoint": "https://models.oso.group/v1/chat/completions",
+  "defaultModel": "oso/auto",
+  "roleModels": {"browser_cycle":"oso/auto","implementation":"oso/auto","correction":"oso/auto","validation":"oso/auto"},
+  "credential": ".secrets/oso-router-api-key",
+  "mockFallback": false,
+  "scope": "synthetic_only",
+  "taskBudgets": {"native-browser-cycle":7,"real-model-correction":4,"independent-native-review":2,"review-correction-cycle":10},
+  "maxResponseBytes": 262144,
+  "maxRequestBytes": 1048576
+}

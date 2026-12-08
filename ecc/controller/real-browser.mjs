@@ -1,0 +1,36 @@
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {sha} from './state.mjs';
+const plan=JSON.parse(readFileSync(new URL('../../project/plans/real-browser-qualification.json',import.meta.url)));
+export const isRouterPlan=p=>JSON.stringify(p)===JSON.stringify(plan);
+export const claimsRouterPlan=p=>p.version===plan.version||p.project?.name===plan.project.name;
+export const PROMPT="Investigate the synthetic task board completion and persistence defect using the ECC browser tools. Follow the approved safety workflow: open_board, add_fixture_task, complete_fixture_task, reload_board, inspect_board. Inspect the observations; only if completion remains Pending after reload and inspection, request apply_approved_correction. Use one tool per turn with empty arguments, no other tools. After correction, report the observed defect and correction result. Do not claim acceptance; ECC independently restarts and tests the application.";
+export const OPS=["open_board", "add_fixture_task", "complete_fixture_task", "reload_board", "inspect_board", "apply_approved_correction"];
+export const SYSTEM="You are the native ECC qualification agent. Follow the approved workflow and interpret the actual returned observations. Do not fabricate observations, code changes, or acceptance. Tool calls must have empty JSON objects as arguments.";
+export const DESCRIPTIONS={"open_board": "Open the synthetic task board.", "add_fixture_task": "Add the fixed synthetic task Inspect roof.", "complete_fixture_task": "Click the fixed task completion button.", "reload_board": "Reload the board to check persistence.", "inspect_board": "Inspect the visible task status.", "apply_approved_correction": "Request the preapproved exact repair only after all five observations confirm the defect."};
+export const PIN="8d68aa6b94bcf6ac199e95ebec4d817cd138fc75f0bedd07992c33b1d6a52e68";
+export const UPSTREAM=JSON.parse(readFileSync(new URL('../integrations/qualification/ecc-router-policy.json',import.meta.url))).endpoint;
+const need=(v,m)=>{if(!v)throw Error(m)};
+const canon=x=>Array.isArray(x)?'['+x.map(canon).join(',')+']':x&&typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':JSON.stringify(x);
+const eq=(a,b)=>canon(a)===canon(b),hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+export function verifyRouterLedger(read,map,i,s){
+ const identity=read('native/router-native-intent.json'),receipt=read('native/router-native-receipt.json'),summary=read('native/router-ledger-summary.json');
+ const expected={sessionId:i.sessionId,requestId:i.requestId,promptSha256:i.promptSha256,inputArtifactSha256:i.inputArtifactSha256,driverSha256:PIN,scope:'controller_synthetic_browser',liveProvider:true,assignmentId:i.assignmentId,contextHash:i.contextHash,runId:i.runId,taskId:i.taskId,driverPin:i.driverPin};
+ need(eq(identity,expected)&&receipt.intentSha256===map.get('native/router-native-intent.json')&&eq(receipt.receipt,{accepted:true,requestId:i.requestId,duplicate:false}),'Router native identity mismatch');
+ need(s.nativeStatus==='Idle'&&s.outcome?.stopReason==='EndTurn'&&s.waitingForConfirmation===false&&Array.isArray(s.pendingPermissions)&&s.pendingPermissions.length===0&&s.toolCallCount===6,'Unclean native termination');
+ const audit=read('native/mcp-audit.json'),proxy=read('native/proxy-audit.json');need(Array.isArray(audit)&&audit.length===6&&Array.isArray(proxy),'Router audit mismatch');
+ let delivered=0,rejected=0;for(const p of proxy){if(p.status===200){need(p.complete===true&&p.model==='oso/auto'&&p.taskIndex===1&&Number.isSafeInteger(p.bytes)&&p.bytes>0&&eq([...p.tools].sort(),[...OPS].sort()),'Invalid proxy delivery');delivered++;}else{need(eq(p,{status:400,reason:'Expected exactly six scoped native tools'}),'Unexpected proxy failure');rejected++;}}
+ need(delivered===7,'Expected seven complete deliveries');
+ const files=[...map.keys()].filter(n=>n.startsWith('native/router-dispatch/'));need(files.length===14,'Unexpected dispatch ledger files');
+ const history=[],usage=[],ids=[],tools=OPS.map(name=>({type:'function',function:{name,description:DESCRIPTIONS[name],parameters:{type:'object',properties:{},additionalProperties:false}}}));const seen=new Set();
+ for(let seq=1;seq<=7;seq++){
+  if(seq>1){const a=audit[seq-2],v=a.observation,status=seq===2?'Absent':'Pending';need(a.tool===OPS[seq-2]&&a.decision==='allowed'&&v.heading==='Task board'&&v.taskStatus===status,'Invalid MCP observation');const obs={state:'observed',taskVerified:false,heading:'Task board',taskStatus:status};if(seq===7){need(v.correction==='CORRECTION_APPLIED'&&v.operationId==='browser-fix-1'&&v.requiresRestartAndIndependentRegression===true,'Invalid repair observation');Object.assign(obs,{correction:'CORRECTION_APPLIED',operationId:'browser-fix-1',requiresRestartAndIndependentRegression:true});}history.push({role:'tool',tool_call_id:history.at(-1).tool_calls[0].id,content:canon(obs)});}
+  const prefix='native/router-dispatch/'+String(seq).padStart(2,'0'),intent=read(prefix+'-intent.json'),r=read(prefix+'-receipt.json');const request={model:'oso/auto',messages:[{role:'system',content:SYSTEM},{role:'user',content:PROMPT},...history],tools,tool_choice:seq<7?'required':'none',parallel_tool_calls:false,stream:false,max_tokens:2048};
+  need(eq(intent,{...identity,sequence:seq,requestSha256:sha(canon(request)),request,state:'dispatch_intent',endpoint:UPSTREAM}),'Router outbound request mismatch');need(r.sequence===seq&&r.intentSha256===map.get(prefix+'-intent.json')&&r.state==='response_validated'&&r.liveProvider===true&&r.decision===(seq<7?OPS[seq-1]:'final_report')&&hash(r.responseSha256)&&hash(r.translatedResponseSha256),'Router receipt mismatch');
+  const m=r.validatedMessage;need(m?.role==='assistant','Invalid assistant record');if(seq<7){const c=m.tool_calls?.[0];need(m.tool_calls?.length===1&&m.content===null&&c.type==='function'&&/^[A-Za-z0-9_-]{1,128}$/.test(c.id)&&!seen.has(c.id)&&eq(c.function,{name:OPS[seq-1],arguments:'{}'}),'Invalid tool receipt');seen.add(c.id);history.push(m);}else need(typeof m.content==='string'&&Buffer.byteLength(m.content)>0&&Buffer.byteLength(m.content)<=8192&&!m.tool_calls,'Invalid final report');
+  need(r.usage===null||typeof r.usage==='object'&&!Array.isArray(r.usage)&&Object.entries(r.usage).every(([k,v])=>['prompt_tokens','completion_tokens','total_tokens'].includes(k)&&Number.isSafeInteger(v)&&v>=0),'Invalid usage');usage.push(r.usage);need(r.providerResponseId===null||typeof r.providerResponseId==='string'&&/^[A-Za-z0-9_.:-]{1,200}$/.test(r.providerResponseId),'Invalid provider ID');ids.push(r.providerResponseId);
+ }
+ need(eq(summary,{identity,reservedRequests:7,validatedResponses:7,nativeProxyDeliveries:7,localToolCatalogRejections:rejected,liveProvider:true,mockFallback:false,providerResponseIds:ids,usage,productionAccepted:false}),'Router summary mismatch');
+ const totals=Object.fromEntries(['prompt_tokens','completion_tokens','total_tokens'].map(k=>[k,usage.every(u=>Number.isSafeInteger(u?.[k]))?usage.reduce((n,u)=>n+u[k],0):null]));
+ return {providerRequests:7,usage:totals,usageByRequest:usage,providerResponseIds:ids,localToolCatalogRejections:rejected,ledgerSummarySha256:map.get('native/router-ledger-summary.json'),model:'oso/auto',mockFallback:false};
+}

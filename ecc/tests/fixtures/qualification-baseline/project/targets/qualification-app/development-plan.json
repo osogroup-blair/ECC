@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "2.0",
+  "version": "0.1.0-project-preview",
+  "project": {"name": "Qualification application · project-bound exercise", "purpose": "Register the actual local application and prepare a bounded UI enhancement", "workspace": "application"},
+  "phases": [{"id": "01", "name": "Message form enhancement", "objective": "Preserve baseline behavior and add a Clear action.", "dependencies": [], "tasks": [{"id":"T01","name":"Implement Clear action"},{"id":"T02","name":"Independently validate the browser and API"}], "requirements": [{"id":"R01","name":"Health endpoint"},{"id":"R02","name":"Accessible form"},{"id":"R03","name":"Existing message validation"},{"id":"R04","name":"Clear action"},{"id":"R05","name":"Regression preservation"}], "acceptanceCriteria": ["Independent browser and API evidence passes", "Owner accepts verified product requirements in a later eligible release"]}]
+}

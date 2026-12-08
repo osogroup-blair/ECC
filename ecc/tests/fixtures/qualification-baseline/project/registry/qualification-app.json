@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "id": "qualification-app",
+  "name": "Qualification application",
+  "workspace": "application",
+  "sources": [
+    {"role": "context", "path": "project/targets/qualification-app/context.md"},
+    {"role": "architecture", "path": "project/targets/qualification-app/architecture.md"},
+    {"role": "requirements", "path": "project/targets/qualification-app/requirements.md"},
+    {"role": "plan", "path": "project/targets/qualification-app/development-plan.json"},
+    {"role": "application", "path": "application/src/server.mjs"},
+    {"role": "application", "path": "application/src/index.html"},
+    {"role": "application", "path": "application/README.md"},
+    {"role": "application", "path": "application/tests/README.md"}
+  ]
+}

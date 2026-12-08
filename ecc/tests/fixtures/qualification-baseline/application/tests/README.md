@@ -1,0 +1,1 @@
+Application-specific tests belong here. The initial trusted qualification runner lives in `ecc/validation/run_browser.py` so that the controller owns the fixed foundation checks. Future generated application tests must be validated against pinned acceptance criteria.
