@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "2.0",
+  "version": "1.0.0-alpha.6e.2",
+  "executionMode": "scoped-qualification-v1",
+  "project": {
+    "name": "Real Model Router browser qualification",
+    "purpose": "Synthetic browser workflow via live OSO Model Router; seven requests maximum, no mock fallback. Ordered scoped tools and exact preapproved repair."
+  },
+  "phases": [
+    {
+      "id": "01",
+      "name": "Real-model browser correction",
+      "objective": "Execute native Zed browser correction via the live router and independently reverify its evidence.",
+      "dependencies": [],
+      "requirements": [
+        {
+          "id": "R01",
+          "name": "Native browser correction qualification passes"
+        },
+        {
+          "id": "R02",
+          "name": "Independent evidence hash verification passes"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T01",
+          "name": "Execute native browser correction",
+          "adapter": "native-browser-cycle",
+          "dependencies": [],
+          "requirementIds": [
+            "R01"
+          ]
+        },
+        {
+          "id": "T02",
+          "name": "Independently reverify task evidence",
+          "adapter": "verify-native-evidence",
+          "dependencies": [
+            "T01"
+          ],
+          "requirementIds": [
+            "R02"
+          ]
+        }
+      ],
+      "acceptanceCriteria": [
+        "All tasks verified and evidence intact",
+        "Owner acknowledges qualification only"
+      ]
+    }
+  ]
+}
