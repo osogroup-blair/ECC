@@ -91,7 +91,7 @@ async function smoke(cwd,env,logs,report){
 async function qualify(expected,zedDir){
   const runId=randomUUID(),startedAt=new Date().toISOString(),pre=inspect(expected,zedDir);
   const out=mkdtempSync(join(tmpdir(),'ecc-wp01-report-'));chmodSync(out,0o700);
-  const report={schemaVersion:'1.0',workPackage:'WP01',runId,startedAt,finishedAt:null,...pre,build:{status:'not_run',commands:[]},deterministicTests:{status:'not_run',passed:null,failed:null,skipped:null,commands:[]},liveQualification:{required:false,status:'not_required',authorized:false,runIds:[],evidence:[],usage:null,rationale:'WP01 source and isolated boot only; historical acceptance separate'},exitCriteria:[],cleanup:{status:'not_run'},status:'blocked'};
+  const report={schemaVersion:'1.0',workPackage:'WP01',runId,startedAt,finishedAt:null,...pre,blockers:[...pre.blockers],build:{status:'not_run',commands:[]},deterministicTests:{status:'not_run',passed:null,failed:null,skipped:null,commands:[]},liveQualification:{required:false,status:'not_required',authorized:false,runIds:[],evidence:[],usage:null,rationale:'WP01 source and isolated boot only; historical acceptance separate'},exitCriteria:[],cleanup:{status:'not_run'},status:'blocked'};
   let scratch;
   try{
     if(!report.blockers.length){
@@ -116,8 +116,9 @@ async function qualify(expected,zedDir){
       const py=files(join(cwd,'ecc/tests'),'-test.py');
       need(js.length&&py.length,'Test inventory empty');
       const result=logged(process.execPath,['--test',...js],cwd,env,join(out,'node.log'),900000);
+      if(result.exitCode===null){report.cleanup={status:'uncertain'};throw Error('Node test process outcome uncertain');}
       const entries=[{command:'node --test (all discovered .test.mjs)',files:js,...result,counts:nodeCounts(readFileSync(join(out,'node.log'),'utf8'))}];
-      for(const p of py){const name=p.split('/').pop();const log=join(out,name+'.log');const r=logged('python3',[p],cwd,env,log,120000);entries.push({command:'python3 '+p,...r,counts:pythonCounts(readFileSync(log,'utf8'),r.exitCode)});}
+      for(const p of py){const name=p.split('/').pop();const log=join(out,name+'.log');const r=logged('python3',[p],cwd,env,log,120000);entries.push({command:'python3 '+p,...r,counts:pythonCounts(readFileSync(log,'utf8'),r.exitCode)});if(r.exitCode===null){report.cleanup={status:'uncertain'};throw Error('Python test process outcome uncertain');}}
       const total=k=>entries.every(e=>Number.isInteger(e.counts[k]))?entries.reduce((n,e)=>n+e.counts[k],0):null;
       report.deterministicTests={status:entries.every(e=>e.status==='passed'&&Number.isInteger(e.counts.passed)&&e.counts.skipped===0&&(e.counts.cancelled??0)===0&&(e.counts.todo??0)===0)?'passed':'failed',passed:total('passed'),failed:total('failed'),skipped:total('skipped'),commands:entries};
       report.boot=await smoke(cwd,env,out,report);
