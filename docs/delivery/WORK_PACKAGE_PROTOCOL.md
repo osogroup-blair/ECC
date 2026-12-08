@@ -1,5 +1,7 @@
 # Work-package execution and handoff protocol
 
+Version 2.0 | 2026-12-08. [GitHub-first workflow](GITHUB_DEVELOPMENT_WORKFLOW.md) and [qualification protocol](QUALIFICATION_PROTOCOL.md) govern all packages.
+
 ## 1. Recover authoritative context
 
 At the start of each thread, access both GitHub repositories. Read the current ECC main head, Zed-ECC ecc/main head, STATE.json, ROADMAP.md, relevant handoffs, product documents and audit. Inspect actual source and diffs from exact commits. Do not rely on remembered upgrade versions. If a working branch or pending delivery exists, inspect it before starting anything new. If GitHub is unavailable, state the blocker and request only the missing export or access; do not invent code.
@@ -12,9 +14,9 @@ Read state and dependency gates. First reconcile outstanding owner qualification
 
 ## 3. Implementation and source control
 
-Default: develop on a work branch named delivery/wpNN-short-name from the inspected current base; for Zed use a corresponding work branch from ecc/main only when needed. Record base commits and proposed commits. Do not force push, overwrite unrelated owner work, change visibility, merge or deploy without owner authorization. If the owner explicitly requests direct commits, follow that scope. Keep Zed fork changes minimal and version the ECC compatibility contract.
+Commit the implementation directly to GitHub on delivery/wpNN-short-name from the inspected authoritative base; use a corresponding Zed branch only when needed. Reconcile an existing pending branch before creating another. Record base/candidate full SHAs and compatibility pins; inspect the committed diff. Commit corrections to the same branch. Do not force push, overwrite concurrent work, change visibility, merge unapproved code or deploy. The owner has adopted GitHub-first delivery and authorizes scoped implementation-branch writes and sanitized delivery metadata updates on main. Integrating code into an authoritative branch requires separate explicit approval of the qualified commits.
 
-Provide actual source changes, tests and docs. Prefer a downloadable unified patch or ZIP of changed/new files plus a manifest with paths, base SHA(s), hashes, explicit deletions and apply/rollback instructions. If connector commits are available, commit to the work branch and provide exact commit/branch and commands to fetch/review/apply; if a downloadable artifact can be produced, also supply it. Do not invent a sandbox link. If local artifact generation is unavailable, repository commits and reproducible git commands are the delivery, and disclose the limitation. Use one authoritative patch/commit, not two divergent copies.
+Default delivery is remote Git commits plus exact local fetch/checkout/fast-forward, build, qualification and recovery commands. ZIPs and installers are exceptions only with explicit approval if GitHub-first is blocked. Never present a second divergent implementation. Owner should not need to commit/push routine implementation changes. Stop on local divergence or identity mismatch.
 
 Never upload credentials, private runtime SQLite, raw inference archives, screenshots, backups, customer data, or machine-specific secrets. No broad rsync of live runtime. Use sanitized fixtures. Preserve immutable history and verify scope. Avoid project-specific production branches and new adapters where reusable existing behavior suffices.
 
@@ -24,13 +26,13 @@ Run feasible deterministic tests against actual code, not just syntax or a propo
 
 Distinguish source implementation, deterministic test results, installed live qualification and owner acceptance. Record actual hashes, run IDs, receipt IDs, timestamps and evidence references when safe. Unknown costs remain unknown. No automatic replay of uncertain operations. No production promotion.
 
-## 5. Return update files and a complete handoff
+## 5. Deliver GitHub commits and a complete handoff
 
 Each thread must deliver:
 - Work package ID, goal and changes with relevant file paths and architecture decisions.
-- Base and result commits for each affected repo, work branch, changed/new/deleted file inventory and downloadable update artifact where possible; otherwise exact Git commands.
+- Base and result commits for each affected repo, work branch, changed/new/deleted file inventory, exact pinned checkout and qualification commands; no routine downloadable installer.
 - Validation performed, exact results, limitations, known regressions, installed verification commands and expected status shapes (label expected vs observed).
-- Safe application instructions (check working tree, preserve runtime, verify compatibility, build/restart only as needed) and rollback/recovery instructions.
+- Safe local checkout instructions (check working tree, verify exact SHA, preserve runtime, verify compatibility, build/restart only as needed) and rollback/recovery instructions. Report path and expected versus observed results.
 - A handoff Markdown file at docs/delivery/handoffs/WPnn-<date>-<sequence>.md and an updated STATE.json proposal/commit. Include the next action and dependency, not an unverified completion assertion.
 - One explicit next-thread prompt when ready to advance; when qualification is pending, tell owner to return the actual report first. No promises of background work.
 
@@ -38,8 +40,8 @@ The handoff contains: package/status, repos/base/result commits, summary, files,
 
 ## 6. State and advancement
 
-Allowed package statuses: not_started, ready, in_progress, partial, awaiting_application, awaiting_qualification, blocked, completed. Completed requires all package exit criteria, evidence, and any required owner acceptance; a generated patch is not completed. Record implementation commit separately from qualified installed version. Do not claim a test or owner action not observed.
+Allowed package statuses: not_started, ready, in_progress, partial, awaiting_application, awaiting_qualification, blocked, completed. Completed requires all package exit criteria, evidence, any required owner acceptance, explicit integration approval, verified integration of qualified source into authoritative branches and updated handoff/state. A commit or generated patch is not completed. Record implementation commit separately from qualified installed version. Do not claim a test or owner action not observed.
 
-STATE.json on main is the shared handoff pointer. Work branches can propose state changes but the authoritative state is main after owner-approved integration. For pending unmerged work, update main delivery metadata only with the owner's authority or give the owner an explicit state update to apply; reconcile actual branch heads and prior handoff before new work. Do not advance activePackage while any exit criterion remains pending. When completed, append evidence reference and mark next dependency-satisfied package ready. Never erase completed entries or audit snapshots. Check latest main before writing to avoid overwriting concurrent work; use non-force commits.
+STATE.json on main is the shared handoff pointer. Record pendingDelivery on main with branch/base/candidate SHAs, compatibility, handoff, commands and outstanding gates; the adopted workflow authorizes these metadata-only changes. Code integration still requires owner approval. Reconcile actual branch heads and prior handoff before new work. When both repos change, qualify the exact pair, integrate in documented order and track partial integration. Recheck expected head and base before merge; verify resulting code trees and requalify if executable bytes changed. Clear pendingDelivery only after verified completion. Do not advance activePackage while any exit criterion remains pending. When completed, append evidence reference and mark next dependency-satisfied package ready. Never erase completed entries or audit snapshots. Check latest main before writing to avoid overwriting concurrent work; use non-force commits.
 
 If work is blocked, persist exact missing dependency or verification and smallest next action. If a roadmap adjustment is necessary, document rationale and get owner approval before changing product scope. The goal is fewer human coordination steps, not more micro-releases.
