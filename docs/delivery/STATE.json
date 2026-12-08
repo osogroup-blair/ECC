@@ -27,10 +27,25 @@
   "packages": [
     {
       "id": "WP01",
-      "status": "ready",
-      "handoff": null,
-      "implementationCommits": null,
-      "qualification": null
+      "status": "partial",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-01.md",
+      "implementationCommits": {
+        "ECC": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
+        "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+      },
+      "qualification": {
+        "status": "blocked",
+        "sourceToolingTests": {
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "environment": "Node 22.16.0",
+          "exactBlobMatch": true
+        },
+        "fullSuite": "not_run",
+        "installed": "not_run",
+        "ownerAcceptance": false
+      }
     },
     {
       "id": "WP02",
@@ -96,15 +111,41 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/2026-12-08-GITHUB-FIRST-ADOPTION.md",
-  "pendingDelivery": null,
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-01.md",
+  "pendingDelivery": {
+    "workPackage": "WP01",
+    "status": "partial",
+    "branch": "delivery/wp01-reproducible-qualification",
+    "base": {
+      "ECC": "11aefba1480d3c4eba4979c23bc0ae44ab3340f8",
+      "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+    },
+    "candidate": {
+      "ECC": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
+      "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+    },
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-01.md",
+    "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
+    "commands": "set -e\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp01-reproducible-qualification\nSHA=d5827e67cf6b58a23d6a4af59755e1e99cfb7024\ngit -C \"$ECC\" fetch origin \"$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnpm run test:wp01\nnpm run qualify -- \"$SHA\" \"$ZED\" || test \"$?\" -eq 1\nEXPORT=$(mktemp -d \"$HOME/ecc-wp01-export.XXXXXX\")/plans\nnpm run export:wp01-plans -- \"$HIST\" \"$EXPORT\"\nprintf 'Private plan export: %s\\n' \"$EXPORT\"",
+    "requiredOwnerAction": "Return reviewed six original plan files and manifest, WP01 tooling test output, and blocked report; no integration or acceptance approval requested yet.",
+    "outstandingGates": [
+      "original tracked plans",
+      "full deterministic suite",
+      "isolated boot",
+      "managed lifecycle and build",
+      "native executable provenance",
+      "historical Baseline 003 acceptance",
+      "explicit integration approval and verified integration"
+    ]
+  },
   "blockers": [
-    "Clean repository missing required qualification plan inputs and root fixtures; recover only sanitized source assets.",
-    "Full installed regression suite not verified.",
-    "Baseline 003 verified but explicit local acceptance pending.",
-    "Zed upstream tag visibility not confirmed; commit comparison verified."
+    "Six original qualification plans missing from tracked source; targeted export implemented; return reviewed bytes and hashes.",
+    "Full deterministic suite and clean isolated boot not verified.",
+    "Managed runtime lifecycle, native binary/build provenance and browser dependencies not yet qualified.",
+    "Baseline 003 verified in prior installed report but explicit local acceptance pending.",
+    "Zed upstream tag visibility not confirmed; commit comparison previously verified."
   ],
-  "nextAction": "Start WP01 using NEW_THREAD_PROMPT.md. Inspect current repository heads, recover missing non-sensitive fixtures if necessary, commit implementation to scoped remote work branch, provide pinned local qualification commands, and reconcile reports before requesting integration approval.",
+  "nextAction": "Continue WP01 on pending branch. Owner runs pinned detached worktree commands in latest handoff and returns reviewed original plans, manifest, tooling test output and blocked qualification report. Commit approved plan bytes to same branch, run full suite and close remaining gates before requesting integration approval.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
