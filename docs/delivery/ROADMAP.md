@@ -1,11 +1,11 @@
 # ECC product delivery roadmap
-Version 1.0 | 2026-12-08
+Version 1.1 | 2026-12-08
 
 ## Goal and approach
 
 Deliver the [target user experience](../product/TARGET_USER_EXPERIENCE.md) and satisfy the [Definition of Complete](../product/DEFINITION_OF_COMPLETE.md). This plan is derived from the [architectural audit](../audit/2026-12-08-ARCHITECTURAL-AUDIT.md). Preserve the already qualified native agent, live inference, SQLite, evidence, promotion and recovery mechanisms. Move qualification-specific logic out of the reusable production path. Keep ECC and Zed-ECC separate, with an explicit compatibility contract. Do not introduce Temporal, distributed services, additional agent engines or a speculative rewrite.
 
-A work package is a substantial, coherent increment suitable for a new ChatGPT thread, not one isolated API or one micro-release. It includes implementation, tests, docs and a handoff. If a package cannot be completed in one thread, deliver a working bounded subset and mark it partial with exact remaining tasks. Never advance just because a patch was generated.
+A work package is a substantial, coherent increment suitable for a new ChatGPT thread, not one isolated API or one micro-release. It includes implementation, tests, docs and a handoff. If a package cannot be completed in one thread, deliver a working bounded subset and mark it partial with exact remaining tasks. Never advance just because code was committed. The permanent delivery method is [GitHub-first](GITHUB_DEVELOPMENT_WORKFLOW.md); see [qualification protocol](QUALIFICATION_PROTOCOL.md).
 
 ## Work package sequence
 
@@ -29,13 +29,14 @@ WP01–WP10 are identifiers, not version numbers or time estimates. Sequence is 
 **Purpose:** establish a reliable Git-managed baseline and close the old Phase 02 without creating another fixed successor.
 
 Scope:
+- Establish reproducible GitHub-first delivery and local tooling: documented bootstrap, doctor, build, start/stop, test, qualify and diagnostics commands, pinned ECC/Zed compatibility and build provenance, safe isolated runtime paths, structured sanitized reports with exact commit identity, test totals and exit criteria. Use the existing package scripts where possible; no silent sudo or automatic live inference. Implement the standard qualification interface and demonstrate a complete branch fetch/qualification/report loop. Keep owner approval and verified integration as explicit gates; no new custom update installers as the default.
 - Inventory actual repository trees and pinned installed versions, startup inputs, tests, driver manifests, dependency requirements and Git ignore rules. Verify exact Zed base/head and tag availability; compare actual runtime binary/build provenance rather than assume it matches the repository.
 - Recover missing non-sensitive qualification plan and registry/application fixtures from the installed checkout or existing repository fixtures, preserving their bytes where qualified hashes depend on them. If unavailable, provide a targeted allowlisted export command; do not invent originals. Keep runtime, provider secrets, private evidence and customer data local.
 - Decouple deterministic tests from installed root state; make clean bootstrap reproducible, document Node/Python/Chromium/Zed dependencies, create a compatibility manifest and full suite command. Keep source-only, deterministic and live tests distinct. No mock inference in live qualifications.
 - Close Baseline 003 using the exact verified Phase 02 lineage and explicit owner acceptance. Reuse a minimal safe baseline acceptance path; do not add a new application-specific successor. Preserve Baseline 002, accepted historical evidence, and the actual promoted source. If the installed receipts are unavailable, implementation may be delivered but qualification remains blocked.
 - Verify no tracked credentials or private runtime artifacts in the new changes. Owner controls repository visibility; do not change visibility automatically.
 
-Exit: clean clone installs/boots and has independently runnable full deterministic suite with actual results (failures triaged, no hidden exclusions); pinned Zed compatibility documented; installed Baseline 003 explicitly accepted and evidence-linked, or remain awaiting qualification with exact commands. Existing working installation stays intact until validated migration. No new application functionality or inference is required. Separate Git source commit from installed runtime acceptance.
+Exit: documented GitHub-first branch checkout, repeatable local qualification command and sanitized report are demonstrated; clean clone installs/boots and has independently runnable full deterministic suite with actual results (failures triaged, no hidden exclusions); pinned Zed compatibility documented; installed Baseline 003 explicitly accepted and evidence-linked, or remain awaiting qualification with exact commands. Existing working installation stays intact until validated migration. No new application functionality or inference is required. Separate Git source commit from installed runtime acceptance.
 
 ## WP02 — Reusable project and engineering domain
 
