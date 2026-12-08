@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1.0",
+  "eccSourceBaseline": "72216f638792537544253bb468d46102fc6c9f3e",
+  "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
+  "zedUpstream": "610ea4b8de1c6e887f03563f067278002f41256e",
+  "nativeBinaryProvenance": "not_verified",
+  "bridgeProtocolVersion": null,
+  "nodeMinimum": "22.13",
+  "notes": "Exact source compatibility pin; not an installed binary attestation."
+}
