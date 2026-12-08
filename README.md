@@ -21,6 +21,8 @@ The product owner defines what to build, authorizes an engineering phase, resolv
 | [Architecture audit](docs/audit/README.md) | Point-in-time cross-repository findings and evidence |
 | [Delivery control](docs/delivery/README.md) | Workflow for continuing ECC development across threads |
 | [Roadmap](docs/delivery/ROADMAP.md) | Ten dependency-driven implementation work packages |
+| [GitHub-first development](docs/delivery/GITHUB_DEVELOPMENT_WORKFLOW.md) | Permanent branch, local qualification and integration workflow |
+| [Qualification protocol](docs/delivery/QUALIFICATION_PROTOCOL.md) | Exact source identity, evidence and report contract |
 | [Current delivery state](docs/delivery/STATE.json) | Authoritative active package, status and outstanding verification |
 | [New-thread prompt](docs/delivery/NEW_THREAD_PROMPT.md) | Reusable ChatGPT Project continuation instructions |
 
