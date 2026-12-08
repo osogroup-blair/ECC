@@ -28,21 +28,42 @@
     {
       "id": "WP01",
       "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-01.md",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-02.md",
       "implementationCommits": {
-        "ECC": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
+        "ECC": "6a5b4c57167458a6f6f5097944120b9beb752985",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
       },
       "qualification": {
         "status": "blocked",
-        "sourceToolingTests": {
-          "passed": 3,
-          "failed": 0,
-          "skipped": 0,
-          "environment": "Node 22.16.0",
-          "exactBlobMatch": true
+        "previousOwnerReport": {
+          "candidate": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
+          "runId": "7cdd0e05-13d0-4082-883c-cd6137f3bb14",
+          "sha256": "f05cd7bde0e47e9dfdd6c6927afb8190cdf34b72b28a1f28ecaecc2c89139542",
+          "sourceToolingTests": {
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0
+          },
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "driverIntegrity": true
         },
-        "fullSuite": "not_run",
+        "recoveredPlans": {
+          "verified": 6,
+          "required": 6,
+          "remoteExactBlobMatch": true,
+          "schemaPassed": 6,
+          "manifest": "docs/delivery/WP01-recovered-plans.json"
+        },
+        "currentCandidateChecks": {
+          "pureNetworkGuard": {
+            "passed": 6,
+            "total": 6
+          },
+          "shellSyntax": "passed",
+          "fullSuite": "not_run",
+          "ubuntuNamespace": "not_run"
+        },
         "installed": "not_run",
         "ownerAcceptance": false
       }
@@ -111,7 +132,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-01.md",
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-02.md",
   "pendingDelivery": {
     "workPackage": "WP01",
     "status": "partial",
@@ -121,15 +142,14 @@
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
     "candidate": {
-      "ECC": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
+      "ECC": "6a5b4c57167458a6f6f5097944120b9beb752985",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-01.md",
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-02.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
-    "commands": "set -e\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp01-reproducible-qualification\nSHA=d5827e67cf6b58a23d6a4af59755e1e99cfb7024\ngit -C \"$ECC\" fetch origin \"$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnpm run test:wp01\nnpm run qualify -- \"$SHA\" \"$ZED\" || test \"$?\" -eq 1\nEXPORT=$(mktemp -d \"$HOME/ecc-wp01-export.XXXXXX\")/plans\nnpm run export:wp01-plans -- \"$HIST\" \"$EXPORT\"\nprintf 'Private plan export: %s\\n' \"$EXPORT\"",
-    "requiredOwnerAction": "Return reviewed six original plan files and manifest, WP01 tooling test output, and blocked report; no integration or acceptance approval requested yet.",
+    "commands": "(\nset -e\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp01-reproducible-qualification\nSHA=6a5b4c57167458a6f6f5097944120b9beb752985\ngit -C \"$ECC\" fetch origin \"$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnode --check scripts/wp01.mjs\nbash -n scripts/wp01-isolated.sh\nnpm run test:wp01\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp /tmp/ecc-wp01-terminal.XXXXXX)\nset +e\nnpm run qualify:isolated -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=${PIPESTATUS[0]}\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  cp -- \"$REPORT\" \"$HOME/Downloads/WP01-report-02.json\"\n  printf '\\nUpload: %s\\n' \"$HOME/Downloads/WP01-report-02.json\"\nelse\n  printf '\\nNo report created; return terminal output. Exit: %s\\n' \"$RC\"\nfi\nprintf 'WP01 worktree: %s\\n' \"$WORK\"\n)",
+    "requiredOwnerAction": "Run pinned isolated source qualification; return terminal output and WP01-report-02.json, or terminal output if isolation unavailable.",
     "outstandingGates": [
-      "original tracked plans",
       "full deterministic suite",
       "isolated boot",
       "managed lifecycle and build",
@@ -139,13 +159,12 @@
     ]
   },
   "blockers": [
-    "Six original qualification plans missing from tracked source; targeted export implemented; return reviewed bytes and hashes.",
-    "Full deterministic suite and clean isolated boot not verified.",
+    "Full deterministic suite and clean isolated boot not verified; owner Linux namespace qualification pending.",
     "Managed runtime lifecycle, native binary/build provenance and browser dependencies not yet qualified.",
     "Baseline 003 verified in prior installed report but explicit local acceptance pending.",
     "Zed upstream tag visibility not confirmed; commit comparison previously verified."
   ],
-  "nextAction": "Continue WP01 on pending branch. Owner runs pinned detached worktree commands in latest handoff and returns reviewed original plans, manifest, tooling test output and blocked qualification report. Commit approved plan bytes to same branch, run full suite and close remaining gates before requesting integration approval.",
+  "nextAction": "Continue WP01 on pending branch. Six reviewed original plans recovered, committed byte-for-byte, remote hashes and schema verified. Owner runs pinned isolated full regression in latest handoff and returns report and terminal output. Correct failures and close remaining gates before requesting integration approval.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
