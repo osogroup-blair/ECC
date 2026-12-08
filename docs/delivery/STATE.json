@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "1.0",
+  "roadmapVersion": "1.0",
+  "updatedAt": "2026-12-08",
+  "activePackage": "WP01",
+  "authoritativeBranches": {
+    "ECC": "main",
+    "zedECC": "ecc/main"
+  },
+  "sourceBaseline": {
+    "ECC": "72216f638792537544253bb468d46102fc6c9f3e",
+    "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
+    "zedUpstream": "610ea4b8de1c6e887f03563f067278002f41256e"
+  },
+  "installedQualification": {
+    "reportedECCVersion": "1.0.0-alpha.7g.6c",
+    "lastAcceptedBaseline": 2,
+    "promotedCandidateRevision": 3,
+    "postPromotion": "verified",
+    "isolatedRollback": "verified",
+    "baseline003Accepted": false,
+    "verificationId": "b5997b64-c5c6-4688-a9fe-d3a9800c8d52",
+    "receiptSha256": "f420371606f84dc36289adee8ed8fb9f3fd3189c9ca540f1775691922ce4c665",
+    "fullInstalledRegression": "not_verified",
+    "evidenceSource": "User-provided installed endpoint response; not independently retrieved by this documentation commit"
+  },
+  "packages": [
+    {
+      "id": "WP01",
+      "status": "ready",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    },
+    {
+      "id": "WP02",
+      "status": "not_started",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    },
+    {
+      "id": "WP03",
+      "status": "not_started",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    },
+    {
+      "id": "WP04",
+      "status": "not_started",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    },
+    {
+      "id": "WP05",
+      "status": "not_started",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    },
+    {
+      "id": "WP06",
+      "status": "not_started",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    },
+    {
+      "id": "WP07",
+      "status": "not_started",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    },
+    {
+      "id": "WP08",
+      "status": "not_started",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    },
+    {
+      "id": "WP09",
+      "status": "not_started",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    },
+    {
+      "id": "WP10",
+      "status": "not_started",
+      "handoff": null,
+      "implementationCommits": null,
+      "qualification": null
+    }
+  ],
+  "latestHandoff": "docs/delivery/handoffs/2026-12-08-INITIAL-STATE.md",
+  "pendingDelivery": null,
+  "blockers": [
+    "Clean repository missing required qualification plan inputs and root fixtures; recover only sanitized source assets.",
+    "Full installed regression suite not verified.",
+    "Baseline 003 verified but explicit local acceptance pending.",
+    "Zed upstream tag visibility not confirmed; commit comparison verified."
+  ],
+  "nextAction": "Start WP01 in a new thread using NEW_THREAD_PROMPT.md; inspect current repository heads and obtain missing non-sensitive fixture assets from the installed host if necessary.",
+  "productionAccepted": false
+}
