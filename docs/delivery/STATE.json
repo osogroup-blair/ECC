@@ -744,7 +744,7 @@
           "genuineBridge": "passed"
         },
         "integrationReview": {
-          "status": "awaiting_explicit_approval",
+          "status": "approved_pending_merge",
           "technicalQualification": "passed",
           "qualifiedCandidate": {
             "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
@@ -762,7 +762,25 @@
           },
           "mainDivergence": "delivery metadata only; disjoint from 33 qualified candidate files",
           "zedIntegrationRequired": false,
-          "productionDeploymentAuthorized": false
+          "productionDeploymentAuthorized": false,
+          "ownerApproval": {
+            "status": "approved",
+            "scope": "WP01 source integration only, through PR #1; no production deployment or historical installed runtime replacement",
+            "source": "Explicit product owner message in this conversation",
+            "candidate": {
+              "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+              "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+            }
+          },
+          "mergeIntent": {
+            "pullRequest": 1,
+            "method": "merge",
+            "expectedHead": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+            "mainBeforeIntent": "acd467c831ef2dacfb2117367026ddfaeace42ab",
+            "qualifiedTree": "759e9984e50f48216bb8b8e5d5813adc5c17143d",
+            "automaticReplay": false,
+            "verification": "compare merged leaf paths, modes and object IDs with qualified candidate plus authoritative metadata"
+          }
         }
       }
     },
@@ -846,17 +864,16 @@
     "handoff": "docs/delivery/handoffs/WP01-2026-12-08-16.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
     "commands": null,
-    "requiredOwnerAction": "Explicitly approve source integration of ECC d249612fb941e5fbbc4a9de24a75e432da4fa8a2 into main with unchanged Zed-ECC 4390df9a23579a796848a7e5e8013bd9587f7262. No additional host commands or reports required.",
+    "requiredOwnerAction": "None; approved exact pair awaiting verified integration.",
     "outstandingGates": [
-      "Explicit exact-pair integration approval",
-      "Recheck main and PR head; merge with expected head; verify resulting qualified source tree and retained metadata; record completion"
+      "Merge PR #1 with expected qualified head; verify resulting tree and metadata; record completion"
     ],
     "nativeCommands": null,
     "nativeCommandsDeferred": false,
     "acceptanceCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=7cbb45e24821b6be5cf4a32eb41b99448e8e16b1\nFP=2a7896e90e5dc8931a2513035432210de3a404024d621e8930bef7b18b805420\ntest \"$(id -u)\" -ne 0\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nif pgrep -f '[e]cc/controller/server\\.mjs' >/dev/null; then\n  echo 'ECC controller still present; stop through normal service/launch mechanism first.'; exit 1\nfi\nmkdir -p \"$HOME/Downloads\"\nREVIEW=$(mktemp \"$HOME/Downloads/WP01-baseline-preaccept.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$REVIEW\"\nnode -e 'const x=JSON.parse(require(\"fs\").readFileSync(process.argv[1])); if(x.status!==\"ready\"||x.fingerprint!==process.argv[2]||x.localBaselineAccepted!==false||x.productionAccepted!==false||x.dispatchAllowed!==false)process.exit(1)' \"$REVIEW\" \"$FP\"\nBACKUP=$(mktemp -d \"$HOME/WP01-baseline003-private.XXXXXX\")\nOUT=$(mktemp \"$HOME/Downloads/WP01-baseline-acceptance.XXXXXX.json\")\nprintf 'Private backup directory (retain locally): %s\\n' \"$BACKUP\"\nnode scripts/wp01-baseline.mjs accept \"$HIST\" \"$FP\" \"$FP\" \\\n  \"Owner explicitly approved exact reviewed Baseline 003 for local acceptance only; no production or source integration authorization.\" \"$BACKUP\" > \"$OUT\"\nPOST=$(mktemp \"$HOME/Downloads/WP01-baseline-verified.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$POST\"\nnode -e 'const fs=require(\"fs\"),c=require(\"crypto\"),a=JSON.parse(fs.readFileSync(process.argv[1])),b=JSON.parse(fs.readFileSync(process.argv[2])),fp=process.argv[3],backup=c.createHash(\"sha256\").update(fs.readFileSync(process.argv[4])).digest(\"hex\");if(![a,b].every(x=>x.status===\"accepted\"&&x.fingerprint===fp&&x.localBaselineAccepted===true&&x.productionAccepted===false&&x.dispatchAllowed===false&&x.stateBackupSha256===backup&&/^[a-f0-9]{64}$/.test(x.receiptHash))||a.receiptHash!==b.receiptHash)process.exit(1)' \"$OUT\" \"$POST\" \"$FP\" \"$BACKUP/state.sqlite\"\nprintf 'Upload acceptance: %s\\nUpload verification: %s\\n' \"$OUT\" \"$POST\"\nsha256sum \"$OUT\" \"$POST\"\nprintf 'Keep private backup, intent, and historical evidence intact.\\n'\n)",
     "acceptanceCommandsDeferred": true,
     "integrationReview": {
-      "status": "awaiting_explicit_approval",
+      "status": "approved_pending_merge",
       "technicalQualification": "passed",
       "qualifiedCandidate": {
         "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
@@ -874,13 +891,31 @@
       },
       "mainDivergence": "delivery metadata only; disjoint from 33 qualified candidate files",
       "zedIntegrationRequired": false,
-      "productionDeploymentAuthorized": false
+      "productionDeploymentAuthorized": false,
+      "ownerApproval": {
+        "status": "approved",
+        "scope": "WP01 source integration only, through PR #1; no production deployment or historical installed runtime replacement",
+        "source": "Explicit product owner message in this conversation",
+        "candidate": {
+          "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+          "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+        }
+      },
+      "mergeIntent": {
+        "pullRequest": 1,
+        "method": "merge",
+        "expectedHead": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+        "mainBeforeIntent": "acd467c831ef2dacfb2117367026ddfaeace42ab",
+        "qualifiedTree": "759e9984e50f48216bb8b8e5d5813adc5c17143d",
+        "automaticReplay": false,
+        "verification": "compare merged leaf paths, modes and object IDs with qualified candidate plus authoritative metadata"
+      }
     }
   },
   "blockers": [
-    "Technical qualification passed; explicit owner integration approval and verified merge remain mandatory. WP02 ineligible until completion."
+    "Integration approved; verified merge and completion record pending."
   ],
-  "nextAction": "Explicitly approve source integration of ECC d249612fb941e5fbbc4a9de24a75e432da4fa8a2 into main with unchanged Zed-ECC 4390df9a23579a796848a7e5e8013bd9587f7262. No additional host commands or reports required.",
+  "nextAction": "Integrate approved exact candidate; reconcile uncertain outcome before retry.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
