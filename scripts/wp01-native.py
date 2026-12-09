@@ -70,19 +70,20 @@ def safe_binary(path):
     need(stat.S_ISREG(st.st_mode) and path.resolve() == path and st.st_nlink >= 1 and st.st_uid == os.getuid() and os.access(path, os.X_OK), 'Unsafe executable')
     return {'sha256': digest(path), 'bytes': st.st_size}
 
-def bridge_probe(zed, binary, out):
-    # Reuse the existing genuine offline sandbox driver without changing its pinned source.
+def bridge_probe(zed, binary, out, *, pin=PIN, checkout=None, archive=None):
+    # Reuse the genuine offline archive-mode probe for an explicitly pinned pair.
     run(['bash', 'scripts/selftest-driver.sh'], ROOT)
     namespace = runpy.run_path(str(DRIVER))
     qualify = namespace['qualify']
-    qualify.__globals__['ROOT'] = zed
-    stage = runpy.run_path(str(ROOT/'scripts/wp01-native-bridge-input.py'))['stage']
-    checkout, archive = stage(zed,PIN['zedECC'],out)
-    assets = {'sourceCommit':PIN['zedECC'],'archiveSha256':digest(archive),'treeSha256':artifact_helpers['tree_digest'](checkout)}
+    if checkout is None and archive is None:
+        stage = runpy.run_path(str(ROOT/'scripts/wp01-native-bridge-input.py'))['stage']
+        checkout, archive = stage(zed,pin['zedECC'],out)
+    need(checkout is not None and archive is not None, 'Incomplete tracked assets')
+    assets = {'sourceCommit':pin['zedECC'],'archiveSha256':digest(archive),'treeSha256':artifact_helpers['tree_digest'](checkout)}
     log_path = out / 'native-bridge.log'
     with log_path.open('x') as log, contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
         try:
-            qualify(evidence_parent=out,checkout=checkout)
+            qualify(evidence_parent=out,checkout=checkout,zed_root=zed)
         except Exception as exc:
             print(type(exc).__name__+': '+str(exc),file=sys.stderr)
             raise
@@ -92,7 +93,7 @@ def bridge_probe(zed, binary, out):
     evidence = Path(matches[0]) / 'qualification.json'
     result = json.loads(evidence.read_text())
     need(namespace['valid_report'](result['sandbox']), 'Native sandbox verification failed')
-    expected = PIN['zedSourceContract']
+    expected = pin['zedSourceContract']
     need(result['version'] == {'protocolVersion': expected['expectedBridgeProtocol'], 'zedVersion': expected['expectedVersion']}, 'Native bridge version mismatch')
     need(result['health']['status'] == 'ok' and result['health']['promptEnabled'] is False and result['workspace']['uniqueMatch'] is True, 'Native bridge scope or workspace mismatch')
     # Existing driver checks Unix peer /proc executable against this binary and denies execution RPCs.

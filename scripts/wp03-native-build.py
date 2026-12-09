@@ -11,12 +11,15 @@ def probe(zed,binary,out):
     # Tracked dev assets only; no host repository metadata or existing user data.
     snapshot,archive=stage(zed,pin['zedECC'],out)
     helpers=native['artifact_helpers']; before=helpers['tree_digest'](snapshot)
+    legacy=native['bridge_probe'](zed,binary,out,pin=pin,checkout=snapshot,archive=archive)
+    with (out/'legacy-archive-report.json').open('x') as report_file:
+        json.dump(legacy,report_file,sort_keys=True); report_file.write('\n'); report_file.flush(); os.fsync(report_file.fileno())
     with (out/'task-bootstrap-console.log').open('x') as log:
         subprocess.run(['node',str(ROOT/'scripts/wp03-native-bootstrap.mjs'),str(binary),str(snapshot),str(out)],cwd=ROOT,stdout=log,stderr=log,stdin=subprocess.DEVNULL,check=True,timeout=300)
     native['need'](helpers['tree_digest'](snapshot)==before,'Debug assets changed')
     report=json.loads((out/'task-bootstrap-report.json').read_text())
     native['need'](report['status']=='passed' and report['liveInference'] is False,'Task bootstrap failed')
-    return {'status':'passed','scope':'task_session_bootstrap','taskBootstrap':report,'reportSha256':native['digest'](out/'task-bootstrap-report.json'),'debugAssets':{'sourceCommit':pin['zedECC'],'archiveSha256':native['digest'](archive),'treeSha256':before},'liveInference':False}
+    return {'status':'passed','scope':'task_session_bootstrap','taskBootstrap':report,'legacyArchive':legacy,'reportSha256':native['digest'](out/'task-bootstrap-report.json'),'debugAssets':{'sourceCommit':pin['zedECC'],'archiveSha256':native['digest'](archive),'treeSha256':before},'liveInference':False}
 if __name__=='__main__':
     if len(sys.argv)!=4: raise SystemExit('Usage: wp03-native-build.py ECC_SHA ZED_WORKTREE WEBRTC_ZIP')
     sys.exit(native['qualify_build'](*sys.argv[1:],pin=pin,package='WP03',probe=probe))

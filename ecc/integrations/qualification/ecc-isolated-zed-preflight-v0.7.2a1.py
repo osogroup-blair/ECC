@@ -147,10 +147,10 @@ def selftest():
     r=dict.fromkeys(EXPECTED,True); r.update(native_pid=3,window_ids=['0x1']); assert valid_report(r); r['zed_namespace_net']=False; assert not valid_report(r)
     print('PASS local command, supervisor syntax and fail-closed report validation (not actual Zed isolation)')
 
-def qualify(evidence_parent=None,checkout=None):
+def qualify(evidence_parent=None,checkout=None,*,zed_root=None):
     for name in ('bwrap','Xvfb','xdpyinfo','xwininfo','xprop','python3'):
         if not os.access('/usr/bin/'+name,os.X_OK): raise RuntimeError('BLOCKED: missing /usr/bin/'+name+'; no packages installed')
-    binary=ROOT/'target/debug/zed'; need(binary.is_file() and os.access(binary,os.X_OK),'Qualified Zed binary missing')
+    binary=(ROOT if zed_root is None else P(zed_root))/'target/debug/zed'; need(binary.is_file() and os.access(binary,os.X_OK),'Qualified Zed binary missing')
     icds=sorted(P('/usr/share/vulkan/icd.d').glob('lvp_icd*.json')); need(icds,'BLOCKED: Mesa software Vulkan (lavapipe) ICD unavailable')
     need(MESA_EGL.is_file(),'BLOCKED: Mesa EGL vendor manifest missing: '+str(MESA_EGL))
     egl=json.loads(MESA_EGL.read_text()); need(P(egl.get('ICD',{}).get('library_path','')).name=='libEGL_mesa.so.0','BLOCKED: unexpected Mesa EGL vendor manifest')
