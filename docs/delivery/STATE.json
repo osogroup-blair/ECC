@@ -2,13 +2,13 @@
   "schemaVersion": "1.0",
   "roadmapVersion": "1.1",
   "updatedAt": "2026-12-09",
-  "activePackage": "WP02",
+  "activePackage": "WP03",
   "authoritativeBranches": {
     "ECC": "main",
     "zedECC": "ecc/main"
   },
   "sourceBaseline": {
-    "ECC": "48cd60a5c8a1f58bdb22517872fc470d729144ad",
+    "ECC": "b1cdc28cf3e9622f06fe1ca671f90ad85dad652f",
     "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
     "zedUpstream": "610ea4b8de1c6e887f03563f067278002f41256e"
   },
@@ -851,8 +851,8 @@
     },
     {
       "id": "WP02",
-      "status": "awaiting_qualification",
-      "handoff": "docs/delivery/handoffs/WP02-2026-12-09-02.md",
+      "status": "completed",
+      "handoff": "docs/delivery/handoffs/WP02-2026-12-09-03.md",
       "implementationCommits": {
         "ECC": [
           "9c5feee1d2157688f6ac26eb5e7a002822bec90c",
@@ -943,14 +943,156 @@
         "qualifiedEccCandidate": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
         "scope": "Reusable project and engineering domain; no live dispatch qualification until WP03"
+      },
+      "integration": {
+        "status": "verified",
+        "pullRequest": 2,
+        "url": "https://github.com/osogroup-blair/ECC/pull/2",
+        "method": "merge",
+        "approvedCandidate": {
+          "ECC": "286be0d59c767e9ba42ca198d194c0effb2e4350",
+          "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+        },
+        "approval": {
+          "scope": "source_integration_only",
+          "ECC": "286be0d59c767e9ba42ca198d194c0effb2e4350",
+          "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
+          "confirmedQualificationExitCode": 0,
+          "source": "explicit owner message",
+          "date": "2026-12-09",
+          "productionDeploymentAuthorized": false
+        },
+        "originalDeliveryBase": "c810579f45f6f2caa9f23ae06bb48c8ed92aa605",
+        "preMergeMain": "dd1df64ad5019bf62dca4495df713b3d0acb1d6d",
+        "mergeCommit": "b1cdc28cf3e9622f06fe1ca671f90ad85dad652f",
+        "qualifiedTree": "16ac65ce25ca5adb0f1bbe8e8f43252e9891023b",
+        "mergedTree": "46b496859238b8d712fbdf5e4061177e1ed2ed4f",
+        "mergeParents": [
+          "dd1df64ad5019bf62dca4495df713b3d0acb1d6d",
+          "286be0d59c767e9ba42ca198d194c0effb2e4350"
+        ],
+        "qualifiedNonDeliveryEntries": 282,
+        "preservedDeliveryEntries": 34,
+        "mismatches": 0,
+        "allQualifiedSourceModesTypesObjectIdsMatch": true,
+        "allPreMergeDeliveryModesTypesObjectIdsMatch": true,
+        "zedAuthoritativeHead": "4390df9a23579a796848a7e5e8013bd9587f7262",
+        "executableBytesChanged": false,
+        "requalificationRequired": false,
+        "productionDeploymentAuthorized": false,
+        "historicalRuntimeReplacementAuthorized": false,
+        "verification": "PR merged readback; exact heads and parents; recursive nontruncated path/type/mode/object identity comparison, excluding docs/delivery and ancestor tree objects from source comparison; separate delivery subtree comparison"
+      },
+      "deliveryRecord": {
+        "package": "WP02",
+        "status": "completed",
+        "branch": "delivery/wp02-reusable-domain",
+        "base": {
+          "ECC": "c810579f45f6f2caa9f23ae06bb48c8ed92aa605",
+          "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+        },
+        "candidate": {
+          "ECC": "286be0d59c767e9ba42ca198d194c0effb2e4350",
+          "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+        },
+        "candidateTree": "16ac65ce25ca5adb0f1bbe8e8f43252e9891023b",
+        "files": {
+          "ecc/contracts/WP02.md": null,
+          "ecc/contracts/engineering-domain.mjs": "2c48021f7b600ae88d88290a5538ebb775d12214",
+          "ecc/controller/project-domain.mjs": "688aa6c24c7d3cfdc43f2e9cd6f4e2702988c8c0",
+          "ecc/tests/fixtures/domain/garden-planner.json": "13af8ac314d273fd0bf4237587b191d0f42ef66b",
+          "ecc/tests/fixtures/domain/library-catalog.json": "9103fd609db110f9ff4f4c12d9965a4c6d1b52f8",
+          "ecc/tests/project-domain.test.mjs": "115905a62abe3330639b6b53c0db5ca57f823354"
+        },
+        "compatibility": "unchanged Zed; WP01 bridge and historical evidence retained",
+        "handoff": "docs/delivery/handoffs/WP02-2026-12-09-02.md",
+        "qualificationCommand": "set -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nECC_SHA=286be0d59c767e9ba42ca198d194c0effb2e4350\nZED_SHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBRANCH=delivery/wp02-reusable-domain\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_SHA\"\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ngit -C \"$ECC\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\ntest -d \"$ROOT\" && test ! -L \"$ROOT\"\ntest \"$(stat -c '%u:%a' \"$ROOT\")\" = \"$(id -u):700\"\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nchmod 700 \"$Q\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nset +e\nnpm run qualify:isolated -- test \"$ECC_SHA\" \"$ZED\" \"$HIST\"\nrc=$?\nset -e\nprintf 'Qualification exit: %s\\n' \"$rc\"\ntest \"$rc\" -eq 0",
+        "integrationApproval": true,
+        "productionDeploymentAuthorized": false,
+        "qualificationReview": {
+          "status": "passed",
+          "scope": "source_test",
+          "reportWorkPackage": "WP01",
+          "reportStatus": "blocked",
+          "runId": "e11513bb-be34-4885-bf71-b71878c81471",
+          "reportSha256": "7b1cbceb8cc3f85df7a340530c0b7c850110cf77a0ca43b35903aca116f54cb7",
+          "hashSource": "computed from owner-uploaded report bytes",
+          "startedAt": "2026-12-09T07:34:06.316Z",
+          "finishedAt": "2026-12-09T07:34:30.973Z",
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "runtimeVersion": "1.0.0-alpha.7g.6c",
+          "cleanRepositories": true,
+          "originMatches": true,
+          "driverIntegrity": true,
+          "build": "passed",
+          "syntax": {
+            "javascript": 110,
+            "python": 82,
+            "shell": 3
+          },
+          "suite": {
+            "files": 64,
+            "javascriptFiles": 56,
+            "pythonFiles": 8,
+            "passed": 382,
+            "failed": 0,
+            "skipped": 0,
+            "cancelled": 0,
+            "todo": 0
+          },
+          "domainTests": {
+            "passed": 11,
+            "failed": 0
+          },
+          "isolation": "network/mount/PID isolated; source and host home read-only; historical runtime hidden",
+          "boot": "passed",
+          "cleanup": "passed",
+          "managedReceipt": {
+            "runId": "ad42c6ce-f546-4e28-ae2b-29265b6df7c7",
+            "receiptSha256": "5619faa1656d77bf2de6ac77c46b5daba5ac7fc5304663477f2341358a9f3b01",
+            "stopIntentSha256": "6ccb9e437a932921758c9d7f45110cadc30d00ae93141635dbc02ee04326dd9f"
+          },
+          "nativeProvenance": "not_run; unchanged WP01 inputs",
+          "historicalAcceptance": "not_run; previously accepted Baseline 003 retained",
+          "liveInference": "not_required",
+          "outerCommandExitCode": 0,
+          "expectedExitCode": 0,
+          "outerExitRationale": "Pinned driver returns zero for source mode when build, suite, boot and cleanup pass; report proves these predicates; actual outer shell exit not separately supplied.",
+          "outerExitConfirmation": "Explicit owner confirmation in qualification review thread"
+        },
+        "outstandingGates": [],
+        "approval": {
+          "scope": "source_integration_only",
+          "ECC": "286be0d59c767e9ba42ca198d194c0effb2e4350",
+          "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
+          "confirmedQualificationExitCode": 0,
+          "source": "explicit owner message",
+          "date": "2026-12-09",
+          "productionDeploymentAuthorized": false
+        },
+        "integrationIntent": {
+          "status": "executed_verified",
+          "head": "286be0d59c767e9ba42ca198d194c0effb2e4350",
+          "target": "main",
+          "method": "merge",
+          "preIntentBase": "96e4bf45aa76695f4ba5afee868940b1985c8684"
+        }
       }
     },
     {
       "id": "WP03",
-      "status": "not_started",
+      "status": "ready",
       "handoff": null,
       "implementationCommits": null,
-      "qualification": null
+      "qualification": null,
+      "readiness": {
+        "dependency": "WP02",
+        "verifiedIntegration": "b1cdc28cf3e9622f06fe1ca671f90ad85dad652f",
+        "qualifiedEccCandidate": "286be0d59c767e9ba42ca198d194c0effb2e4350",
+        "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
+        "scope": "General-purpose native engineering engine; genuine native Zed and live OSO Router qualification required; separate candidate-pair approval before integration"
+      }
     },
     {
       "id": "WP04",
@@ -1002,107 +1144,10 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP02-2026-12-09-02.md",
-  "pendingDelivery": {
-    "package": "WP02",
-    "status": "awaiting_qualification",
-    "branch": "delivery/wp02-reusable-domain",
-    "base": {
-      "ECC": "c810579f45f6f2caa9f23ae06bb48c8ed92aa605",
-      "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
-    },
-    "candidate": {
-      "ECC": "286be0d59c767e9ba42ca198d194c0effb2e4350",
-      "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
-    },
-    "candidateTree": "16ac65ce25ca5adb0f1bbe8e8f43252e9891023b",
-    "files": {
-      "ecc/contracts/WP02.md": null,
-      "ecc/contracts/engineering-domain.mjs": "2c48021f7b600ae88d88290a5538ebb775d12214",
-      "ecc/controller/project-domain.mjs": "688aa6c24c7d3cfdc43f2e9cd6f4e2702988c8c0",
-      "ecc/tests/fixtures/domain/garden-planner.json": "13af8ac314d273fd0bf4237587b191d0f42ef66b",
-      "ecc/tests/fixtures/domain/library-catalog.json": "9103fd609db110f9ff4f4c12d9965a4c6d1b52f8",
-      "ecc/tests/project-domain.test.mjs": "115905a62abe3330639b6b53c0db5ca57f823354"
-    },
-    "compatibility": "unchanged Zed; WP01 bridge and historical evidence retained",
-    "handoff": "docs/delivery/handoffs/WP02-2026-12-09-02.md",
-    "qualificationCommand": "set -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nECC_SHA=286be0d59c767e9ba42ca198d194c0effb2e4350\nZED_SHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBRANCH=delivery/wp02-reusable-domain\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_SHA\"\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ngit -C \"$ECC\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\ntest -d \"$ROOT\" && test ! -L \"$ROOT\"\ntest \"$(stat -c '%u:%a' \"$ROOT\")\" = \"$(id -u):700\"\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nchmod 700 \"$Q\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nset +e\nnpm run qualify:isolated -- test \"$ECC_SHA\" \"$ZED\" \"$HIST\"\nrc=$?\nset -e\nprintf 'Qualification exit: %s\\n' \"$rc\"\ntest \"$rc\" -eq 0",
-    "integrationApproval": true,
-    "productionDeploymentAuthorized": false,
-    "qualificationReview": {
-      "status": "passed",
-      "scope": "source_test",
-      "reportWorkPackage": "WP01",
-      "reportStatus": "blocked",
-      "runId": "e11513bb-be34-4885-bf71-b71878c81471",
-      "reportSha256": "7b1cbceb8cc3f85df7a340530c0b7c850110cf77a0ca43b35903aca116f54cb7",
-      "hashSource": "computed from owner-uploaded report bytes",
-      "startedAt": "2026-12-09T07:34:06.316Z",
-      "finishedAt": "2026-12-09T07:34:30.973Z",
-      "node": "24.21.0",
-      "python": "3.14.4",
-      "runtimeVersion": "1.0.0-alpha.7g.6c",
-      "cleanRepositories": true,
-      "originMatches": true,
-      "driverIntegrity": true,
-      "build": "passed",
-      "syntax": {
-        "javascript": 110,
-        "python": 82,
-        "shell": 3
-      },
-      "suite": {
-        "files": 64,
-        "javascriptFiles": 56,
-        "pythonFiles": 8,
-        "passed": 382,
-        "failed": 0,
-        "skipped": 0,
-        "cancelled": 0,
-        "todo": 0
-      },
-      "domainTests": {
-        "passed": 11,
-        "failed": 0
-      },
-      "isolation": "network/mount/PID isolated; source and host home read-only; historical runtime hidden",
-      "boot": "passed",
-      "cleanup": "passed",
-      "managedReceipt": {
-        "runId": "ad42c6ce-f546-4e28-ae2b-29265b6df7c7",
-        "receiptSha256": "5619faa1656d77bf2de6ac77c46b5daba5ac7fc5304663477f2341358a9f3b01",
-        "stopIntentSha256": "6ccb9e437a932921758c9d7f45110cadc30d00ae93141635dbc02ee04326dd9f"
-      },
-      "nativeProvenance": "not_run; unchanged WP01 inputs",
-      "historicalAcceptance": "not_run; previously accepted Baseline 003 retained",
-      "liveInference": "not_required",
-      "outerCommandExitCode": 0,
-      "expectedExitCode": 0,
-      "outerExitRationale": "Pinned driver returns zero for source mode when build, suite, boot and cleanup pass; report proves these predicates; actual outer shell exit not separately supplied.",
-      "outerExitConfirmation": "Explicit owner confirmation in qualification review thread"
-    },
-    "outstandingGates": [
-      "Create PR; verify base/head; merge expected head; verify qualified tree; record completion"
-    ],
-    "approval": {
-      "scope": "source_integration_only",
-      "ECC": "286be0d59c767e9ba42ca198d194c0effb2e4350",
-      "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
-      "confirmedQualificationExitCode": 0,
-      "source": "explicit owner message",
-      "date": "2026-12-09",
-      "productionDeploymentAuthorized": false
-    },
-    "integrationIntent": {
-      "status": "authorized_not_executed",
-      "head": "286be0d59c767e9ba42ca198d194c0effb2e4350",
-      "target": "main",
-      "method": "merge",
-      "preIntentBase": "96e4bf45aa76695f4ba5afee868940b1985c8684"
-    }
-  },
+  "latestHandoff": "docs/delivery/handoffs/WP02-2026-12-09-03.md",
+  "pendingDelivery": null,
   "blockers": [],
-  "nextAction": "Execute approved WP02 PR integration; reconcile actual outcome before any retry; verify trees before completion.",
+  "nextAction": "Synchronize authoritative ECC main and unchanged Zed ecc/main, preserve historical runtime; start WP03 in next thread.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
@@ -1116,7 +1161,7 @@
     "downloadableUpdates": "exception_only_with_owner_approval"
   },
   "previousSourceBaseline": {
-    "ECC": "72216f638792537544253bb468d46102fc6c9f3e",
+    "ECC": "48cd60a5c8a1f58bdb22517872fc470d729144ad",
     "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
     "zedUpstream": "610ea4b8de1c6e887f03563f067278002f41256e"
   }
