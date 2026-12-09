@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "1.0",
+  "projectId": "garden-planner",
+  "name": "Garden planner",
+  "revision": 1,
+  "predecessor": null,
+  "workspace": "garden",
+  "documents": {
+    "context": "Sanitized project Garden planner",
+    "architecture": "Local source and immutable sample artifact",
+    "strategy": "Prepare, verify fixture bytes, then inspect independently",
+    "decisions": [
+      "No live dispatch"
+    ]
+  },
+  "requirements": [
+    {
+      "id": "GROW-7",
+      "description": "Maintain Garden planner fixture",
+      "acceptance": "Read-only sample integrity and independent review preparation"
+    }
+  ],
+  "phases": [
+    {
+      "id": "planting",
+      "objective": "Initial scope",
+      "dependencies": [],
+      "acceptance": [
+        "Artifact review prepared"
+      ],
+      "policy": {
+        "readPaths": [
+          "beds",
+          "docs"
+        ],
+        "writePaths": [
+          "beds"
+        ],
+        "protectedPaths": [
+          "docs"
+        ],
+        "tools": [
+          "read",
+          "edit"
+        ],
+        "commands": [],
+        "egress": "local_only",
+        "limits": {
+          "maxRequests": 0,
+          "maxCorrections": 0,
+          "maxSeconds": 60
+        }
+      },
+      "tasks": [
+        {
+          "id": "review-beds",
+          "objective": "validation GROW-7",
+          "role": "validation",
+          "dependencies": [
+            "check-seed"
+          ],
+          "requirementIds": [
+            "GROW-7"
+          ],
+          "scope": {
+            "readPaths": [
+              "beds",
+              "docs"
+            ],
+            "writePaths": [],
+            "protectedPaths": [
+              "docs"
+            ],
+            "tools": [
+              "read",
+              "edit"
+            ],
+            "commands": [],
+            "egress": "local_only",
+            "limits": {
+              "maxRequests": 0,
+              "maxCorrections": 0,
+              "maxSeconds": 60
+            }
+          },
+          "check": null
+        },
+        {
+          "id": "create-beds",
+          "objective": "implementation GROW-7",
+          "role": "implementation",
+          "dependencies": [],
+          "requirementIds": [
+            "GROW-7"
+          ],
+          "scope": {
+            "readPaths": [
+              "beds",
+              "docs"
+            ],
+            "writePaths": [
+              "beds"
+            ],
+            "protectedPaths": [
+              "docs"
+            ],
+            "tools": [
+              "read",
+              "edit"
+            ],
+            "commands": [],
+            "egress": "local_only",
+            "limits": {
+              "maxRequests": 0,
+              "maxCorrections": 0,
+              "maxSeconds": 60
+            }
+          },
+          "check": null
+        },
+        {
+          "id": "check-seed",
+          "objective": "evidence_verification GROW-7",
+          "role": "evidence_verification",
+          "dependencies": [],
+          "requirementIds": [
+            "GROW-7"
+          ],
+          "scope": {
+            "readPaths": [
+              "beds",
+              "docs"
+            ],
+            "writePaths": [],
+            "protectedPaths": [
+              "docs"
+            ],
+            "tools": [
+              "read",
+              "edit"
+            ],
+            "commands": [],
+            "egress": "local_only",
+            "limits": {
+              "maxRequests": 0,
+              "maxCorrections": 0,
+              "maxSeconds": 60
+            }
+          },
+          "check": {
+            "path": "beds/seed.txt",
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          }
+        }
+      ]
+    }
+  ]
+}

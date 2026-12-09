@@ -1,0 +1,226 @@
+{
+  "schemaVersion": "1.0",
+  "projectId": "library-catalog",
+  "name": "Library catalog",
+  "revision": 1,
+  "predecessor": null,
+  "workspace": "catalog-app",
+  "documents": {
+    "context": "Sanitized project Library catalog",
+    "architecture": "Local source and immutable sample artifact",
+    "strategy": "Prepare, verify fixture bytes, then inspect independently",
+    "decisions": [
+      "No live dispatch"
+    ]
+  },
+  "requirements": [
+    {
+      "id": "CAT-1",
+      "description": "Maintain Library catalog fixture",
+      "acceptance": "Read-only sample integrity and independent review preparation"
+    }
+  ],
+  "phases": [
+    {
+      "id": "search",
+      "objective": "Subsequent phase",
+      "dependencies": [
+        "catalog"
+      ],
+      "acceptance": [
+        "Accepted predecessor required"
+      ],
+      "policy": {
+        "readPaths": [
+          "records",
+          "docs"
+        ],
+        "writePaths": [
+          "records"
+        ],
+        "protectedPaths": [
+          "docs"
+        ],
+        "tools": [
+          "read",
+          "edit"
+        ],
+        "commands": [],
+        "egress": "local_only",
+        "limits": {
+          "maxRequests": 0,
+          "maxCorrections": 0,
+          "maxSeconds": 60
+        }
+      },
+      "tasks": [
+        {
+          "id": "add-search",
+          "objective": "implementation CAT-1",
+          "role": "implementation",
+          "dependencies": [],
+          "requirementIds": [
+            "CAT-1"
+          ],
+          "scope": {
+            "readPaths": [
+              "records",
+              "docs"
+            ],
+            "writePaths": [
+              "records"
+            ],
+            "protectedPaths": [
+              "docs"
+            ],
+            "tools": [
+              "read",
+              "edit"
+            ],
+            "commands": [],
+            "egress": "local_only",
+            "limits": {
+              "maxRequests": 0,
+              "maxCorrections": 0,
+              "maxSeconds": 60
+            }
+          },
+          "check": null
+        }
+      ]
+    },
+    {
+      "id": "catalog",
+      "objective": "Initial scope",
+      "dependencies": [],
+      "acceptance": [
+        "Artifact review prepared"
+      ],
+      "policy": {
+        "readPaths": [
+          "records",
+          "docs"
+        ],
+        "writePaths": [
+          "records"
+        ],
+        "protectedPaths": [
+          "docs"
+        ],
+        "tools": [
+          "read",
+          "edit"
+        ],
+        "commands": [],
+        "egress": "local_only",
+        "limits": {
+          "maxRequests": 0,
+          "maxCorrections": 0,
+          "maxSeconds": 60
+        }
+      },
+      "tasks": [
+        {
+          "id": "review-catalog",
+          "objective": "validation CAT-1",
+          "role": "validation",
+          "dependencies": [
+            "check-sample"
+          ],
+          "requirementIds": [
+            "CAT-1"
+          ],
+          "scope": {
+            "readPaths": [
+              "records",
+              "docs"
+            ],
+            "writePaths": [],
+            "protectedPaths": [
+              "docs"
+            ],
+            "tools": [
+              "read",
+              "edit"
+            ],
+            "commands": [],
+            "egress": "local_only",
+            "limits": {
+              "maxRequests": 0,
+              "maxCorrections": 0,
+              "maxSeconds": 60
+            }
+          },
+          "check": null
+        },
+        {
+          "id": "index-books",
+          "objective": "implementation CAT-1",
+          "role": "implementation",
+          "dependencies": [],
+          "requirementIds": [
+            "CAT-1"
+          ],
+          "scope": {
+            "readPaths": [
+              "records",
+              "docs"
+            ],
+            "writePaths": [
+              "records"
+            ],
+            "protectedPaths": [
+              "docs"
+            ],
+            "tools": [
+              "read",
+              "edit"
+            ],
+            "commands": [],
+            "egress": "local_only",
+            "limits": {
+              "maxRequests": 0,
+              "maxCorrections": 0,
+              "maxSeconds": 60
+            }
+          },
+          "check": null
+        },
+        {
+          "id": "check-sample",
+          "objective": "evidence_verification CAT-1",
+          "role": "evidence_verification",
+          "dependencies": [],
+          "requirementIds": [
+            "CAT-1"
+          ],
+          "scope": {
+            "readPaths": [
+              "records",
+              "docs"
+            ],
+            "writePaths": [],
+            "protectedPaths": [
+              "docs"
+            ],
+            "tools": [
+              "read",
+              "edit"
+            ],
+            "commands": [],
+            "egress": "local_only",
+            "limits": {
+              "maxRequests": 0,
+              "maxCorrections": 0,
+              "maxSeconds": 60
+            }
+          },
+          "check": {
+            "path": "records/sample.txt",
+            "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          }
+        }
+      ]
+    }
+  ]
+}
