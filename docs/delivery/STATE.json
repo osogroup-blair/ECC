@@ -28,7 +28,7 @@
     {
       "id": "WP01",
       "status": "blocked",
-      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-06.md",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-07.md",
       "implementationCommits": {
         "ECC": "d1e7249cd5f93ebdab070d7368605c062d40b2d0",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
@@ -215,8 +215,46 @@
             "installedHistoricalBinaryVerified": false,
             "liveInference": false
           },
-          "historicalReview": "not_run",
+          "historicalReview": "ready",
           "cause": "Source isolation setup stopped before namespace entry marker; exact failing operation unknown. Native preflight failure reason not exported. Prior source exit stopped historical review."
+        },
+        "hostPreflightDiagnosis": {
+          "reportSha256": "509d16b268932e7477f15093dd03fa39e4308da6501e173fdbf4f6bb5ff3a024",
+          "sourceNamespaceExit": 1,
+          "rustcNamespaceExit": 1,
+          "cargoNamespaceExit": 1,
+          "error": "unshare: write failed /proc/self/uid_map: Operation not permitted",
+          "unprivilegedUsernsClone": 1,
+          "apparmorRestrictUnprivilegedUserns": 1,
+          "maxUserNamespaces": 124990,
+          "apparmorDenialConfirmed": false,
+          "upstreamTagMatches": true,
+          "rustToolchainListed": "1.98.1",
+          "cargoCacheDirectoryPresent": true,
+          "rustupDirectoryPresent": true,
+          "browser": {
+            "python": "3.14.4",
+            "playwright": "1.65.3",
+            "chrome": "156.0.8078.47",
+            "bubblewrap": "0.11.1"
+          },
+          "nextProbe": "Existing Bubblewrap source and native namespace feasibility, no build or regression, no host policy changes"
+        },
+        "historicalBaselineReview": {
+          "status": "ready",
+          "revision": 3,
+          "predecessorRevision": 2,
+          "reportSha256": "87b5d50172049ec4ac97f5f126d15cbf22dfacab9319e1ae1cd921497033f0bc",
+          "fingerprint": "2a7896e90e5dc8931a2513035432210de3a404024d621e8930bef7b18b805420",
+          "fingerprintRecomputed": true,
+          "verificationId": "b5997b64-c5c6-4688-a9fe-d3a9800c8d52",
+          "verificationReceiptHash": "f420371606f84dc36289adee8ed8fb9f3fd3189c9ca540f1775691922ce4c665",
+          "registeredChecksPassed": 11,
+          "restoredOriginalChecksPassed": 7,
+          "restoredNewChecksFailedAsExpected": 4,
+          "archivedEvidenceVerified": true,
+          "ownerAcceptance": false,
+          "productionAccepted": false
         }
       }
     },
@@ -284,7 +322,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-06.md",
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-07.md",
   "pendingDelivery": {
     "workPackage": "WP01",
     "status": "blocked",
@@ -297,28 +335,26 @@
       "ECC": "d1e7249cd5f93ebdab070d7368605c062d40b2d0",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-06.md",
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-07.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
-    "commands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=d1e7249cd5f93ebdab070d7368605c062d40b2d0\nZSHA=4390df9a23579a796848a7e5e8013bd9587f7262\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZSHA\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nmkdir -p \"$HOME/Downloads\"\nREVIEW=$(mktemp \"$HOME/Downloads/WP01-baseline-review.XXXXXX.json\")\nset +e\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$REVIEW\"\nBR=$?\nset -e\nprintf 'Historical review exit: %s\\nReview file: %s\\n' \"$BR\" \"$REVIEW\"\nsha256sum \"$REVIEW\"\nDIAG=$(mktemp \"$HOME/Downloads/WP01-preflight-06.XXXXXX.txt\")\n(\nset +e\nprintf 'ECC=%s\\nZed=%s\\n' \"$SHA\" \"$ZSHA\"\nprintf 'Historical review exit: %s\\n' \"$BR\"\nprintf '\\nSource namespace prerequisites:\\n'\nfor t in unshare mount ip findmnt bwrap rustup; do\n  if command -v \"$t\" >/dev/null; then echo \"$t: present\"; else echo \"$t: absent\"; fi\ndone\nfor key in kernel.unprivileged_userns_clone kernel.apparmor_restrict_unprivileged_userns user.max_user_namespaces; do\n  sysctl \"$key\" 2>/dev/null || true\ndone\nPROTECTED=$(dirname \"$(dirname \"$HIST\")\")\nunshare --user --map-root-user --mount --net --pid --fork --kill-child --mount-proc \\\n  bash -euc '\n    echo \"namespace entered\"\n    mount --make-rprivate /\n    echo \"private propagation: passed\"\n    mount --bind \"$1\" \"$1\"\n    mount -o remount,bind,ro \"$1\"\n    echo \"protected bind: passed\"\n    mount -t tmpfs -o ro,mode=0700,size=1m tmpfs \"$2\"\n    echo \"historical mask: passed\"\n    mount --bind \"$HOME\" \"$HOME\"\n    mount -o remount,bind,ro \"$HOME\"\n    echo \"home read-only: passed\"\n    ip link set lo up\n    echo \"loopback setup: passed\"\n  ' bash \"$PROTECTED\" \"$HIST\"\nprintf 'Source namespace setup exit: %s\\n' \"$?\"\nprintf '\\nNative preflight prerequisites:\\n'\nTAG=$(git -C \"$ZED\" rev-parse --verify 'v1.30.2^{commit}' 2>/dev/null)\nprintf 'Local upstream tag: %s\\n' \"$TAG\"\nif [ \"$TAG\" = 610ea4b8de1c6e887f03563f067278002f41256e ]; then echo \"Upstream tag: matches\"; else echo \"Upstream tag: missing or mismatched\"; fi\nfor d in \"$HOME/.cargo\" \"$HOME/.rustup\"; do\n  if [ -d \"$d\" ]; then echo \"$(basename \"$d\"): present\"; else echo \"$(basename \"$d\"): absent\"; fi\ndone\nfor f in \"$HOME/.cargo/config\" \"$HOME/.cargo/config.toml\" \"$HOME/.cargo/credentials\" \"$HOME/.cargo/credentials.toml\" /tmp/.cargo/config /tmp/.cargo/config.toml /.cargo/config /.cargo/config.toml; do\n  if [ -e \"$f\" ]; then printf 'External Cargo file present: %s\\n' \"$f\"; fi\ndone\nif command -v rustup >/dev/null; then\n  rustup toolchain list\n  unshare --user --map-current-user --net -- rustup run 1.98.1 rustc --version\n  printf 'Isolated rustc exit: %s\\n' \"$?\"\n  unshare --user --map-current-user --net -- rustup run 1.98.1 cargo --version\n  printf 'Isolated cargo exit: %s\\n' \"$?\"\nfi\nprintf '\\nBrowser dependencies:\\n'\nPY=\"$HOME/.local/share/ecc-playwright-venv/bin/python\"\nif [ -x \"$PY\" ]; then\n  \"$PY\" -I -c 'import platform,importlib.metadata as m; print(\"Browser Python:\",platform.python_version()); print(\"Playwright:\",m.version(\"playwright\"))'\nelse echo \"Expected browser Python absent\"; fi\nif [ -x /opt/google/chrome/chrome ]; then /opt/google/chrome/chrome --version; else echo \"Expected Chromium absent\"; fi\nif command -v bwrap >/dev/null; then bwrap --version; fi\n) 2>&1 | tee \"$DIAG\"\nprintf '\\nUpload diagnostics: %s\\n' \"$DIAG\"\nsha256sum \"$DIAG\"\n)",
-    "requiredOwnerAction": "Run independent read-only historical review and host diagnostics from handoff 06; return baseline JSON and sanitized preflight text. Do not rerun build or regression until exact preflight cause reconciled.",
+    "commands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=d1e7249cd5f93ebdab070d7368605c062d40b2d0\nZSHA=4390df9a23579a796848a7e5e8013bd9587f7262\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ntest -z \"$(git -C \"$WORK\" status --porcelain)\"\nPROTECTED=$(dirname \"$(dirname \"$HIST\")\")\nNODE=$(command -v node)\nRUSTUP=$(command -v rustup)\nmkdir -p \"$HOME/Downloads\"\nREPORT=$(mktemp \"$HOME/Downloads/WP01-isolation-07.XXXXXX.txt\")\n(\nset +e\nprintf 'ECC=%s\\nZed=%s\\n' \"$SHA\" \"$ZSHA\"\nprintf 'Host restriction: '\nsysctl -n kernel.apparmor_restrict_unprivileged_userns\nprintf 'Host namespaces: '\nfor ns in net mnt pid; do printf '%s ' \"$(readlink \"/proc/self/ns/$ns\")\"; done\nprintf '\\nSource Bubblewrap probe (no regression):\\n'\nenv -i PATH=\"$PATH\" HOME=\"$HOME\" LANG=C.UTF-8 GIT_OPTIONAL_LOCKS=0 \\\n  /usr/bin/bwrap --unshare-user --uid 0 --gid 0 \\\n  --unshare-net --unshare-pid --die-with-parent --cap-drop ALL --disable-userns \\\n  --ro-bind / / --bind /tmp /tmp --dev-bind /dev /dev --proc /proc \\\n  --ro-bind \"$PROTECTED\" \"$PROTECTED\" \\\n  --tmpfs \"$HIST\" --remount-ro \"$HIST\" \\\n  --ro-bind \"$HOME\" \"$HOME\" --chdir \"$WORK\" \\\n  -- /bin/bash -euc '\n    printf \"Sandbox UID: \"; id -u\n    for ns in net mnt pid; do readlink \"/proc/self/ns/$ns\"; done\n    ip -brief address\n    for p in \"$1\" \"$2\" \"$3\" \"$HOME\"; do\n      printf \"Mount %s: \" \"$(basename \"$p\")\"\n      findmnt -n -o FSTYPE,OPTIONS --target \"$p\"\n    done\n    test -z \"$(ls -A \"$2\")\"\n    test \"$(git rev-parse HEAD)\" = \"$4\"\n    test \"$(git -C \"$3\" rev-parse HEAD)\" = \"$5\"\n    \"$6\" --version\n    echo \"Source probe complete\"\n  ' bash \"$PROTECTED\" \"$HIST\" \"$ZED\" \"$SHA\" \"$ZSHA\" \"$NODE\"\nprintf 'Source Bubblewrap probe exit: %s\\n' \"$?\"\nprintf '\\nNative Bubblewrap probe (version commands only):\\n'\nenv -i PATH=\"$PATH\" HOME=\"$HOME\" LANG=C.UTF-8 \\\n  CARGO_HOME=\"$HOME/.cargo\" RUSTUP_HOME=\"$HOME/.rustup\" CARGO_NET_OFFLINE=true \\\n  /usr/bin/bwrap --unshare-user --uid \"$(id -u)\" --gid \"$(id -g)\" \\\n  --unshare-net --die-with-parent --cap-drop ALL --disable-userns \\\n  --ro-bind / / --dev-bind /dev /dev --proc /proc \\\n  -- /bin/bash -euc '\n    printf \"Sandbox UID: \"; id -u\n    readlink /proc/self/ns/net\n    ip -brief address\n    \"$1\" run 1.98.1 rustc --version\n    \"$1\" run 1.98.1 cargo --version\n    echo \"Native probe complete\"\n  ' bash \"$RUSTUP\"\nprintf 'Native Bubblewrap probe exit: %s\\n' \"$?\"\nprintf '\\nRelevant AppArmor audit availability (counts only):\\n'\nif journalctl -k --since \"30 minutes ago\" --no-pager -q > /dev/null 2>&1; then\n  journalctl -k --since \"30 minutes ago\" --no-pager -q 2>/dev/null |\n    awk '/apparmor=\"DENIED\"/ && /userns|uid_map|unshare|bwrap/ {n++} END {print \"Matching denial entries:\", n+0}'\nelse\n  echo \"Kernel audit not readable by current user\"\nfi\nprintf 'Host restriction after probes: '\nsysctl -n kernel.apparmor_restrict_unprivileged_userns\n) 2>&1 | tee \"$REPORT\"\nprintf '\\nUpload: %s\\n' \"$REPORT\"\nsha256sum \"$REPORT\"\n)",
+    "requiredOwnerAction": "Run existing Bubblewrap feasibility probes and return sanitized output; explicitly approve or decline exact Baseline 003 review fingerprint before separate offline acceptance transaction.",
     "outstandingGates": [
-      "full exact candidate source build and deterministic suite",
-      "managed isolated lifecycle and receipt",
-      "native executable build provenance and real offline bridge checks; historical binary provenance separately distinguished",
-      "browser dependency inventory",
-      "historical Baseline 003 review and explicit receipt-bound acceptance",
-      "explicit integration approval and verified integration"
+      "Host isolation feasibility and remediation",
+      "Current candidate full source regression and managed lifecycle",
+      "Native build provenance and offline bridge qualification",
+      "Explicit Baseline 003 owner approval and verified local receipt",
+      "Explicit integration approval and verified integration"
     ],
     "nativeCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nSHA=d1e7249cd5f93ebdab070d7368605c062d40b2d0\nZSHA=4390df9a23579a796848a7e5e8013bd9587f7262\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZSHA\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\nZWORK=$(mktemp -d /tmp/ecc-wp01-zed.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ngit -C \"$ZED\" worktree add --detach \"$ZWORK\" \"$ZSHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nprintf 'Fresh Zed worktree: %s\\n' \"$ZWORK\"\nLOG=$(mktemp /tmp/ecc-wp01-native-terminal.XXXXXX)\nset +e\npython3 scripts/wp01-native.py \"$SHA\" \"$ZWORK\" 2>&1 | tee \"$LOG\"\nRC=${PIPESTATUS[0]}\nset -e\nREPORT=$(sed -n 's/^Sanitized native report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-native-05.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf 'Upload native report: %s\\n' \"$DEST\"\n  sha256sum \"$DEST\"\nelse echo \"No native report; return terminal output.\"; fi\nprintf 'Native qualification exit: %s\\nKeep fresh Zed worktree: %s\\n' \"$RC\" \"$ZWORK\"\ntest \"$RC\" -eq 0\n)",
     "nativeCommandsDeferred": true
   },
   "blockers": [
-    "Current candidate source run blocked before regression: six isolation checks false; exact setup error not supplied.",
-    "Native report blocked before compilation or bridge; exact preflight condition not exported.",
-    "Historical Baseline 003 review did not run due to previous command sequence; independent review and explicit fingerprint-bound acceptance remain pending.",
-    "Full current candidate regression, managed lifecycle, native provenance, browser inventory and explicit integration approval remain pending. WP02 not eligible."
+    "Source and native unshare UID-map initialization denied by host; AppArmor restriction enabled but exact denial not confirmed. Probe existing Bubblewrap before backend change; no security-policy changes authorized.",
+    "Baseline 003 read-only review ready and fingerprint verified; explicit owner acceptance and quiesced receipt transaction still required.",
+    "Current candidate full regression, native provenance, managed lifecycle and integration remain pending. WP02 not eligible."
   ],
-  "nextAction": "Run independent read-only historical review and host diagnostics from handoff 06; return baseline JSON and sanitized preflight text. Do not rerun build or regression until exact preflight cause reconciled.",
+  "nextAction": "Run existing Bubblewrap feasibility probes and return sanitized output; explicitly approve or decline exact Baseline 003 review fingerprint before separate offline acceptance transaction.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
