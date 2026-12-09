@@ -14,27 +14,29 @@
   },
   "installedQualification": {
     "reportedECCVersion": "1.0.0-alpha.7g.6c",
-    "lastAcceptedBaseline": 2,
+    "lastAcceptedBaseline": 3,
     "promotedCandidateRevision": 3,
     "postPromotion": "verified",
     "isolatedRollback": "verified",
-    "baseline003Accepted": false,
+    "baseline003Accepted": true,
     "verificationId": "b5997b64-c5c6-4688-a9fe-d3a9800c8d52",
     "receiptSha256": "f420371606f84dc36289adee8ed8fb9f3fd3189c9ca540f1775691922ce4c665",
     "fullInstalledRegression": "not_verified",
-    "evidenceSource": "User-provided installed endpoint response; not independently retrieved by this documentation commit"
+    "evidenceSource": "User-provided installed endpoint response; not independently retrieved by this documentation commit",
+    "baseline003AcceptanceReceiptSha256": "cf125943f0ef96a69e00798c7622ced2d1cfcbf342c42806a6bcbcf9a5f4af48",
+    "baseline003AcceptanceEvidence": "Owner acceptance and readback reports; reconstructed receipt hash matches; private database and backup retained locally"
   },
   "packages": [
     {
       "id": "WP01",
-      "status": "awaiting_qualification",
-      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-08.md",
+      "status": "blocked",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-09.md",
       "implementationCommits": {
         "ECC": "7cbb45e24821b6be5cf4a32eb41b99448e8e16b1",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
       },
       "qualification": {
-        "status": "not_run",
+        "status": "blocked",
         "previousOwnerReport": {
           "candidate": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
           "runId": "7cdd0e05-13d0-4082-883c-cd6137f3bb14",
@@ -241,7 +243,7 @@
           "nextProbe": "Existing Bubblewrap source and native namespace feasibility, no build or regression, no host policy changes"
         },
         "historicalBaselineReview": {
-          "status": "ready",
+          "status": "accepted",
           "revision": 3,
           "predecessorRevision": 2,
           "reportSha256": "87b5d50172049ec4ac97f5f126d15cbf22dfacab9319e1ae1cd921497033f0bc",
@@ -253,13 +255,27 @@
           "restoredOriginalChecksPassed": 7,
           "restoredNewChecksFailedAsExpected": 4,
           "archivedEvidenceVerified": true,
-          "ownerAcceptance": false,
+          "ownerAcceptance": true,
           "productionAccepted": false,
           "ownerApproval": {
             "status": "approved",
             "scope": "historical Baseline 003 local acceptance only",
             "fingerprint": "2a7896e90e5dc8931a2513035432210de3a404024d621e8930bef7b18b805420",
             "source": "Explicit owner message approving exact fingerprint; production deployment and GitHub integration excluded"
+          },
+          "acceptanceReceipt": {
+            "receiptSha256": "cf125943f0ef96a69e00798c7622ced2d1cfcbf342c42806a6bcbcf9a5f4af48",
+            "receiptHashRecomputed": true,
+            "stateBackupSha256": "4e559b17878c769180a9892455fb5b1cd22f794010814dbb2f5db285d9fd1a9d",
+            "acceptedAt": "2026-12-09T05:29:22.193Z",
+            "preacceptReportSha256": "87b5d50172049ec4ac97f5f126d15cbf22dfacab9319e1ae1cd921497033f0bc",
+            "acceptanceReportSha256": "0a28123183f914f7022b0b1f963227a0e764b222ff1ad7186e55fdfab02e3d20",
+            "verificationReportSha256": "0a28123183f914f7022b0b1f963227a0e764b222ff1ad7186e55fdfab02e3d20",
+            "readbackMatches": true,
+            "localBaselineAccepted": true,
+            "productionAccepted": false,
+            "dispatchAllowed": false,
+            "privateBackupBytesIndependentlyInspected": false
           }
         },
         "bubblewrapFeasibility": {
@@ -304,6 +320,65 @@
           "bridge": "not_run",
           "expectedFiles": 63,
           "expectedTests": 363
+        },
+        "currentCandidateSourceQualification": {
+          "status": "passed",
+          "candidate": "7cbb45e24821b6be5cf4a32eb41b99448e8e16b1",
+          "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
+          "runId": "a5dad6f6-15e5-4c88-92b4-d27ca3bce81c",
+          "reportSha256": "eaf59dff4f44444ddcf677ed1fe9f52495c0dc9c747740324a387c2cf3ddd8aa",
+          "reportHashComputed": true,
+          "remoteInventoryMatched": true,
+          "files": 63,
+          "jsFiles": 55,
+          "pythonFiles": 8,
+          "passed": 363,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "sourceBuild": "passed",
+          "syntaxCounts": {
+            "javascript": 107,
+            "python": 78,
+            "shell": 3
+          },
+          "isolationChecksPassed": 6,
+          "isolatedState": true,
+          "managedLifecycle": "passed",
+          "runtimeVersion": "1.0.0-alpha.7g.6c",
+          "cleanup": "passed",
+          "controllerExitCode": 0,
+          "supervisorExitCode": 0,
+          "managedReceipt": {
+            "runId": "7ca27750-054b-4280-99e2-faf801c293ab",
+            "receiptSha256": "ed5ca197e2b6fdbfcbacc55e62c83be7f9b3e7dcbc6ad2fe2e0424eff9bdb242",
+            "stopIntentSha256": "5c871add0266332df6a66227a935fe9524319ad5942b4c470887c3480faf1d51"
+          },
+          "scope": "Isolated exact-candidate source and managed lifecycle; not full historical installed regression"
+        },
+        "currentCandidateNativeQualification": {
+          "status": "failed",
+          "candidate": "7cbb45e24821b6be5cf4a32eb41b99448e8e16b1",
+          "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
+          "runId": "99633658-8c3f-463c-b957-46eec87ce5ae",
+          "reportSha256": "a339c950742b6a1dfaa3fb0d6bc64d009420e4907fed02da994e145b4407d0d1",
+          "isolationBackend": "bubblewrap",
+          "toolchainNetworkVerified": true,
+          "rustc": "1.98.1",
+          "cargo": "1.98.1",
+          "build": "failed",
+          "exitCode": 101,
+          "cargoLockSha256": "9b9d5703b85431edeac3e7a217d2788b3de96cdce0985675272cca060c9dd395",
+          "intentSha256": "be795d84066ceb973e015f8a12971d8ca206a23fe141e521454e7817261e8cd3",
+          "logSha256": "5fe8fdd603ae55e6110b92777214b4dbd8e1adcc3c8b955d4ca591050349ab0d",
+          "bridge": "not_run",
+          "installedHistoricalBinaryVerified": false,
+          "liveInference": false,
+          "rootCause": "unknown; sanitized report does not contain error",
+          "nextAction": "Read-only extraction of exact retained failed build error"
         }
       }
     },
@@ -371,10 +446,10 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-08.md",
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-09.md",
   "pendingDelivery": {
     "workPackage": "WP01",
-    "status": "awaiting_qualification",
+    "status": "blocked",
     "branch": "delivery/wp01-reproducible-qualification",
     "base": {
       "ECC": "11aefba1480d3c4eba4979c23bc0ae44ab3340f8",
@@ -384,26 +459,25 @@
       "ECC": "7cbb45e24821b6be5cf4a32eb41b99448e8e16b1",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-08.md",
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-09.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
-    "commands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=7cbb45e24821b6be5cf4a32eb41b99448e8e16b1\nZSHA=4390df9a23579a796848a7e5e8013bd9587f7262\ntest \"$(id -u)\" -ne 0\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZSHA\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nmkdir -p \"$HOME/Downloads\"\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp /tmp/ecc-wp01-source-terminal.XXXXXX)\nset +e\nnpm test -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-source-08.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf 'Upload source report: %s\\n' \"$DEST\"\n  sha256sum \"$DEST\"\nelse echo \"Source report missing; stop and return sanitized error\"; exit 1; fi\nprintf 'Source exit: %s\\n' \"$RC\"\ntest \"$RC\" -eq 0\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ndf -h /tmp\nZWORK=$(mktemp -d /tmp/ecc-wp01-zed.XXXXXX)/source\ngit -C \"$ZED\" worktree add --detach \"$ZWORK\" \"$ZSHA\"\ntest \"$(git -C \"$ZWORK\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZWORK\" status --porcelain)\"\nLOG=$(mktemp /tmp/ecc-wp01-native-terminal.XXXXXX)\nset +e\npython3 scripts/wp01-native.py \"$SHA\" \"$ZWORK\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized native report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-native-08.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf 'Upload native report: %s\\n' \"$DEST\"\n  sha256sum \"$DEST\"\nelse echo \"Native report missing; stop and return sanitized error\"; exit 1; fi\nprintf 'Native exit: %s\\nKeep fresh Zed worktree: %s\\n' \"$RC\" \"$ZWORK\"\nprintf 'AppArmor restriction: '; sysctl -n kernel.apparmor_restrict_unprivileged_userns\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ntest \"$RC\" -eq 0\n)",
-    "requiredOwnerAction": "Run action A pinned isolated source and native qualification; separately execute already-approved Baseline 003 local acceptance only under verified exclusive quiescence and backup conditions. Return sanitized reports and receipt verification. No integration approval yet.",
+    "commands": "(\nset -euo pipefail\numask 077\npython3 - <<'PY'\nimport hashlib, json, os, pathlib, re, tempfile\nrun_id = \"99633658-8c3f-463c-b957-46eec87ce5ae\"\necc = \"7cbb45e24821b6be5cf4a32eb41b99448e8e16b1\"\nzed = \"4390df9a23579a796848a7e5e8013bd9587f7262\"\ndef digest(p):\n    with p.open(\"rb\") as f:\n        return hashlib.file_digest(f,\"sha256\").hexdigest()\nmatches = []\nfor d in pathlib.Path(\"/tmp\").glob(\"ecc-wp01-native-report-*\"):\n    p = d / \"report.json\"\n    if d.is_symlink() or not p.is_file() or p.is_symlink() or d.stat().st_uid != os.getuid():\n        continue\n    try:\n        r = json.loads(p.read_text())\n    except (OSError, ValueError):\n        continue\n    if r.get(\"runId\") == run_id:\n        matches.append((d,r))\nif len(matches) != 1:\n    raise SystemExit(\"STOP: exact failed run directory missing or ambiguous; no build retry.\")\nd,r = matches[0]\nif r.get(\"ecc\") != ecc or r.get(\"zed\") != zed or r.get(\"status\") != \"failed\" or r[\"build\"].get(\"exitCode\") != 101:\n    raise SystemExit(\"STOP: report identity or outcome mismatch\")\nfor name,expected in [\n    (\"report.json\",\"a339c950742b6a1dfaa3fb0d6bc64d009420e4907fed02da994e145b4407d0d1\"),\n    (\"build-intent.json\",\"be795d84066ceb973e015f8a12971d8ca206a23fe141e521454e7817261e8cd3\"),\n    (\"cargo.jsonl\",\"5fe8fdd603ae55e6110b92777214b4dbd8e1adcc3c8b955d4ca591050349ab0d\")]:\n    p=d/name\n    if not p.is_file() or p.is_symlink() or digest(p) != expected:\n        raise SystemExit(\"STOP: retained evidence hash mismatch: \"+name)\nerr = d/\"cargo.stderr\"\nif not err.is_file() or err.is_symlink():\n    raise SystemExit(\"STOP: Cargo stderr missing\")\n# Only error headings and relevant cause lines, not raw build logs.\ndef redact(s):\n    s = s.replace(str(pathlib.Path.home()),\"<HOME>\")\n    s = re.sub(r\"/tmp/ecc-wp01-zed\\.[^/\\s]+\",\"<ZED_WORKTREE>\",s)\n    s = re.sub(r\"https?://[^\\s]+\",\"<URL>\",s)\n    s = re.sub(r\"(?i)(token|password|secret|authorization|api[_-]?key)\\s*[:=]\\s*\\S+\",r\"\\1=<REDACTED>\",s)\n    return s.strip()[:500]\nlines = err.read_text(errors=\"replace\").splitlines()\nselected = []\ncapture = 0\nfor line in lines:\n    if re.search(r\"(?i)^\\s*(error(?:\\[.*?\\])?:|caused by:|bwrap:|fatal:)\",line):\n        capture = 5\n    if capture and line.strip():\n        selected.append(redact(line))\n        capture -= 1\n    if len(selected) >= 40:\n        break\ncompiler = []\nwith (d/\"cargo.jsonl\").open(errors=\"replace\") as f:\n    for line in f:\n        try:\n            item = json.loads(line)\n        except ValueError:\n            continue\n        m = item.get(\"message\")\n        if item.get(\"reason\") == \"compiler-message\" and isinstance(m,dict) and m.get(\"level\") == \"error\":\n            compiler.append({\"package\":redact(str(item.get(\"package_id\",\"\"))),\"message\":redact(str(m.get(\"message\",\"\"))),\"code\":(m.get(\"code\") or {}).get(\"code\")})\n            if len(compiler)>=20:\n                break\nresult = {\"runId\":run_id,\"ecc\":ecc,\"zed\":zed,\"exitCode\":101,\n          \"retainedReportIntentAndStdoutHashesVerified\":True,\n          \"stderrSha256\":digest(err),\"stderrBytes\":err.stat().st_size,\n          \"errorExcerpt\":selected,\"compilerErrors\":compiler}\ndownloads = pathlib.Path.home()/\"Downloads\"\ndownloads.mkdir(exist_ok=True)\nwith tempfile.NamedTemporaryFile(mode=\"w\",dir=downloads,prefix=\"WP01-native-diagnosis-09.\",suffix=\".json\",delete=False) as f:\n    json.dump(result,f,indent=2)\n    f.write(\"\\n\")\n    print(\"Review before uploading:\",f.name)\nprint(\"Error excerpts:\",len(selected),\"compiler errors:\",len(compiler))\nif not selected and not compiler:\n    print(\"No error headings found; inspect cargo.stderr privately and return a short sanitized explanation.\")\nPY\n)",
+    "requiredOwnerAction": "Run read-only exact failed native build diagnostic; return sanitized error excerpt. Do not repeat successful source or historical acceptance steps.",
     "outstandingGates": [
-      "Exact Bubblewrap candidate full source regression and managed lifecycle",
-      "Fresh offline native build and bridge provenance",
-      "Authorized historical local acceptance transaction and read-only receipt verification",
+      "Diagnose and resolve native build exit 101",
+      "Fresh offline native build provenance and genuine bridge qualification",
       "Explicit integration approval and verified integration"
     ],
     "nativeCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=7cbb45e24821b6be5cf4a32eb41b99448e8e16b1\nZSHA=4390df9a23579a796848a7e5e8013bd9587f7262\ntest \"$(id -u)\" -ne 0\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZSHA\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nmkdir -p \"$HOME/Downloads\"\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp /tmp/ecc-wp01-source-terminal.XXXXXX)\nset +e\nnpm test -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-source-08.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf 'Upload source report: %s\\n' \"$DEST\"\n  sha256sum \"$DEST\"\nelse echo \"Source report missing; stop and return sanitized error\"; exit 1; fi\nprintf 'Source exit: %s\\n' \"$RC\"\ntest \"$RC\" -eq 0\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ndf -h /tmp\nZWORK=$(mktemp -d /tmp/ecc-wp01-zed.XXXXXX)/source\ngit -C \"$ZED\" worktree add --detach \"$ZWORK\" \"$ZSHA\"\ntest \"$(git -C \"$ZWORK\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZWORK\" status --porcelain)\"\nLOG=$(mktemp /tmp/ecc-wp01-native-terminal.XXXXXX)\nset +e\npython3 scripts/wp01-native.py \"$SHA\" \"$ZWORK\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized native report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-native-08.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf 'Upload native report: %s\\n' \"$DEST\"\n  sha256sum \"$DEST\"\nelse echo \"Native report missing; stop and return sanitized error\"; exit 1; fi\nprintf 'Native exit: %s\\nKeep fresh Zed worktree: %s\\n' \"$RC\" \"$ZWORK\"\nprintf 'AppArmor restriction: '; sysctl -n kernel.apparmor_restrict_unprivileged_userns\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ntest \"$RC\" -eq 0\n)",
-    "nativeCommandsDeferred": false,
-    "acceptanceCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=7cbb45e24821b6be5cf4a32eb41b99448e8e16b1\nFP=2a7896e90e5dc8931a2513035432210de3a404024d621e8930bef7b18b805420\ntest \"$(id -u)\" -ne 0\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nif pgrep -f '[e]cc/controller/server\\.mjs' >/dev/null; then\n  echo 'ECC controller still present; stop through normal service/launch mechanism first.'; exit 1\nfi\nmkdir -p \"$HOME/Downloads\"\nREVIEW=$(mktemp \"$HOME/Downloads/WP01-baseline-preaccept.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$REVIEW\"\nnode -e 'const x=JSON.parse(require(\"fs\").readFileSync(process.argv[1])); if(x.status!==\"ready\"||x.fingerprint!==process.argv[2]||x.localBaselineAccepted!==false||x.productionAccepted!==false||x.dispatchAllowed!==false)process.exit(1)' \"$REVIEW\" \"$FP\"\nBACKUP=$(mktemp -d \"$HOME/WP01-baseline003-private.XXXXXX\")\nOUT=$(mktemp \"$HOME/Downloads/WP01-baseline-acceptance.XXXXXX.json\")\nprintf 'Private backup directory (retain locally): %s\\n' \"$BACKUP\"\nnode scripts/wp01-baseline.mjs accept \"$HIST\" \"$FP\" \"$FP\" \\\n  \"Owner explicitly approved exact reviewed Baseline 003 for local acceptance only; no production or source integration authorization.\" \"$BACKUP\" > \"$OUT\"\nPOST=$(mktemp \"$HOME/Downloads/WP01-baseline-verified.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$POST\"\nnode -e 'const fs=require(\"fs\"),c=require(\"crypto\"),a=JSON.parse(fs.readFileSync(process.argv[1])),b=JSON.parse(fs.readFileSync(process.argv[2])),fp=process.argv[3],backup=c.createHash(\"sha256\").update(fs.readFileSync(process.argv[4])).digest(\"hex\");if(![a,b].every(x=>x.status===\"accepted\"&&x.fingerprint===fp&&x.localBaselineAccepted===true&&x.productionAccepted===false&&x.dispatchAllowed===false&&x.stateBackupSha256===backup&&/^[a-f0-9]{64}$/.test(x.receiptHash))||a.receiptHash!==b.receiptHash)process.exit(1)' \"$OUT\" \"$POST\" \"$FP\" \"$BACKUP/state.sqlite\"\nprintf 'Upload acceptance: %s\\nUpload verification: %s\\n' \"$OUT\" \"$POST\"\nsha256sum \"$OUT\" \"$POST\"\nprintf 'Keep private backup, intent, and historical evidence intact.\\n'\n)"
+    "nativeCommandsDeferred": true,
+    "acceptanceCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=7cbb45e24821b6be5cf4a32eb41b99448e8e16b1\nFP=2a7896e90e5dc8931a2513035432210de3a404024d621e8930bef7b18b805420\ntest \"$(id -u)\" -ne 0\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nif pgrep -f '[e]cc/controller/server\\.mjs' >/dev/null; then\n  echo 'ECC controller still present; stop through normal service/launch mechanism first.'; exit 1\nfi\nmkdir -p \"$HOME/Downloads\"\nREVIEW=$(mktemp \"$HOME/Downloads/WP01-baseline-preaccept.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$REVIEW\"\nnode -e 'const x=JSON.parse(require(\"fs\").readFileSync(process.argv[1])); if(x.status!==\"ready\"||x.fingerprint!==process.argv[2]||x.localBaselineAccepted!==false||x.productionAccepted!==false||x.dispatchAllowed!==false)process.exit(1)' \"$REVIEW\" \"$FP\"\nBACKUP=$(mktemp -d \"$HOME/WP01-baseline003-private.XXXXXX\")\nOUT=$(mktemp \"$HOME/Downloads/WP01-baseline-acceptance.XXXXXX.json\")\nprintf 'Private backup directory (retain locally): %s\\n' \"$BACKUP\"\nnode scripts/wp01-baseline.mjs accept \"$HIST\" \"$FP\" \"$FP\" \\\n  \"Owner explicitly approved exact reviewed Baseline 003 for local acceptance only; no production or source integration authorization.\" \"$BACKUP\" > \"$OUT\"\nPOST=$(mktemp \"$HOME/Downloads/WP01-baseline-verified.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$POST\"\nnode -e 'const fs=require(\"fs\"),c=require(\"crypto\"),a=JSON.parse(fs.readFileSync(process.argv[1])),b=JSON.parse(fs.readFileSync(process.argv[2])),fp=process.argv[3],backup=c.createHash(\"sha256\").update(fs.readFileSync(process.argv[4])).digest(\"hex\");if(![a,b].every(x=>x.status===\"accepted\"&&x.fingerprint===fp&&x.localBaselineAccepted===true&&x.productionAccepted===false&&x.dispatchAllowed===false&&x.stateBackupSha256===backup&&/^[a-f0-9]{64}$/.test(x.receiptHash))||a.receiptHash!==b.receiptHash)process.exit(1)' \"$OUT\" \"$POST\" \"$FP\" \"$BACKUP/state.sqlite\"\nprintf 'Upload acceptance: %s\\nUpload verification: %s\\n' \"$OUT\" \"$POST\"\nsha256sum \"$OUT\" \"$POST\"\nprintf 'Keep private backup, intent, and historical evidence intact.\\n'\n)",
+    "acceptanceCommandsDeferred": true
   },
   "blockers": [
-    "Actual new Bubblewrap candidate Ubuntu qualification not run; version probes passed under unchanged AppArmor policy.",
-    "Baseline 003 explicit owner approval received; offline acceptance and verified receipt still pending.",
-    "Separate integration approval and verified integration remain pending; WP02 not eligible."
+    "Native build failed exit 101 after verified Bubblewrap toolchain isolation; compiler error absent from report. Exact failed run logs required.",
+    "Native binary provenance and bridge not qualified; explicit integration approval not eligible. WP02 remains ineligible."
   ],
-  "nextAction": "Run action A pinned isolated source and native qualification; separately execute already-approved Baseline 003 local acceptance only under verified exclusive quiescence and backup conditions. Return sanitized reports and receipt verification. No integration approval yet.",
+  "nextAction": "Run read-only exact failed native build diagnostic; return sanitized error excerpt. Do not repeat successful source or historical acceptance steps.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
