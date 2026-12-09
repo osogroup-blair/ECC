@@ -5,7 +5,6 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {openDomain} from '../controller/project-domain.mjs';
 import {scopedSnapshot,candidateDiff} from '../controller/native-workspace.mjs';
-import {hash} from '../contracts/engineering-domain.mjs';
 const fixture=()=>JSON.parse(readFileSync(new URL('./fixtures/domain/garden-planner.json',import.meta.url)));
 function setup(t,mutate=()=>{}){
  const base=mkdtempSync(join(tmpdir(),'ecc-native-')),p=fixture();mutate(p);const root=join(base,p.projectId),source=join(root,p.workspace);
@@ -55,4 +54,12 @@ test('Read scope has no implicit siblings; writable root cannot disappear',t=>{
  const x=setup(t),scope={...x.scope,readPaths:['beds/seed.txt'],writePaths:[],protectedPaths:['docs']};
  assert.deepEqual(scopedSnapshot(x.source,scope).map(e=>e.path),['beds','beds/seed.txt']);
  const before=scopedSnapshot(x.source,x.scope);assert.throws(()=>candidateDiff(before,before.filter(e=>!e.path.startsWith('beds')),x.scope),/mount root/);
+});
+test('Registered source drift blocks candidate inspection',t=>{
+ const x=setup(t);x.stage();writeFileSync(join(x.source,'beds/seed.txt'),'unreviewed');assert.throws(()=>x.diff(),/Registered source drifted/);
+});
+test('Write scope requires edit tool; read-only validation cannot change files',t=>{
+ const x=setup(t);assert.throws(()=>scopedSnapshot(x.source,{...x.scope,tools:['read']}),/edit tool/);
+ const before=scopedSnapshot(x.source,x.scope),after=before.map(e=>e.path==='beds/seed.txt'?{...e,size:99}:e);
+ assert.throws(()=>candidateDiff(before,after,{...x.scope,writePaths:[],tools:['read']}),/outside authorized/);
 });

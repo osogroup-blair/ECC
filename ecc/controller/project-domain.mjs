@@ -43,7 +43,7 @@ function journal(db,projectId){
    need(x.planHash===current?.planHash&&x.projectId===projectId&&hash(x.body)===x.assignmentId&&auth.has(x.body.authorizationId)&&!assignments.has(x.assignmentId),'Assignment integrity mismatch');assignments.set(x.assignmentId,x);
   }else if(e.kind==='native_reservation'){
    const a=assignments.get(x.assignmentId);
-   need(a&&a.planHash===current?.planHash&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&!nativeRuns.has(x.assignmentId)&&hash(x.body)===x.intentHash&&x.body.assignmentId===x.assignmentId&&x.body.projectId===projectId&&x.body.planHash===x.planHash&&x.body.scopeHash===hash(a.body.scope)&&x.body.manifestHash===hash(x.body.manifest),'Native reservation integrity mismatch');
+   need(a&&a.planHash===current?.planHash&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&!nativeRuns.has(x.assignmentId)&&hash(x.body)===x.intentHash&&x.body.assignmentId===x.assignmentId&&x.body.projectId===projectId&&x.body.planHash===x.planHash&&x.body.authorizationId===a.body.authorizationId&&x.body.scopeHash===hash(a.body.scope)&&x.body.manifestHash===hash(x.body.manifest),'Native reservation integrity mismatch');
    nativeRuns.set(x.assignmentId,{reservation:x,staged:null});
   }else if(e.kind==='native_staged'){
    const r=nativeRuns.get(x.assignmentId);
@@ -141,8 +141,9 @@ export function openDomain(managedRoot){
   return {status:r.staged?'staged':'staging_uncertain',reservation:r.reservation,staged:r.staged,disposition,...deny};
  }
  function inspectNativeCandidate(projectId,planHash,assignmentId){
-  const j=journal(db,projectId);currentOnDisk(j,planHash);const a=j.assignments.get(assignmentId),r=j.nativeRuns.get(assignmentId);
+  const j=journal(db,projectId),p=currentOnDisk(j,planHash);const a=j.assignments.get(assignmentId),r=j.nativeRuns.get(assignmentId);
   need(a&&a.planHash===planHash&&r?.staged&&!j.outcomes.has(assignmentId),'No active staged native candidate');
+  need(hash(scopedSnapshot(dir(join(j.project.root,p.workspace)),a.body.scope))===r.reservation.body.manifestHash,'Registered source drifted after staging');
   const candidate=candidatePath(base,assignmentId),manifest=fullSnapshot(candidate),changes=candidateDiff(r.reservation.body.manifest,manifest,a.body.scope);
   return {assignmentId,manifestHash:hash(manifest),changes,...deny};
  }

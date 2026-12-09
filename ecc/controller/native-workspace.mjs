@@ -1,6 +1,6 @@
 // WP03 scoped candidate preparation. Local trusted operator; not a hostile-host boundary.
 import {lstatSync,realpathSync,openSync,closeSync,fstatSync,readSync,mkdirSync,writeFileSync,readdirSync,constants} from 'node:fs';
-import {resolve,join,dirname} from 'node:path';
+import {resolve,join} from 'node:path';
 import {need,pathOk,sha,hash,validateScope} from '../contracts/engineering-domain.mjs';
 const MAX_FILES=1024,MAX_BYTES=16*1024*1024,MAX_FILE=2*1024*1024;
 const inside=(root,p)=>p===root||p.startsWith(root+'/');
@@ -39,7 +39,8 @@ function scan(root,roots){
 export function nativeScope(scope){
  validateScope(scope);
  need(scope.commands.length===0&&scope.tools.every(t=>t==='read'||t==='edit'),'Initial native boundary supports read/edit only, no commands');
- need(scope.readPaths.length>0,'Explicit read scope required');
+ need(scope.readPaths.length>0&&scope.tools.includes('read'),'Explicit read scope and tool required');
+ need(!scope.writePaths.length||scope.tools.includes('edit'),'Explicit edit tool required for write scope');
  return scope;
 }
 export function scopedSnapshot(root,scope){
@@ -83,5 +84,5 @@ export function materializeCandidate(managedRoot,assignmentId,source,scope,manif
 }
 export function candidatePath(managedRoot,assignmentId){
  need(/^[a-f0-9]{64}$/.test(assignmentId),'Invalid assignment identity');
- return privateDir(join(privateDir(join(privateDir(managedRoot),'.ecc-native')),assignmentId,'workspace'));
+ return privateDir(join(privateDir(join(privateDir(join(privateDir(managedRoot),'.ecc-native')),assignmentId)),'workspace'));
 }
