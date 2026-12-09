@@ -27,10 +27,10 @@
   "packages": [
     {
       "id": "WP01",
-      "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-04.md",
+      "status": "awaiting_qualification",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-05.md",
       "implementationCommits": {
-        "ECC": "7ff670a58d9c316b4d09779992af5fa79d965697",
+        "ECC": "d1e7249cd5f93ebdab070d7368605c062d40b2d0",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
       },
       "qualification": {
@@ -57,18 +57,29 @@
         },
         "currentCandidateChecks": {
           "remoteDiff": "verified",
-          "runtimeGuardTests": {
+          "newReceiptTests": {
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "exactBlobMatch": true,
+            "sqlite": "real",
+            "controlledNonInferenceFixtures": true
+          },
+          "nativeParserTests": {
             "passed": 2,
             "failed": 0,
-            "exactBlobMatch": true
+            "skipped": 0,
+            "exactBlobMatch": true,
+            "actualNativeBuild": false
           },
-          "unscopedStartStopRejection": "passed",
-          "sourceBuildFixture": "passed",
-          "sourceBuildInvalidPythonDetection": "passed",
-          "shellSyntax": "passed",
-          "moduleNormalizedSyntax": "passed",
+          "node": "22.16.0",
+          "python": "3.13.5",
+          "sourceSyntax": "new JS module-normalized V8 parse; exact receipt node --check; exact native Python AST parse",
           "fullSuite": "not_run",
-          "managedLifecycle": "not_run"
+          "managedLifecycle": "not_run",
+          "historicalReadOnlyReview": "not_run",
+          "nativeBuild": "not_run",
+          "bridgeProbe": "not_run"
         },
         "installed": "not_run",
         "ownerAcceptance": false,
@@ -138,6 +149,22 @@
           "binaryVerified": null,
           "bridgeProtocolVersion": null,
           "evidenceSource": "Owner-reported binary inventory; source contract separately verified"
+        },
+        "previousManagedCandidateChecks": {
+          "candidate": "7ff670a58d9c316b4d09779992af5fa79d965697",
+          "remoteDiff": "verified",
+          "runtimeGuardTests": {
+            "passed": 2,
+            "failed": 0,
+            "exactBlobMatch": true
+          },
+          "unscopedStartStopRejection": "passed",
+          "sourceBuildFixture": "passed",
+          "sourceBuildInvalidPythonDetection": "passed",
+          "shellSyntax": "passed",
+          "moduleNormalizedSyntax": "passed",
+          "fullSuite": "not_run",
+          "managedLifecycle": "not_run"
         }
       }
     },
@@ -205,39 +232,40 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-04.md",
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-05.md",
   "pendingDelivery": {
     "workPackage": "WP01",
-    "status": "partial",
+    "status": "awaiting_qualification",
     "branch": "delivery/wp01-reproducible-qualification",
     "base": {
       "ECC": "11aefba1480d3c4eba4979c23bc0ae44ab3340f8",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
     "candidate": {
-      "ECC": "7ff670a58d9c316b4d09779992af5fa79d965697",
+      "ECC": "d1e7249cd5f93ebdab070d7368605c062d40b2d0",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-04.md",
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-05.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
-    "commands": "(\nset -e\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp01-reproducible-qualification\nSHA=7ff670a58d9c316b4d09779992af5fa79d965697\ngit -C \"$ECC\" fetch origin \"$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnode --check scripts/wp01.mjs\nnode --check scripts/wp01-runtime.mjs\nnode --check scripts/wp01-build.mjs\nbash -n scripts/wp01-isolated.sh\nnpm run test:wp01\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp /tmp/ecc-wp01-terminal.XXXXXX)\nset +e\nnpm test -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=${PIPESTATUS[0]}\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-report-04.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf '\\nUpload: %s\\n' \"$DEST\"\nelse\n  printf '\\nNo report created; return terminal output.\\n'\nfi\nprintf 'Source test exit: %s\\nWP01 worktree: %s\\n' \"$RC\" \"$WORK\"\nprintf '\\nRead-only runtime dependency inventory:\\n'\nPY=\"$HOME/.local/share/ecc-playwright-venv/bin/python\"\nCHROME=/opt/google/chrome/chrome\nif [ -x \"$PY\" ]; then\n  \"$PY\" -I -c 'import platform,importlib.metadata as m; print(\"Browser Python:\",platform.python_version()); print(\"Playwright:\",m.version(\"playwright\"))' || echo 'Playwright dependency not verified'\nelse\n  echo 'Expected browser Python absent'\nfi\nif [ -x \"$CHROME\" ]; then\n  \"$CHROME\" --version || echo 'Chromium version unavailable'\nelse\n  echo 'Expected Chromium executable absent'\nfi\nif command -v bwrap >/dev/null; then bwrap --version || true; else echo 'bwrap absent'; fi\nif command -v rustup >/dev/null; then rustup toolchain list || true; else echo 'rustup absent'; fi\n)",
-    "requiredOwnerAction": "Run pinned standard isolated npm test; return terminal output and sanitized WP01-report-04 JSON, plus prior report-03 if available.",
+    "commands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp01-reproducible-qualification\nSHA=d1e7249cd5f93ebdab070d7368605c062d40b2d0\ngit -C \"$ECC\" fetch origin \"$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp /tmp/ecc-wp01-terminal.XXXXXX)\nset +e\nnpm test -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=${PIPESTATUS[0]}\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-source-05.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf 'Upload source report: %s\\n' \"$DEST\"\n  sha256sum \"$DEST\"\nelse\n  echo \"No source report; return terminal output.\"\nfi\nprintf 'Source test exit: %s\\nECC worktree: %s\\n' \"$RC\" \"$WORK\"\ntest \"$RC\" -eq 0\nREVIEW=$(mktemp \"$HOME/Downloads/WP01-baseline-review.XXXXXX.json\")\nset +e\nnode scripts/wp01-baseline.mjs review \"$HIST\" | tee \"$REVIEW\"\nBR=${PIPESTATUS[0]}\nset -e\nprintf 'Historical read-only review exit: %s\\nUpload review: %s\\n' \"$BR\" \"$REVIEW\"\nsha256sum \"$REVIEW\"\nprintf '\\nRead-only browser/runtime dependency inventory:\\n'\nPY=\"$HOME/.local/share/ecc-playwright-venv/bin/python\"\nCHROME=/opt/google/chrome/chrome\nif [ -x \"$PY\" ]; then\n  \"$PY\" -I -c 'import platform,importlib.metadata as m; print(\"Browser Python:\",platform.python_version()); print(\"Playwright:\",m.version(\"playwright\"))' || echo \"Playwright dependency not verified\"\nelse echo \"Expected browser Python absent\"; fi\nif [ -x \"$CHROME\" ]; then \"$CHROME\" --version || echo \"Chromium version unavailable\"; else echo \"Expected Chromium executable absent\"; fi\nif command -v bwrap >/dev/null; then bwrap --version || true; else echo \"bwrap absent\"; fi\nif command -v rustup >/dev/null; then rustup toolchain list || true; else echo \"rustup absent\"; fi\nprintf 'Historical executable inventory (not build provenance):\\n'\nif [ -f \"$ZED/target/debug/zed\" ]; then sha256sum \"$ZED/target/debug/zed\"; else echo \"Installed binary absent\"; fi\nprintf 'Historical review exit: %s\\n' \"$BR\"\ntest \"$BR\" -eq 0\n)",
+    "requiredOwnerAction": "Run action A pinned isolated source and read-only historical review; upload both sanitized reports and terminal inventory. If original exact native build receipt unavailable, run action B fresh offline candidate build and upload sanitized report. No acceptance yet.",
     "outstandingGates": [
-      "new candidate source build and complete deterministic suite",
+      "full exact candidate source build and deterministic suite",
       "managed isolated lifecycle and receipt",
-      "native executable build provenance and browser dependencies",
-      "historical Baseline 003 acceptance",
+      "native executable build provenance and real offline bridge checks; historical binary provenance separately distinguished",
+      "browser dependency inventory",
+      "historical Baseline 003 review and explicit receipt-bound acceptance",
       "explicit integration approval and verified integration"
-    ]
+    ],
+    "nativeCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nSHA=d1e7249cd5f93ebdab070d7368605c062d40b2d0\nZSHA=4390df9a23579a796848a7e5e8013bd9587f7262\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZSHA\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\nZWORK=$(mktemp -d /tmp/ecc-wp01-zed.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ngit -C \"$ZED\" worktree add --detach \"$ZWORK\" \"$ZSHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nprintf 'Fresh Zed worktree: %s\\n' \"$ZWORK\"\nLOG=$(mktemp /tmp/ecc-wp01-native-terminal.XXXXXX)\nset +e\npython3 scripts/wp01-native.py \"$SHA\" \"$ZWORK\" 2>&1 | tee \"$LOG\"\nRC=${PIPESTATUS[0]}\nset -e\nREPORT=$(sed -n 's/^Sanitized native report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-native-05.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf 'Upload native report: %s\\n' \"$DEST\"\n  sha256sum \"$DEST\"\nelse echo \"No native report; return terminal output.\"; fi\nprintf 'Native qualification exit: %s\\nKeep fresh Zed worktree: %s\\n' \"$RC\" \"$ZWORK\"\ntest \"$RC\" -eq 0\n)"
   },
   "blockers": [
-    "Previous candidate full deterministic source suite passed per owner summary (354/354); new executable tooling requires requalification.",
-    "Managed lifecycle and source build implemented but actual Ubuntu execution pending.",
-    "Native executable build provenance and browser dependency verification outstanding; source contract and owner binary inventory recorded.",
-    "Baseline 003 verified in prior installed report but explicit local acceptance pending.",
-    "Upstream tag owner verified locally; remote fork tag not found."
+    "Earlier owner summary 354/354 passed at previous candidate; new executable bytes and managed lifecycle require actual host qualification.",
+    "Native build/bridge and browser dependency inventory have not been executed for this candidate; old binary hash is not provenance.",
+    "Historical Baseline 003 read-only exact review and explicit local acceptance remain pending.",
+    "Explicit integration approval and verified integration pending. WP02 not eligible."
   ],
-  "nextAction": "Continue WP01. Owner runs pinned isolated npm test including source build and managed stop receipt, returns sanitized report and dependency inventory. Close remaining native provenance/browser and historical acceptance gates before integration approval.",
+  "nextAction": "Owner runs action A; return sanitized source and historical read-only review plus dependency inventory. Return original build receipt if available or run action B fresh native candidate build. Reconcile actual evidence; then separately request explicit fingerprint-bound Baseline 003 acceptance and exact code integration approval.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
