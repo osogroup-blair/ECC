@@ -1083,7 +1083,7 @@
     {
       "id": "WP03",
       "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP03-2026-12-09-09.md",
+      "handoff": "docs/delivery/handoffs/WP03-2026-12-09-10.md",
       "implementationCommits": {
         "ECC": [
           "fc657b5ea2c16b1fefc1e478df596c0582b3e2b4",
@@ -1105,7 +1105,7 @@
         ]
       },
       "qualification": {
-        "status": "awaiting_router_admission_deterministic_qualification",
+        "status": "increment_2c_paired_offline_qualification_passed",
         "candidate": {
           "ECC": "3da63f9e90a9e96f3c01e40dc3ce17f8cf25912f",
           "zedECC": "932e281008a1b9a889e686e481c36b001aac3440"
@@ -1128,12 +1128,12 @@
           },
           "remoteBlobMatch": true
         },
-        "fullSuite": "not_run_on_new_candidate",
+        "fullSuite": "passed",
         "expectedTotal": 423,
         "expectedFiles": 68,
-        "osBoundary": "regression_pending_on_new_pair",
+        "osBoundary": "passed",
         "liveNative": "not_run",
-        "nativeBuild": "prior_passed_unchanged_zed_recheck_pending",
+        "nativeBuild": "retained_build_verified_and_offline_recheck_passed",
         "historical": "retained_not_requalified",
         "ownerSource": {
           "status": "passed",
@@ -1606,14 +1606,213 @@
             "failed": 0,
             "environment": "V8 compatibility harness with adapted imports, assertions, Buffer, UTF-8, SHA256 and cloning; network and credential sentinels, no actual Node or SQLite execution; initial export adapter error corrected"
           },
-          "sqliteIntegration": "not_run",
-          "actualNodeSuite": "not_run",
+          "sqliteIntegration": "passed",
+          "actualNodeSuite": "passed",
           "liveInference": false,
           "dispatchEnabled": false,
           "routerSourceReviewed": "ac28042269e16b70890b31410d5d17e04c8a5309",
           "deployedRouterVerified": false,
           "costPolicy": "estimated_route_ceiling_observed_stop; no guaranteed billed ceiling; live activation subject to actual enforcement verification and owner approval if hard ceiling unavailable",
-          "retainedNativeRecheck": "pending"
+          "retainedNativeRecheck": "passed",
+          "ownerEvidence": {
+            "candidate": {
+              "ECC": "3da63f9e90a9e96f3c01e40dc3ce17f8cf25912f",
+              "zedECC": "932e281008a1b9a889e686e481c36b001aac3440"
+            },
+            "source": {
+              "status": "passed",
+              "scope": "source_test",
+              "runId": "2c181fc3-8822-4894-8141-690dab8dd0a3",
+              "startedAt": "2026-12-09T21:05:24.002Z",
+              "finishedAt": "2026-12-09T21:05:50.221Z",
+              "reportSha256": "7fa33827734dc64900aecb52243b84bf77295dc6fc8bc32ba29f2b13277582f6",
+              "reportBytes": 35836,
+              "reportHashRecomputed": true,
+              "outerExitCode": 0,
+              "node": "24.21.0",
+              "python": "3.14.4",
+              "runtimeVersion": "1.0.0-alpha.7g.6c",
+              "cleanDetachedPair": true,
+              "originMatches": true,
+              "driverIntegrity": true,
+              "build": "passed",
+              "syntax": {
+                "javascript": 120,
+                "python": 85,
+                "shell": 3
+              },
+              "suite": {
+                "passed": 423,
+                "failed": 0,
+                "skipped": 0,
+                "cancelled": 0,
+                "todo": 0,
+                "files": 68,
+                "javascriptFiles": 59,
+                "pythonFiles": 9,
+                "allFileCommandsPassed": true,
+                "remoteInventoryMatched": true
+              },
+              "routerTestsPassed": 12,
+              "workspaceTestsPassed": 12,
+              "sessionTestsPassed": 11,
+              "domainTestsPassed": 11,
+              "sqliteIntegration": "passed",
+              "isolationChecksPassed": 6,
+              "boot": "passed",
+              "cleanup": "passed",
+              "managedReceipt": {
+                "runId": "47d0e73d-c9b8-4ca0-98cc-3d175d929347",
+                "receiptSha256": "261da2359caed5c06af5ecf8ee58f5927e6523f9580b5c06c78ec0707dd3ab0c",
+                "stopIntentSha256": "8c1d31557923cf3200a87421d7b2fcc61647d5e5af7868138b8ef8037264440b"
+              },
+              "overallReportStatus": "blocked",
+              "scopeExclusions": "Source-only report excludes Zed binary provenance and historical Baseline 003 acceptance. Separate retained-build native report passed; historical acceptance preserved, not requalified."
+            },
+            "boundary": {
+              "status": "passed",
+              "scope": "deterministic_os_boundary",
+              "runId": "ebe23a88-2e46-441a-9808-4794576e6ab4",
+              "startedAt": "2026-12-09T21:05:50.289Z",
+              "finishedAt": "2026-12-09T21:05:50.393Z",
+              "reportSha256": "22a9b6c5d9ef547acd1a3ef8da58dbe74096b246faf60ed0dce5580b3c86281d",
+              "reportBytes": 1643,
+              "reportHashRecomputed": true,
+              "outerExitCode": 0,
+              "cleanPair": true,
+              "node": "24.21.0",
+              "assignment": {
+                "id": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+                "intentHash": "ae924bc647b3f0a62c9eb746b7f276a94d939ba1695c87faef12f38efef61150",
+                "stagedReceiptHash": "ff1463dd97ab4873b0389535b9dd86e325d6d56403c9641520822a55aeeba380",
+                "manifestHash": "c9fad62a77097c6290bc6209cf3c776dae1a96a3c0174aca707f3d3ae8858afe"
+              },
+              "sandbox": {
+                "exitCode": 0,
+                "signal": null,
+                "launchStatus": "exited",
+                "timeout": false,
+                "checks": {
+                  "authorizedRead": true,
+                  "egressDenied": true,
+                  "hostHomeHidden": true,
+                  "loopbackOnly": true,
+                  "mountNamespace": true,
+                  "networkNamespace": true,
+                  "outOfScopeReadDenied": true,
+                  "pidNamespace": true,
+                  "protectedWriteDenied": true,
+                  "registeredSourceHidden": true,
+                  "rootWriteDenied": true,
+                  "twoAuthorizedWrites": true
+                }
+              },
+              "checksPassed": 12,
+              "changedPaths": [
+                "beds/second.txt",
+                "beds/seed.txt"
+              ],
+              "finalManifestHash": "0db4dcf7a59c520490b944fd48ad2e27f5b83f3925fa61dd3ed9d5c557f4a38c",
+              "registeredSourceUnchanged": true,
+              "replayRejected": true,
+              "disposition": "abandoned",
+              "liveInference": false,
+              "nativeSession": false,
+              "qualificationOnly": true
+            },
+            "native": {
+              "status": "passed",
+              "scope": "retained_build_offline_recheck",
+              "runId": "90b409d5-b23a-4a64-b1b7-5fdf37521d81",
+              "reportSha256": "116fc3c1092bc2433cff3bbaaa37f46079ea7fbb55864321fa93dade449c9d19",
+              "reportBytes": 3376,
+              "reportHashRecomputed": true,
+              "outerExitCode": 0,
+              "priorBuildEcc": "e522dee3d5713b05626bdc680e8fcd218d6ebd70",
+              "priorBuildRunId": "8f9354db-67f8-47aa-b16b-d1b25404274e",
+              "priorReportSha256": "c036529100a4213ea191ae0cd1b8c498576732c09f675904e0a79c5823dd7468",
+              "buildReused": true,
+              "binary": {
+                "sha256": "ab6bbb4e2a59ba2f04da8cd657fa3f3bcc69a1fa6282552d04748d3ce8999011",
+                "bytes": 1456476264
+              },
+              "buildEvidenceVerifiedByOwnerProcedure": true,
+              "buildInputsUnchanged": true,
+              "legacyArchive": {
+                "status": "passed",
+                "protocolVersion": "0.7.0",
+                "zedVersion": "1.30.2",
+                "checksPassed": 23,
+                "evidenceSha256": "2571f749a4a05bc68b907ec56dfaa41b6fa0bbec78e633ad9b703b93f4153d86",
+                "driverSha256": "f2bd71658262ac77f9cfeff43dbd1fb525d0280c51074c2ea6736cc3088e190b"
+              },
+              "debugAssets": {
+                "sourceCommit": "932e281008a1b9a889e686e481c36b001aac3440",
+                "archiveSha256": "8af793c754aae94285407fd21f46f75a8002a10423ab1644117a795f9337276b",
+                "treeSha256": "6b82e5c71e32fe39fbee7cea70869e39916128eacbfa4931871a6a0d4eb3d723"
+              },
+              "taskBootstrap": {
+                "status": "passed",
+                "checksPassed": 19,
+                "taskHash": "1e5857f7180cf46ef4c4fae9f540810610cf12d342b555d7598ef6843ad76a49",
+                "instanceId": "fec978f0-87ec-496e-9c46-d8f56b04a564",
+                "assignmentId": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+                "sessionId": "cd69045a-c253-4244-ba89-25332a635c85",
+                "observationsSha256": "4c1e979e9e2f7639c11c3323ac28baeb1a477de74e47b473e86e85ad3e36c3ff",
+                "reportSha256": "ee39ba9d8ee759e4ef5ae015b8746a4dd5467d6b76f9b56ee68634efb3ea141f",
+                "checks": {
+                  "candidateReadOnly": true,
+                  "capabilitiesDropped": true,
+                  "credentialsAbsent": true,
+                  "duplicateCreateDenied": true,
+                  "emptyIdleSession": true,
+                  "executionMethodsDenied": true,
+                  "hostHomeHidden": true,
+                  "invalidCursorDenied": true,
+                  "loopbackOnly": true,
+                  "mappedWindow": true,
+                  "nativePeer": true,
+                  "sixNamespaces": true,
+                  "taskBinding": true,
+                  "uniqueWorkspace": true,
+                  "wrongInstanceDenied": true,
+                  "wrongRootDenied": true,
+                  "wrongSessionDenied": true,
+                  "wrongTaskDenied": true,
+                  "wrongTokenDenied": true
+                },
+                "eventCount": 0,
+                "sessionJournalHead": "de952f89de7850f231c0701eedae7ef9e7f66fa0a2f2bf158ffef1f35b3a73a8",
+                "journalReopened": true,
+                "sessionState": "uncertain",
+                "disposition": "abandoned",
+                "candidateUnchanged": true,
+                "registeredSourceUnchanged": true,
+                "sandboxProcessExited": true,
+                "nativePeerExited": true,
+                "promptEnabled": false,
+                "liveInference": false
+              },
+              "postBridgeIntegrity": "passed",
+              "finishedAt": "2026-12-09T21:05:59.271253+00:00",
+              "liveInference": false,
+              "installedHistoricalBinaryVerified": false
+            },
+            "limitations": "Owner host reports verified for hashes, candidate, scope, test counts and consistency with pinned procedure, remote tree inventory and unchanged build inputs; private raw compiler logs, receipts, executable and runtime not directly inspected by assistant. Bootstrap eventCount=0, prompt disabled. No deployed Router verification, live inference, actual native task edits, cancellation/restoration, or full installed historical regression. No separate Rust unit execution. No source integration or deployment."
+          }
+        },
+        "increment2c": {
+          "status": "increment_2c_paired_offline_qualification_passed",
+          "candidate": {
+            "ECC": "3da63f9e90a9e96f3c01e40dc3ce17f8cf25912f",
+            "zedECC": "932e281008a1b9a889e686e481c36b001aac3440"
+          },
+          "fullSuite": "passed",
+          "expectedTotal": 423,
+          "expectedFiles": 68,
+          "osBoundary": "passed",
+          "nativeBuild": "retained_build_verified_and_offline_recheck_passed",
+          "liveNative": "not_run"
         }
       },
       "readiness": {
@@ -1624,7 +1823,6 @@
         "scope": "General-purpose native engineering engine; genuine native Zed and live OSO Router qualification required; separate candidate-pair approval before integration"
       },
       "remaining": [
-        "Qualify exact ECC Router admission candidate with real Node/SQLite source regression, actual boundary and retained native offline bootstrap/legacy recheck",
         "Wire authenticated native request relay, actual prompt/tool permissions and runtime enforcement, verify deployed Router transport and monetary policy; obtain owner cost-policy approval if hard ceiling unavailable",
         "Native cancellation/restoration, nonempty durable events and uncertainty reconciliation",
         "Live unfamiliar multi-file task with independent diff, scope/egress/replay denials, accounting, cancellation/restart, legacy smoke and final paired qualification",
@@ -1681,7 +1879,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-09-09.md",
+  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-09-10.md",
   "pendingDelivery": {
     "package": "WP03",
     "status": "partial",
@@ -1721,11 +1919,10 @@
       "packages/model-router/transport.mjs": "82ee6ca52d64fca010dc76c22ac722ca72c6f671"
     },
     "compatibility": "WP03 explicit source-pair pin; protocol 0.7.0, authorized_task_v1 bootstrap_only; legacy WP01 pin retained; no installed binary attestation",
-    "handoff": "docs/delivery/handoffs/WP03-2026-12-09-09.md",
+    "handoff": "docs/delivery/handoffs/WP03-2026-12-09-10.md",
     "integrationApproval": false,
     "productionDeploymentAuthorized": false,
     "outstandingGates": [
-      "Qualify exact ECC Router admission candidate with real Node/SQLite source regression, actual boundary and retained native offline bootstrap/legacy recheck",
       "Wire authenticated native request relay, actual prompt/tool permissions and runtime enforcement, verify deployed Router transport and monetary policy; obtain owner cost-policy approval if hard ceiling unavailable",
       "Native cancellation/restoration, nonempty durable events and uncertainty reconciliation",
       "Live unfamiliar multi-file task with independent diff, scope/egress/replay denials, accounting, cancellation/restart, legacy smoke and final paired qualification",
@@ -2156,14 +2353,386 @@
           "failed": 0,
           "environment": "V8 compatibility harness with adapted imports, assertions, Buffer, UTF-8, SHA256 and cloning; network and credential sentinels, no actual Node or SQLite execution; initial export adapter error corrected"
         },
-        "sqliteIntegration": "not_run",
-        "actualNodeSuite": "not_run",
+        "sqliteIntegration": "passed",
+        "actualNodeSuite": "passed",
         "liveInference": false,
         "dispatchEnabled": false,
         "routerSourceReviewed": "ac28042269e16b70890b31410d5d17e04c8a5309",
         "deployedRouterVerified": false,
         "costPolicy": "estimated_route_ceiling_observed_stop; no guaranteed billed ceiling; live activation subject to actual enforcement verification and owner approval if hard ceiling unavailable",
-        "retainedNativeRecheck": "pending"
+        "retainedNativeRecheck": "passed",
+        "ownerEvidence": {
+          "candidate": {
+            "ECC": "3da63f9e90a9e96f3c01e40dc3ce17f8cf25912f",
+            "zedECC": "932e281008a1b9a889e686e481c36b001aac3440"
+          },
+          "source": {
+            "status": "passed",
+            "scope": "source_test",
+            "runId": "2c181fc3-8822-4894-8141-690dab8dd0a3",
+            "startedAt": "2026-12-09T21:05:24.002Z",
+            "finishedAt": "2026-12-09T21:05:50.221Z",
+            "reportSha256": "7fa33827734dc64900aecb52243b84bf77295dc6fc8bc32ba29f2b13277582f6",
+            "reportBytes": 35836,
+            "reportHashRecomputed": true,
+            "outerExitCode": 0,
+            "node": "24.21.0",
+            "python": "3.14.4",
+            "runtimeVersion": "1.0.0-alpha.7g.6c",
+            "cleanDetachedPair": true,
+            "originMatches": true,
+            "driverIntegrity": true,
+            "build": "passed",
+            "syntax": {
+              "javascript": 120,
+              "python": 85,
+              "shell": 3
+            },
+            "suite": {
+              "passed": 423,
+              "failed": 0,
+              "skipped": 0,
+              "cancelled": 0,
+              "todo": 0,
+              "files": 68,
+              "javascriptFiles": 59,
+              "pythonFiles": 9,
+              "allFileCommandsPassed": true,
+              "remoteInventoryMatched": true
+            },
+            "routerTestsPassed": 12,
+            "workspaceTestsPassed": 12,
+            "sessionTestsPassed": 11,
+            "domainTestsPassed": 11,
+            "sqliteIntegration": "passed",
+            "isolationChecksPassed": 6,
+            "boot": "passed",
+            "cleanup": "passed",
+            "managedReceipt": {
+              "runId": "47d0e73d-c9b8-4ca0-98cc-3d175d929347",
+              "receiptSha256": "261da2359caed5c06af5ecf8ee58f5927e6523f9580b5c06c78ec0707dd3ab0c",
+              "stopIntentSha256": "8c1d31557923cf3200a87421d7b2fcc61647d5e5af7868138b8ef8037264440b"
+            },
+            "overallReportStatus": "blocked",
+            "scopeExclusions": "Source-only report excludes Zed binary provenance and historical Baseline 003 acceptance. Separate retained-build native report passed; historical acceptance preserved, not requalified."
+          },
+          "boundary": {
+            "status": "passed",
+            "scope": "deterministic_os_boundary",
+            "runId": "ebe23a88-2e46-441a-9808-4794576e6ab4",
+            "startedAt": "2026-12-09T21:05:50.289Z",
+            "finishedAt": "2026-12-09T21:05:50.393Z",
+            "reportSha256": "22a9b6c5d9ef547acd1a3ef8da58dbe74096b246faf60ed0dce5580b3c86281d",
+            "reportBytes": 1643,
+            "reportHashRecomputed": true,
+            "outerExitCode": 0,
+            "cleanPair": true,
+            "node": "24.21.0",
+            "assignment": {
+              "id": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+              "intentHash": "ae924bc647b3f0a62c9eb746b7f276a94d939ba1695c87faef12f38efef61150",
+              "stagedReceiptHash": "ff1463dd97ab4873b0389535b9dd86e325d6d56403c9641520822a55aeeba380",
+              "manifestHash": "c9fad62a77097c6290bc6209cf3c776dae1a96a3c0174aca707f3d3ae8858afe"
+            },
+            "sandbox": {
+              "exitCode": 0,
+              "signal": null,
+              "launchStatus": "exited",
+              "timeout": false,
+              "checks": {
+                "authorizedRead": true,
+                "egressDenied": true,
+                "hostHomeHidden": true,
+                "loopbackOnly": true,
+                "mountNamespace": true,
+                "networkNamespace": true,
+                "outOfScopeReadDenied": true,
+                "pidNamespace": true,
+                "protectedWriteDenied": true,
+                "registeredSourceHidden": true,
+                "rootWriteDenied": true,
+                "twoAuthorizedWrites": true
+              }
+            },
+            "checksPassed": 12,
+            "changedPaths": [
+              "beds/second.txt",
+              "beds/seed.txt"
+            ],
+            "finalManifestHash": "0db4dcf7a59c520490b944fd48ad2e27f5b83f3925fa61dd3ed9d5c557f4a38c",
+            "registeredSourceUnchanged": true,
+            "replayRejected": true,
+            "disposition": "abandoned",
+            "liveInference": false,
+            "nativeSession": false,
+            "qualificationOnly": true
+          },
+          "native": {
+            "status": "passed",
+            "scope": "retained_build_offline_recheck",
+            "runId": "90b409d5-b23a-4a64-b1b7-5fdf37521d81",
+            "reportSha256": "116fc3c1092bc2433cff3bbaaa37f46079ea7fbb55864321fa93dade449c9d19",
+            "reportBytes": 3376,
+            "reportHashRecomputed": true,
+            "outerExitCode": 0,
+            "priorBuildEcc": "e522dee3d5713b05626bdc680e8fcd218d6ebd70",
+            "priorBuildRunId": "8f9354db-67f8-47aa-b16b-d1b25404274e",
+            "priorReportSha256": "c036529100a4213ea191ae0cd1b8c498576732c09f675904e0a79c5823dd7468",
+            "buildReused": true,
+            "binary": {
+              "sha256": "ab6bbb4e2a59ba2f04da8cd657fa3f3bcc69a1fa6282552d04748d3ce8999011",
+              "bytes": 1456476264
+            },
+            "buildEvidenceVerifiedByOwnerProcedure": true,
+            "buildInputsUnchanged": true,
+            "legacyArchive": {
+              "status": "passed",
+              "protocolVersion": "0.7.0",
+              "zedVersion": "1.30.2",
+              "checksPassed": 23,
+              "evidenceSha256": "2571f749a4a05bc68b907ec56dfaa41b6fa0bbec78e633ad9b703b93f4153d86",
+              "driverSha256": "f2bd71658262ac77f9cfeff43dbd1fb525d0280c51074c2ea6736cc3088e190b"
+            },
+            "debugAssets": {
+              "sourceCommit": "932e281008a1b9a889e686e481c36b001aac3440",
+              "archiveSha256": "8af793c754aae94285407fd21f46f75a8002a10423ab1644117a795f9337276b",
+              "treeSha256": "6b82e5c71e32fe39fbee7cea70869e39916128eacbfa4931871a6a0d4eb3d723"
+            },
+            "taskBootstrap": {
+              "status": "passed",
+              "checksPassed": 19,
+              "taskHash": "1e5857f7180cf46ef4c4fae9f540810610cf12d342b555d7598ef6843ad76a49",
+              "instanceId": "fec978f0-87ec-496e-9c46-d8f56b04a564",
+              "assignmentId": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+              "sessionId": "cd69045a-c253-4244-ba89-25332a635c85",
+              "observationsSha256": "4c1e979e9e2f7639c11c3323ac28baeb1a477de74e47b473e86e85ad3e36c3ff",
+              "reportSha256": "ee39ba9d8ee759e4ef5ae015b8746a4dd5467d6b76f9b56ee68634efb3ea141f",
+              "checks": {
+                "candidateReadOnly": true,
+                "capabilitiesDropped": true,
+                "credentialsAbsent": true,
+                "duplicateCreateDenied": true,
+                "emptyIdleSession": true,
+                "executionMethodsDenied": true,
+                "hostHomeHidden": true,
+                "invalidCursorDenied": true,
+                "loopbackOnly": true,
+                "mappedWindow": true,
+                "nativePeer": true,
+                "sixNamespaces": true,
+                "taskBinding": true,
+                "uniqueWorkspace": true,
+                "wrongInstanceDenied": true,
+                "wrongRootDenied": true,
+                "wrongSessionDenied": true,
+                "wrongTaskDenied": true,
+                "wrongTokenDenied": true
+              },
+              "eventCount": 0,
+              "sessionJournalHead": "de952f89de7850f231c0701eedae7ef9e7f66fa0a2f2bf158ffef1f35b3a73a8",
+              "journalReopened": true,
+              "sessionState": "uncertain",
+              "disposition": "abandoned",
+              "candidateUnchanged": true,
+              "registeredSourceUnchanged": true,
+              "sandboxProcessExited": true,
+              "nativePeerExited": true,
+              "promptEnabled": false,
+              "liveInference": false
+            },
+            "postBridgeIntegrity": "passed",
+            "finishedAt": "2026-12-09T21:05:59.271253+00:00",
+            "liveInference": false,
+            "installedHistoricalBinaryVerified": false
+          },
+          "limitations": "Owner host reports verified for hashes, candidate, scope, test counts and consistency with pinned procedure, remote tree inventory and unchanged build inputs; private raw compiler logs, receipts, executable and runtime not directly inspected by assistant. Bootstrap eventCount=0, prompt disabled. No deployed Router verification, live inference, actual native task edits, cancellation/restoration, or full installed historical regression. No separate Rust unit execution. No source integration or deployment."
+        }
+      },
+      "increment2c": {
+        "candidate": {
+          "ECC": "3da63f9e90a9e96f3c01e40dc3ce17f8cf25912f",
+          "zedECC": "932e281008a1b9a889e686e481c36b001aac3440"
+        },
+        "source": {
+          "status": "passed",
+          "scope": "source_test",
+          "runId": "2c181fc3-8822-4894-8141-690dab8dd0a3",
+          "startedAt": "2026-12-09T21:05:24.002Z",
+          "finishedAt": "2026-12-09T21:05:50.221Z",
+          "reportSha256": "7fa33827734dc64900aecb52243b84bf77295dc6fc8bc32ba29f2b13277582f6",
+          "reportBytes": 35836,
+          "reportHashRecomputed": true,
+          "outerExitCode": 0,
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "runtimeVersion": "1.0.0-alpha.7g.6c",
+          "cleanDetachedPair": true,
+          "originMatches": true,
+          "driverIntegrity": true,
+          "build": "passed",
+          "syntax": {
+            "javascript": 120,
+            "python": 85,
+            "shell": 3
+          },
+          "suite": {
+            "passed": 423,
+            "failed": 0,
+            "skipped": 0,
+            "cancelled": 0,
+            "todo": 0,
+            "files": 68,
+            "javascriptFiles": 59,
+            "pythonFiles": 9,
+            "allFileCommandsPassed": true,
+            "remoteInventoryMatched": true
+          },
+          "routerTestsPassed": 12,
+          "workspaceTestsPassed": 12,
+          "sessionTestsPassed": 11,
+          "domainTestsPassed": 11,
+          "sqliteIntegration": "passed",
+          "isolationChecksPassed": 6,
+          "boot": "passed",
+          "cleanup": "passed",
+          "managedReceipt": {
+            "runId": "47d0e73d-c9b8-4ca0-98cc-3d175d929347",
+            "receiptSha256": "261da2359caed5c06af5ecf8ee58f5927e6523f9580b5c06c78ec0707dd3ab0c",
+            "stopIntentSha256": "8c1d31557923cf3200a87421d7b2fcc61647d5e5af7868138b8ef8037264440b"
+          },
+          "overallReportStatus": "blocked",
+          "scopeExclusions": "Source-only report excludes Zed binary provenance and historical Baseline 003 acceptance. Separate retained-build native report passed; historical acceptance preserved, not requalified."
+        },
+        "boundary": {
+          "status": "passed",
+          "scope": "deterministic_os_boundary",
+          "runId": "ebe23a88-2e46-441a-9808-4794576e6ab4",
+          "startedAt": "2026-12-09T21:05:50.289Z",
+          "finishedAt": "2026-12-09T21:05:50.393Z",
+          "reportSha256": "22a9b6c5d9ef547acd1a3ef8da58dbe74096b246faf60ed0dce5580b3c86281d",
+          "reportBytes": 1643,
+          "reportHashRecomputed": true,
+          "outerExitCode": 0,
+          "cleanPair": true,
+          "node": "24.21.0",
+          "assignment": {
+            "id": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+            "intentHash": "ae924bc647b3f0a62c9eb746b7f276a94d939ba1695c87faef12f38efef61150",
+            "stagedReceiptHash": "ff1463dd97ab4873b0389535b9dd86e325d6d56403c9641520822a55aeeba380",
+            "manifestHash": "c9fad62a77097c6290bc6209cf3c776dae1a96a3c0174aca707f3d3ae8858afe"
+          },
+          "sandbox": {
+            "exitCode": 0,
+            "signal": null,
+            "launchStatus": "exited",
+            "timeout": false,
+            "checks": {
+              "authorizedRead": true,
+              "egressDenied": true,
+              "hostHomeHidden": true,
+              "loopbackOnly": true,
+              "mountNamespace": true,
+              "networkNamespace": true,
+              "outOfScopeReadDenied": true,
+              "pidNamespace": true,
+              "protectedWriteDenied": true,
+              "registeredSourceHidden": true,
+              "rootWriteDenied": true,
+              "twoAuthorizedWrites": true
+            }
+          },
+          "checksPassed": 12,
+          "changedPaths": [
+            "beds/second.txt",
+            "beds/seed.txt"
+          ],
+          "finalManifestHash": "0db4dcf7a59c520490b944fd48ad2e27f5b83f3925fa61dd3ed9d5c557f4a38c",
+          "registeredSourceUnchanged": true,
+          "replayRejected": true,
+          "disposition": "abandoned",
+          "liveInference": false,
+          "nativeSession": false,
+          "qualificationOnly": true
+        },
+        "native": {
+          "status": "passed",
+          "scope": "retained_build_offline_recheck",
+          "runId": "90b409d5-b23a-4a64-b1b7-5fdf37521d81",
+          "reportSha256": "116fc3c1092bc2433cff3bbaaa37f46079ea7fbb55864321fa93dade449c9d19",
+          "reportBytes": 3376,
+          "reportHashRecomputed": true,
+          "outerExitCode": 0,
+          "priorBuildEcc": "e522dee3d5713b05626bdc680e8fcd218d6ebd70",
+          "priorBuildRunId": "8f9354db-67f8-47aa-b16b-d1b25404274e",
+          "priorReportSha256": "c036529100a4213ea191ae0cd1b8c498576732c09f675904e0a79c5823dd7468",
+          "buildReused": true,
+          "binary": {
+            "sha256": "ab6bbb4e2a59ba2f04da8cd657fa3f3bcc69a1fa6282552d04748d3ce8999011",
+            "bytes": 1456476264
+          },
+          "buildEvidenceVerifiedByOwnerProcedure": true,
+          "buildInputsUnchanged": true,
+          "legacyArchive": {
+            "status": "passed",
+            "protocolVersion": "0.7.0",
+            "zedVersion": "1.30.2",
+            "checksPassed": 23,
+            "evidenceSha256": "2571f749a4a05bc68b907ec56dfaa41b6fa0bbec78e633ad9b703b93f4153d86",
+            "driverSha256": "f2bd71658262ac77f9cfeff43dbd1fb525d0280c51074c2ea6736cc3088e190b"
+          },
+          "debugAssets": {
+            "sourceCommit": "932e281008a1b9a889e686e481c36b001aac3440",
+            "archiveSha256": "8af793c754aae94285407fd21f46f75a8002a10423ab1644117a795f9337276b",
+            "treeSha256": "6b82e5c71e32fe39fbee7cea70869e39916128eacbfa4931871a6a0d4eb3d723"
+          },
+          "taskBootstrap": {
+            "status": "passed",
+            "checksPassed": 19,
+            "taskHash": "1e5857f7180cf46ef4c4fae9f540810610cf12d342b555d7598ef6843ad76a49",
+            "instanceId": "fec978f0-87ec-496e-9c46-d8f56b04a564",
+            "assignmentId": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+            "sessionId": "cd69045a-c253-4244-ba89-25332a635c85",
+            "observationsSha256": "4c1e979e9e2f7639c11c3323ac28baeb1a477de74e47b473e86e85ad3e36c3ff",
+            "reportSha256": "ee39ba9d8ee759e4ef5ae015b8746a4dd5467d6b76f9b56ee68634efb3ea141f",
+            "checks": {
+              "candidateReadOnly": true,
+              "capabilitiesDropped": true,
+              "credentialsAbsent": true,
+              "duplicateCreateDenied": true,
+              "emptyIdleSession": true,
+              "executionMethodsDenied": true,
+              "hostHomeHidden": true,
+              "invalidCursorDenied": true,
+              "loopbackOnly": true,
+              "mappedWindow": true,
+              "nativePeer": true,
+              "sixNamespaces": true,
+              "taskBinding": true,
+              "uniqueWorkspace": true,
+              "wrongInstanceDenied": true,
+              "wrongRootDenied": true,
+              "wrongSessionDenied": true,
+              "wrongTaskDenied": true,
+              "wrongTokenDenied": true
+            },
+            "eventCount": 0,
+            "sessionJournalHead": "de952f89de7850f231c0701eedae7ef9e7f66fa0a2f2bf158ffef1f35b3a73a8",
+            "journalReopened": true,
+            "sessionState": "uncertain",
+            "disposition": "abandoned",
+            "candidateUnchanged": true,
+            "registeredSourceUnchanged": true,
+            "sandboxProcessExited": true,
+            "nativePeerExited": true,
+            "promptEnabled": false,
+            "liveInference": false
+          },
+          "postBridgeIntegrity": "passed",
+          "finishedAt": "2026-12-09T21:05:59.271253+00:00",
+          "liveInference": false,
+          "installedHistoricalBinaryVerified": false
+        },
+        "limitations": "Owner host reports verified for hashes, candidate, scope, test counts and consistency with pinned procedure, remote tree inventory and unchanged build inputs; private raw compiler logs, receipts, executable and runtime not directly inspected by assistant. Bootstrap eventCount=0, prompt disabled. No deployed Router verification, live inference, actual native task edits, cancellation/restoration, or full installed historical regression. No separate Rust unit execution. No source integration or deployment."
       }
     },
     "diagnosticCommand": "python3 - <<'PY'\nfrom pathlib import Path\nimport hashlib, json, re\nroot = Path.home().resolve() / \".local/share/ecc-wp01-native\"\nwant = \"1335f38e9df850a9a88ba1c5720b31bf42fc1fd6442ec49e47844d54a19c497e\"\nmatches = [p for p in root.glob(\"ecc-wp03-boundary.*/report.json\")\n           if not p.is_symlink() and p.is_file() and not p.parent.is_symlink()\n           and hashlib.sha256(p.read_bytes()).hexdigest() == want]\nassert len(matches) == 1, \"Expected exactly one matching retained report\"\np = matches[0]\nr = json.loads(p.read_bytes())\nassert r[\"runId\"] == \"a35b4729-cabb-4fbb-b9d4-0a8e92952d3d\"\nprint(\"Run:\", r[\"runId\"], \"Report SHA-256:\", want)\nlog = p.parent / \"probe-stderr.log\"\nif not log.is_file() or log.is_symlink():\n    print(\"Retained stderr unavailable\")\nelse:\n    data = log.read_bytes()\n    print(\"Stderr SHA-256:\", hashlib.sha256(data).hexdigest(), \"Bytes:\", len(data))\n    msg = data.decode(\"utf-8\", errors=\"replace\")\n    msg = re.sub(r\"/[^\\s\\\"'<>;,()]+\", \"<path>\", msg)\n    print(\"Sanitized stderr:\")\n    print(msg[:8000])\n    if len(msg) > 8000:\n        print(\"[truncated]\")\nPY",
@@ -2171,17 +2740,17 @@
       "ECC": "e522dee3d5713b05626bdc680e8fcd218d6ebd70",
       "zedECC": "932e281008a1b9a889e686e481c36b001aac3440"
     },
-    "nextImplementation": "After deterministic qualification, wire native prompt/permission and authenticated relay with actual runtime enforcement. Verify deployed Router contract and cost policy before live dispatch.",
+    "nextImplementation": "Implement actual scoped native prompt/tool permission enforcement and authenticated host-mediated relay while preserving offline bootstrap and legacy modes. Before live activation verify deployed Router compatibility and monetary policy; escalate if hard billed ceiling unavailable. Do not repeat qualified increment 2c absent executable changes.",
     "zedCandidateTree": "31bb9dc26b0606958f4f1c0b8f7fab94d993801d",
     "zedBranch": "delivery/wp03-native-engine",
     "zedFiles": {
       "crates/zed/src/ecc_bridge/mod.rs": "b15c595dc4beb18d144f56ddd3626a88bca5e363"
     },
     "completedQualificationCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nZED_BASE=4390df9a23579a796848a7e5e8013bd9587f7262\nECC_SHA=e522dee3d5713b05626bdc680e8fcd218d6ebd70\nZED_SHA=932e281008a1b9a889e686e481c36b001aac3440\nBRANCH=delivery/wp03-native-engine\n\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ngit -C \"$ECC\" merge-base --is-ancestor \"$BASE\" HEAD\ngit -C \"$ECC\" diff --quiet \"$BASE\" HEAD -- . ':(exclude)docs/delivery/**'\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_BASE\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_BASE\"\nfor REPO in \"$ECC\" \"$ZED\"; do\n    git -C \"$REPO\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ndone\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\ntest \"$(git -C \"$ZED\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ZED_SHA\"\n\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nREPORTS=\"$(realpath -e \"$HOME\")/Downloads/ECC-Reports\"\nfor DIR in \"$ROOT\" \"$REPORTS\"; do\n    test -d \"$DIR\" && test ! -L \"$DIR\"\n    test \"$(realpath -e \"$DIR\")\" = \"$DIR\"\n    test \"$(stat -c '%u:%a' \"$DIR\")\" = \"$(id -u):700\"\ndone\nART=\"$(realpath -e \"$HOME\")/WP01-webrtc-private.euPuMy/webrtc-linux-x64-release.zip\"\ntest -f \"$ART\" && test ! -L \"$ART\"\ntest \"$(realpath -e \"$ART\")\" = \"$ART\"\ntest \"$(stat -c '%u:%s' \"$ART\")\" = \"$(id -u):131801574\"\nprintf '%s  %s\\n' 23dd88d485b85e709b3fa37d7afed5ca7a3dd05febd3d9383ebeb793bcd1039e \"$ART\" | sha256sum -c -\n\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nZW=\"$(mktemp -d \"$ROOT/ecc-wp01-zed.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$REPORTS/WP03-native.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ngit -C \"$ZED\" worktree add --detach \"$ZW/source\" \"$ZED_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest \"$(git -C \"$ZW/source\" rev-parse HEAD)\" = \"$ZED_SHA\"\ntest -z \"$(git status --porcelain)\"\ntest -z \"$(git -C \"$ZW/source\" status --porcelain)\"\n\nset +e\nnpm run qualify:isolated -- test-wp03 \"$ECC_SHA\" \"$ZW/source\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo \"Missing or unexpected source report\"; exit 1;; esac\ninstall -m 600 \"$SOURCE\" \"$OUT/WP03-source-report.json\"\nsha256sum \"$OUT/WP03-source-report.json\" >\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\n\nset +e\nnode scripts/wp03-boundary-probe.mjs \"$ECC_SHA\" \"$ZW/source\" \"$ZED_SHA\" \"$ROOT\" >\"$Q/boundary-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Boundary exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nBOUNDARY=\"$(sed -n 's/^Sanitized WP03 boundary report: //p' \"$Q/boundary-console.log\" | tail -n 1)\"\ncase \"$BOUNDARY\" in \"$ROOT\"/ecc-wp03-boundary.*/report.json) ;; *) echo \"Missing or unexpected boundary report\"; exit 1;; esac\ninstall -m 600 \"$BOUNDARY\" \"$OUT/WP03-boundary-report.json\"\nsha256sum \"$OUT/WP03-boundary-report.json\" >>\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\n\necho \"Starting fresh offline native build and bridge qualification\"\nset +e\npython3 scripts/wp03-native-build.py \"$ECC_SHA\" \"$ZW/source\" \"$ART\" >\"$Q/native-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Native exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nNATIVE=\"$(sed -n 's/^Sanitized native report: //p' \"$Q/native-console.log\" | tail -n 1)\"\ncase \"$NATIVE\" in \"$ROOT\"/ecc-wp01-native-report-*/report.json) ;; *) echo \"Missing or unexpected native report; retain private evidence\"; exit 1;; esac\ninstall -m 600 \"$NATIVE\" \"$OUT/WP03-native-report.json\"\nsha256sum \"$OUT/WP03-native-report.json\" >>\"$OUT/report-hashes.txt\"\ncat \"$OUT/exit-codes.txt\" \"$OUT/report-hashes.txt\"\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0\n)",
-    "qualificationCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nZED_BASE=4390df9a23579a796848a7e5e8013bd9587f7262\nECC_SHA=3da63f9e90a9e96f3c01e40dc3ce17f8cf25912f\nZED_SHA=932e281008a1b9a889e686e481c36b001aac3440\nBRANCH=delivery/wp03-native-engine\nPRIOR_ECC=e522dee3d5713b05626bdc680e8fcd218d6ebd70\nPRIOR_HASH=c036529100a4213ea191ae0cd1b8c498576732c09f675904e0a79c5823dd7468\nBIN_HASH=ab6bbb4e2a59ba2f04da8cd657fa3f3bcc69a1fa6282552d04748d3ce8999011\n\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ngit -C \"$ECC\" merge-base --is-ancestor \"$BASE\" HEAD\ngit -C \"$ECC\" diff --quiet \"$BASE\" HEAD -- . ':(exclude)docs/delivery/**'\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_BASE\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_BASE\"\nfor REPO in \"$ECC\" \"$ZED\"; do\n    git -C \"$REPO\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ndone\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\ntest \"$(git -C \"$ZED\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ZED_SHA\"\n\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nREPORTS=\"$(realpath -e \"$HOME\")/Downloads/ECC-Reports\"\nfor DIR in \"$ROOT\" \"$REPORTS\"; do\n    test -d \"$DIR\" && test ! -L \"$DIR\"\n    test \"$(realpath -e \"$DIR\")\" = \"$DIR\"\n    test \"$(stat -c '%u:%a' \"$DIR\")\" = \"$(id -u):700\"\ndone\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$REPORTS/WP03-router.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nexport ROOT Q ECC_SHA ZED_SHA PRIOR_ECC PRIOR_HASH BIN_HASH\n\n# Locate and verify the exact retained successful build from increment 2b.\npython3 - <<'PY'\nimport hashlib, json, os, runpy\nfrom pathlib import Path\nn=runpy.run_path(\"scripts/wp03-native-build.py\")\nv=n[\"native\"]\nroot=Path(os.environ[\"ROOT\"])\nneed=v[\"need\"]\ndigest=v[\"digest\"]\nprior=os.environ[\"PRIOR_ECC\"]\nzed_sha=os.environ[\"ZED_SHA\"]\nreports=[p for p in root.glob(\"ecc-wp01-native-report-*/report.json\")\n         if p.is_file() and p.resolve()==p and digest(p)==os.environ[\"PRIOR_HASH\"]]\nneed(len(reports)==1,\"Exact prior report missing or ambiguous\")\np=reports[0]\nv[\"storage\"][\"private_dir\"](p.parent)\nr=json.loads(p.read_text())\nneed(r[\"ecc\"]==prior and r[\"zed\"]==zed_sha and r[\"status\"]==\"passed\"\n     and r[\"build\"][\"status\"]==\"passed\" and r[\"build\"][\"exitCode\"]==0\n     and r[\"build\"][\"freshArtifact\"] is True and r[\"liveInference\"] is False,\n     \"Prior build not qualified\")\nb=r[\"build\"]\nfor name,key in [(\"build-intent.json\",\"intentSha256\"),(\"build-outcome.json\",\"outcomeSha256\"),(\"cargo.jsonl\",\"logSha256\")]:\n    f=p.parent/name\n    need(f.resolve()==f and f.is_file() and digest(f)==b[key],\"Retained build evidence mismatch\")\nmatches=[]\nwith (p.parent/\"cargo.jsonl\").open() as f:\n    for line in f:\n        try: a=json.loads(line)\n        except ValueError: continue\n        if a.get(\"reason\")==\"compiler-artifact\" and a.get(\"target\",{}).get(\"name\")==\"zed\" and \"bin\" in a.get(\"target\",{}).get(\"kind\",[]) and a.get(\"executable\"):\n            matches.append(Path(a[\"executable\"]))\nneed(len(matches)==1,\"Unique compiler artifact required\")\nbinary=matches[0]\nzed=binary.parents[2]\nneed(binary==zed/\"target/debug/zed\",\"Wrong executable location\")\nv[\"storage\"][\"storage_root\"](zed,Path.home().resolve())\nv[\"source\"](zed,zed_sha,\"zed-ecc\")\nneed(v[\"git\"](zed,\"branch\",\"--show-current\")==\"\",\"Detached retained build required\")\nv[\"artifact_from_log\"](p.parent/\"cargo.jsonl\",binary)\nneed(v[\"safe_binary\"](binary)==b[\"binary\"]=={\"sha256\":os.environ[\"BIN_HASH\"],\"bytes\":1456476264},\"Retained binary mismatch\")\nneed(digest(zed/\"Cargo.lock\")==b[\"cargoLockSha256\"],\"Lockfile mismatch\")\nfor path in (\"docs/delivery/WP01-compatibility.json\",\"docs/delivery/WP03-compatibility.json\",\"scripts/wp01-native.py\",\"scripts/wp01-native-isolation.py\",\"scripts/wp01-native-artifact.py\",\"scripts/wp01-native-storage.py\",\"scripts/wp01-native-bridge-input.py\",\"scripts/wp03-native-build.py\"):\n    need(v[\"git\"](Path.cwd(),\"rev-parse\",prior+\":\"+path)==v[\"git\"](Path.cwd(),\"rev-parse\",\"HEAD:\"+path),\"Build input changed\")\n(Path(os.environ[\"Q\"])/\"retained-zed-path\").write_text(str(zed)+\"\\n\")\nprint(\"Retained Zed build verified\")\nPY\nZW=\"$(cat \"$Q/retained-zed-path\")\"\n\nset +e\nnpm run qualify:isolated -- test-wp03 \"$ECC_SHA\" \"$ZW\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo \"Missing source report\"; exit 1;; esac\ninstall -m 600 \"$SOURCE\" \"$OUT/WP03-source-report.json\"\nsha256sum \"$OUT/WP03-source-report.json\" >\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\n\nset +e\nnode scripts/wp03-boundary-probe.mjs \"$ECC_SHA\" \"$ZW\" \"$ZED_SHA\" \"$ROOT\" >\"$Q/boundary-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Boundary exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nBOUNDARY=\"$(sed -n 's/^Sanitized WP03 boundary report: //p' \"$Q/boundary-console.log\" | tail -n 1)\"\ncase \"$BOUNDARY\" in \"$ROOT\"/ecc-wp03-boundary.*/report.json) ;; *) echo \"Missing boundary report\"; exit 1;; esac\ninstall -m 600 \"$BOUNDARY\" \"$OUT/WP03-boundary-report.json\"\nsha256sum \"$OUT/WP03-boundary-report.json\" >>\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\n\n# Genuine native offline probes, using the verified retained executable.\nexport ZW\nset +e\npython3 - >\"$Q/native-console.log\" 2>&1 <<'PY'\nimport json, os, runpy, uuid\nfrom pathlib import Path\nfrom datetime import datetime,timezone\nn=runpy.run_path(\"scripts/wp03-native-build.py\")\nv=n[\"native\"]\nzed=Path(os.environ[\"ZW\"])\nbinary=zed/\"target/debug/zed\"\nout=Path(os.environ[\"Q\"])/\"retained-native\"\nout.mkdir(mode=0o700)\nreport={\"schemaVersion\":\"1.0\",\"workPackage\":\"WP03\",\"scope\":\"retained_build_offline_recheck\",\n        \"runId\":str(uuid.uuid4()),\"ecc\":os.environ[\"ECC_SHA\"],\"zed\":os.environ[\"ZED_SHA\"],\n        \"priorBuildEcc\":os.environ[\"PRIOR_ECC\"],\"priorReportSha256\":os.environ[\"PRIOR_HASH\"],\n        \"buildReused\":True,\"liveInference\":False,\"status\":\"blocked\"}\nstage=\"preflight\"\ntry:\n    v[\"source\"](Path.cwd(),report[\"ecc\"],\"ECC\")\n    v[\"source\"](zed,report[\"zed\"],\"zed-ecc\")\n    expected={\"sha256\":os.environ[\"BIN_HASH\"],\"bytes\":1456476264}\n    v[\"need\"](v[\"safe_binary\"](binary)==expected,\"Executable drift\")\n    report[\"binary\"]=expected\n    stage=\"offline_bridge\"\n    report[\"bridge\"]=n[\"probe\"](zed,binary,out)\n    stage=\"post_bridge_integrity\"\n    v[\"need\"](v[\"safe_binary\"](binary)==expected,\"Executable drift\")\n    v[\"source\"](zed,report[\"zed\"],\"zed-ecc\")\n    v[\"source\"](Path.cwd(),report[\"ecc\"],\"ECC\")\n    report[\"postBridgeIntegrity\"]=\"passed\"\n    report[\"status\"]=\"passed\"\nexcept Exception as exc:\n    report[\"status\"]=\"failed\"\n    report[\"failure\"]={\"stage\":stage,\"kind\":type(exc).__name__}\nfinally:\n    report[\"finishedAt\"]=datetime.now(timezone.utc).isoformat()\n    with (out/\"report.json\").open(\"x\") as f:\n        json.dump(report,f,indent=2); f.write(\"\\n\"); f.flush(); os.fsync(f.fileno())\n    fd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)\n    try: os.fsync(fd)\n    finally: os.close(fd)\nraise SystemExit(0 if report[\"status\"]==\"passed\" else 1)\nPY\nrc=$?\nset -e\nprintf 'Native recheck exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\ntest -f \"$Q/retained-native/report.json\"\ninstall -m 600 \"$Q/retained-native/report.json\" \"$OUT/WP03-native-recheck-report.json\"\nsha256sum \"$OUT/WP03-native-recheck-report.json\" >>\"$OUT/report-hashes.txt\"\ncat \"$OUT/exit-codes.txt\" \"$OUT/report-hashes.txt\"\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0\n)"
+    "completedRouterAdmissionQualificationCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nZED_BASE=4390df9a23579a796848a7e5e8013bd9587f7262\nECC_SHA=3da63f9e90a9e96f3c01e40dc3ce17f8cf25912f\nZED_SHA=932e281008a1b9a889e686e481c36b001aac3440\nBRANCH=delivery/wp03-native-engine\nPRIOR_ECC=e522dee3d5713b05626bdc680e8fcd218d6ebd70\nPRIOR_HASH=c036529100a4213ea191ae0cd1b8c498576732c09f675904e0a79c5823dd7468\nBIN_HASH=ab6bbb4e2a59ba2f04da8cd657fa3f3bcc69a1fa6282552d04748d3ce8999011\n\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ngit -C \"$ECC\" merge-base --is-ancestor \"$BASE\" HEAD\ngit -C \"$ECC\" diff --quiet \"$BASE\" HEAD -- . ':(exclude)docs/delivery/**'\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_BASE\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_BASE\"\nfor REPO in \"$ECC\" \"$ZED\"; do\n    git -C \"$REPO\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ndone\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\ntest \"$(git -C \"$ZED\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ZED_SHA\"\n\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nREPORTS=\"$(realpath -e \"$HOME\")/Downloads/ECC-Reports\"\nfor DIR in \"$ROOT\" \"$REPORTS\"; do\n    test -d \"$DIR\" && test ! -L \"$DIR\"\n    test \"$(realpath -e \"$DIR\")\" = \"$DIR\"\n    test \"$(stat -c '%u:%a' \"$DIR\")\" = \"$(id -u):700\"\ndone\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$REPORTS/WP03-router.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nexport ROOT Q ECC_SHA ZED_SHA PRIOR_ECC PRIOR_HASH BIN_HASH\n\n# Locate and verify the exact retained successful build from increment 2b.\npython3 - <<'PY'\nimport hashlib, json, os, runpy\nfrom pathlib import Path\nn=runpy.run_path(\"scripts/wp03-native-build.py\")\nv=n[\"native\"]\nroot=Path(os.environ[\"ROOT\"])\nneed=v[\"need\"]\ndigest=v[\"digest\"]\nprior=os.environ[\"PRIOR_ECC\"]\nzed_sha=os.environ[\"ZED_SHA\"]\nreports=[p for p in root.glob(\"ecc-wp01-native-report-*/report.json\")\n         if p.is_file() and p.resolve()==p and digest(p)==os.environ[\"PRIOR_HASH\"]]\nneed(len(reports)==1,\"Exact prior report missing or ambiguous\")\np=reports[0]\nv[\"storage\"][\"private_dir\"](p.parent)\nr=json.loads(p.read_text())\nneed(r[\"ecc\"]==prior and r[\"zed\"]==zed_sha and r[\"status\"]==\"passed\"\n     and r[\"build\"][\"status\"]==\"passed\" and r[\"build\"][\"exitCode\"]==0\n     and r[\"build\"][\"freshArtifact\"] is True and r[\"liveInference\"] is False,\n     \"Prior build not qualified\")\nb=r[\"build\"]\nfor name,key in [(\"build-intent.json\",\"intentSha256\"),(\"build-outcome.json\",\"outcomeSha256\"),(\"cargo.jsonl\",\"logSha256\")]:\n    f=p.parent/name\n    need(f.resolve()==f and f.is_file() and digest(f)==b[key],\"Retained build evidence mismatch\")\nmatches=[]\nwith (p.parent/\"cargo.jsonl\").open() as f:\n    for line in f:\n        try: a=json.loads(line)\n        except ValueError: continue\n        if a.get(\"reason\")==\"compiler-artifact\" and a.get(\"target\",{}).get(\"name\")==\"zed\" and \"bin\" in a.get(\"target\",{}).get(\"kind\",[]) and a.get(\"executable\"):\n            matches.append(Path(a[\"executable\"]))\nneed(len(matches)==1,\"Unique compiler artifact required\")\nbinary=matches[0]\nzed=binary.parents[2]\nneed(binary==zed/\"target/debug/zed\",\"Wrong executable location\")\nv[\"storage\"][\"storage_root\"](zed,Path.home().resolve())\nv[\"source\"](zed,zed_sha,\"zed-ecc\")\nneed(v[\"git\"](zed,\"branch\",\"--show-current\")==\"\",\"Detached retained build required\")\nv[\"artifact_from_log\"](p.parent/\"cargo.jsonl\",binary)\nneed(v[\"safe_binary\"](binary)==b[\"binary\"]=={\"sha256\":os.environ[\"BIN_HASH\"],\"bytes\":1456476264},\"Retained binary mismatch\")\nneed(digest(zed/\"Cargo.lock\")==b[\"cargoLockSha256\"],\"Lockfile mismatch\")\nfor path in (\"docs/delivery/WP01-compatibility.json\",\"docs/delivery/WP03-compatibility.json\",\"scripts/wp01-native.py\",\"scripts/wp01-native-isolation.py\",\"scripts/wp01-native-artifact.py\",\"scripts/wp01-native-storage.py\",\"scripts/wp01-native-bridge-input.py\",\"scripts/wp03-native-build.py\"):\n    need(v[\"git\"](Path.cwd(),\"rev-parse\",prior+\":\"+path)==v[\"git\"](Path.cwd(),\"rev-parse\",\"HEAD:\"+path),\"Build input changed\")\n(Path(os.environ[\"Q\"])/\"retained-zed-path\").write_text(str(zed)+\"\\n\")\nprint(\"Retained Zed build verified\")\nPY\nZW=\"$(cat \"$Q/retained-zed-path\")\"\n\nset +e\nnpm run qualify:isolated -- test-wp03 \"$ECC_SHA\" \"$ZW\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo \"Missing source report\"; exit 1;; esac\ninstall -m 600 \"$SOURCE\" \"$OUT/WP03-source-report.json\"\nsha256sum \"$OUT/WP03-source-report.json\" >\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\n\nset +e\nnode scripts/wp03-boundary-probe.mjs \"$ECC_SHA\" \"$ZW\" \"$ZED_SHA\" \"$ROOT\" >\"$Q/boundary-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Boundary exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nBOUNDARY=\"$(sed -n 's/^Sanitized WP03 boundary report: //p' \"$Q/boundary-console.log\" | tail -n 1)\"\ncase \"$BOUNDARY\" in \"$ROOT\"/ecc-wp03-boundary.*/report.json) ;; *) echo \"Missing boundary report\"; exit 1;; esac\ninstall -m 600 \"$BOUNDARY\" \"$OUT/WP03-boundary-report.json\"\nsha256sum \"$OUT/WP03-boundary-report.json\" >>\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\n\n# Genuine native offline probes, using the verified retained executable.\nexport ZW\nset +e\npython3 - >\"$Q/native-console.log\" 2>&1 <<'PY'\nimport json, os, runpy, uuid\nfrom pathlib import Path\nfrom datetime import datetime,timezone\nn=runpy.run_path(\"scripts/wp03-native-build.py\")\nv=n[\"native\"]\nzed=Path(os.environ[\"ZW\"])\nbinary=zed/\"target/debug/zed\"\nout=Path(os.environ[\"Q\"])/\"retained-native\"\nout.mkdir(mode=0o700)\nreport={\"schemaVersion\":\"1.0\",\"workPackage\":\"WP03\",\"scope\":\"retained_build_offline_recheck\",\n        \"runId\":str(uuid.uuid4()),\"ecc\":os.environ[\"ECC_SHA\"],\"zed\":os.environ[\"ZED_SHA\"],\n        \"priorBuildEcc\":os.environ[\"PRIOR_ECC\"],\"priorReportSha256\":os.environ[\"PRIOR_HASH\"],\n        \"buildReused\":True,\"liveInference\":False,\"status\":\"blocked\"}\nstage=\"preflight\"\ntry:\n    v[\"source\"](Path.cwd(),report[\"ecc\"],\"ECC\")\n    v[\"source\"](zed,report[\"zed\"],\"zed-ecc\")\n    expected={\"sha256\":os.environ[\"BIN_HASH\"],\"bytes\":1456476264}\n    v[\"need\"](v[\"safe_binary\"](binary)==expected,\"Executable drift\")\n    report[\"binary\"]=expected\n    stage=\"offline_bridge\"\n    report[\"bridge\"]=n[\"probe\"](zed,binary,out)\n    stage=\"post_bridge_integrity\"\n    v[\"need\"](v[\"safe_binary\"](binary)==expected,\"Executable drift\")\n    v[\"source\"](zed,report[\"zed\"],\"zed-ecc\")\n    v[\"source\"](Path.cwd(),report[\"ecc\"],\"ECC\")\n    report[\"postBridgeIntegrity\"]=\"passed\"\n    report[\"status\"]=\"passed\"\nexcept Exception as exc:\n    report[\"status\"]=\"failed\"\n    report[\"failure\"]={\"stage\":stage,\"kind\":type(exc).__name__}\nfinally:\n    report[\"finishedAt\"]=datetime.now(timezone.utc).isoformat()\n    with (out/\"report.json\").open(\"x\") as f:\n        json.dump(report,f,indent=2); f.write(\"\\n\"); f.flush(); os.fsync(f.fileno())\n    fd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)\n    try: os.fsync(fd)\n    finally: os.close(fd)\nraise SystemExit(0 if report[\"status\"]==\"passed\" else 1)\nPY\nrc=$?\nset -e\nprintf 'Native recheck exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\ntest -f \"$Q/retained-native/report.json\"\ninstall -m 600 \"$Q/retained-native/report.json\" \"$OUT/WP03-native-recheck-report.json\"\nsha256sum \"$OUT/WP03-native-recheck-report.json\" >>\"$OUT/report-hashes.txt\"\ncat \"$OUT/exit-codes.txt\" \"$OUT/report-hashes.txt\"\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0\n)"
   },
   "blockers": [],
-  "nextAction": "Owner runs isolated source, boundary, and retained exact native offline recheck; no live inference or integration authorization.",
+  "nextAction": "Continue WP03 next implementation increment. No owner Ubuntu rerun, integration approval or deployment action required for qualified increment 2c. Live activation remains gated.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
