@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
-import {createPhase02ReceiptService,phase02Review} from '../controller/legacy-phase02-acceptance.mjs';
+import {createPhase02ReceiptService,phase02Review} from '../controller/legacy-phase02-receipt.mjs';
 const d='a'.repeat(64),e='b'.repeat(64),id='11111111-1111-4111-8111-111111111111';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 function fixture(){
