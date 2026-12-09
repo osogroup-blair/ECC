@@ -1083,7 +1083,7 @@
     {
       "id": "WP03",
       "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP03-2026-12-09-01.md",
+      "handoff": "docs/delivery/handoffs/WP03-2026-12-09-02.md",
       "implementationCommits": {
         "ECC": [
           "fc657b5ea2c16b1fefc1e478df596c0582b3e2b4",
@@ -1093,7 +1093,7 @@
         "zedECC": []
       },
       "qualification": {
-        "status": "awaiting_increment_deterministic_qualification",
+        "status": "awaiting_boundary_diagnosis",
         "candidate": {
           "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
           "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
@@ -1116,13 +1116,81 @@
           },
           "remoteBlobMatch": true
         },
-        "fullSuite": "not_run",
+        "fullSuite": "passed",
         "expectedTotal": 392,
         "expectedFiles": 65,
-        "osBoundary": "not_run",
+        "osBoundary": "blocked",
         "liveNative": "not_run",
         "nativeBuild": "not_required_for_this_increment",
-        "historical": "retained_not_requalified"
+        "historical": "retained_not_requalified",
+        "ownerSource": {
+          "status": "passed",
+          "scope": "source_test",
+          "runId": "7550d083-ecf3-4ace-a327-3a65996b2e5f",
+          "reportSha256": "19900f4a192b7f348480b2ec3fb8511362b68636d622d9dd8b9a32a0f1257203",
+          "reportBytes": 34483,
+          "reportHashRecomputed": true,
+          "outerExitCode": 0,
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "cleanRepositories": true,
+          "originMatches": true,
+          "driverIntegrity": true,
+          "build": "passed",
+          "syntax": {
+            "javascript": 113,
+            "python": 82,
+            "shell": 3
+          },
+          "suite": {
+            "files": 65,
+            "javascriptFiles": 57,
+            "pythonFiles": 8,
+            "passed": 392,
+            "failed": 0,
+            "skipped": 0,
+            "cancelled": 0,
+            "todo": 0
+          },
+          "workspaceTestsPassed": 10,
+          "domainTestsPassed": 11,
+          "isolationChecksPassed": 6,
+          "managedLifecycle": "passed",
+          "cleanup": "passed",
+          "managedReceipt": {
+            "runId": "431a22d9-efa3-4bfd-a2dd-b0a762500ce6",
+            "receiptSha256": "9bba046844c702c22f1b6cee8740840c9625ce6f263756a5e7b6cf3cf04298fa",
+            "stopIntentSha256": "b17a299ca2e718f107b7d3551ba4074175e3b38dbbfaad8836740224a859cd3c"
+          },
+          "overallReportStatus": "blocked",
+          "scopeExclusions": "native binary provenance and historical Baseline 003 not repeated"
+        },
+        "ownerBoundary": {
+          "status": "blocked",
+          "scope": "deterministic_os_boundary",
+          "runId": "a35b4729-cabb-4fbb-b9d4-0a8e92952d3d",
+          "reportSha256": "1335f38e9df850a9a88ba1c5720b31bf42fc1fd6442ec49e47844d54a19c497e",
+          "reportBytes": 1067,
+          "reportHashRecomputed": true,
+          "outerExitCode": 1,
+          "stage": "sandbox",
+          "sandbox": {
+            "exitCode": 1,
+            "signal": null,
+            "launchStatus": "exited",
+            "timeout": false
+          },
+          "assignment": {
+            "id": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+            "intentHash": "ae924bc647b3f0a62c9eb746b7f276a94d939ba1695c87faef12f38efef61150",
+            "stagedReceiptHash": "ff1463dd97ab4873b0389535b9dd86e325d6d56403c9641520822a55aeeba380",
+            "manifestHash": "c9fad62a77097c6290bc6209cf3c776dae1a96a3c0174aca707f3d3ae8858afe"
+          },
+          "checks": "not_reported",
+          "cause": "Unknown: Bubblewrap setup or in-sandbox verification; retained stderr required. Postcheck, replay rejection and abandonment not observed.",
+          "liveInference": false,
+          "nativeSession": false
+        }
       },
       "readiness": {
         "dependency": "WP02",
@@ -1189,7 +1257,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-09-01.md",
+  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-09-02.md",
   "pendingDelivery": {
     "package": "WP03",
     "status": "partial",
@@ -1211,21 +1279,99 @@
       "scripts/wp03-boundary-probe.mjs": "dc1c1fe0e8fcb76130ed5633586978bb623bd199"
     },
     "compatibility": "Zed unchanged in preparation increment; legacy smoke mode not relaxed",
-    "handoff": "docs/delivery/handoffs/WP03-2026-12-09-01.md",
+    "handoff": "docs/delivery/handoffs/WP03-2026-12-09-02.md",
     "qualificationCommand": "set -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nECC_BASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nECC_SHA=fd8ba3280d1f0bc9efb41f330a35598d3c626b18\nZED_SHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBRANCH=delivery/wp03-native-engine\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ntest \"$(git -C \"$ECC\" rev-parse HEAD)\" = \"$ECC_BASE\"\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_SHA\"\ngit -C \"$ECC\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\ntest -d \"$ROOT\" && test ! -L \"$ROOT\"\ntest \"$(stat -c '%u:%a' \"$ROOT\")\" = \"$(id -u):700\"\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nchmod 700 \"$Q\"\nOUT=\"$(mktemp -d \"$HOME/WP03-reports.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nset +e\nnpm run qualify:isolated -- test \"$ECC_SHA\" \"$ZED\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\ncat \"$Q/source-console.log\"\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE_REPORT=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE_REPORT\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo 'Source report missing or unexpected path'; exit 1;; esac\ninstall -m 600 \"$SOURCE_REPORT\" \"$OUT/WP03-source-report.json\"\ntest \"$rc\" -eq 0\nset +e\nnode scripts/wp03-boundary-probe.mjs \"$ECC_SHA\" \"$ZED\" \"$ZED_SHA\" \"$ROOT\" >\"$Q/boundary-console.log\" 2>&1\nrc=$?\nset -e\ncat \"$Q/boundary-console.log\"\nprintf 'Boundary exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nBOUNDARY_REPORT=\"$(sed -n 's/^Sanitized WP03 boundary report: //p' \"$Q/boundary-console.log\" | tail -n 1)\"\ncase \"$BOUNDARY_REPORT\" in \"$ROOT\"/ecc-wp03-boundary.*/report.json) ;; *) echo 'Boundary report missing or unexpected path'; exit 1;; esac\ninstall -m 600 \"$BOUNDARY_REPORT\" \"$OUT/WP03-boundary-report.json\"\nsha256sum \"$OUT\"/*.json\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0",
     "integrationApproval": false,
     "productionDeploymentAuthorized": false,
     "outstandingGates": [
-      "Owner source regression and actual deterministic OS boundary evidence",
+      "Retrieve sanitized retained probe stderr; reconcile failed boundary run, correct and qualify actual OS boundary. Exact-candidate full source regression passed.",
       "Actual versioned native task mode in Zed and durable session/event/cancel/restore bindings",
       "OS-isolated genuine Zed runtime with controlled Router proxy and command/tool scope enforcement",
       "Explicit native transport configuration with actual OSO request/cost accounting and budgets",
       "Live unfamiliar multi-file task, independent final diff, scope/egress/replay denials, cancellation/restart, native smoke regressions and paired qualification",
       "Separate owner source integration approval, verified merge and completion"
-    ]
+    ],
+    "qualificationReview": {
+      "source": {
+        "status": "passed",
+        "scope": "source_test",
+        "runId": "7550d083-ecf3-4ace-a327-3a65996b2e5f",
+        "reportSha256": "19900f4a192b7f348480b2ec3fb8511362b68636d622d9dd8b9a32a0f1257203",
+        "reportBytes": 34483,
+        "reportHashRecomputed": true,
+        "outerExitCode": 0,
+        "node": "24.21.0",
+        "python": "3.14.4",
+        "cleanRepositories": true,
+        "originMatches": true,
+        "driverIntegrity": true,
+        "build": "passed",
+        "syntax": {
+          "javascript": 113,
+          "python": 82,
+          "shell": 3
+        },
+        "suite": {
+          "files": 65,
+          "javascriptFiles": 57,
+          "pythonFiles": 8,
+          "passed": 392,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0
+        },
+        "workspaceTestsPassed": 10,
+        "domainTestsPassed": 11,
+        "isolationChecksPassed": 6,
+        "managedLifecycle": "passed",
+        "cleanup": "passed",
+        "managedReceipt": {
+          "runId": "431a22d9-efa3-4bfd-a2dd-b0a762500ce6",
+          "receiptSha256": "9bba046844c702c22f1b6cee8740840c9625ce6f263756a5e7b6cf3cf04298fa",
+          "stopIntentSha256": "b17a299ca2e718f107b7d3551ba4074175e3b38dbbfaad8836740224a859cd3c"
+        },
+        "overallReportStatus": "blocked",
+        "scopeExclusions": "native binary provenance and historical Baseline 003 not repeated"
+      },
+      "boundary": {
+        "status": "blocked",
+        "scope": "deterministic_os_boundary",
+        "runId": "a35b4729-cabb-4fbb-b9d4-0a8e92952d3d",
+        "reportSha256": "1335f38e9df850a9a88ba1c5720b31bf42fc1fd6442ec49e47844d54a19c497e",
+        "reportBytes": 1067,
+        "reportHashRecomputed": true,
+        "outerExitCode": 1,
+        "stage": "sandbox",
+        "sandbox": {
+          "exitCode": 1,
+          "signal": null,
+          "launchStatus": "exited",
+          "timeout": false
+        },
+        "assignment": {
+          "id": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+          "intentHash": "ae924bc647b3f0a62c9eb746b7f276a94d939ba1695c87faef12f38efef61150",
+          "stagedReceiptHash": "ff1463dd97ab4873b0389535b9dd86e325d6d56403c9641520822a55aeeba380",
+          "manifestHash": "c9fad62a77097c6290bc6209cf3c776dae1a96a3c0174aca707f3d3ae8858afe"
+        },
+        "checks": "not_reported",
+        "cause": "Unknown: Bubblewrap setup or in-sandbox verification; retained stderr required. Postcheck, replay rejection and abandonment not observed.",
+        "liveInference": false,
+        "nativeSession": false
+      }
+    },
+    "diagnosticCommand": "python3 - <<'PY'\nfrom pathlib import Path\nimport hashlib, json, re\nroot = Path.home().resolve() / \".local/share/ecc-wp01-native\"\nwant = \"1335f38e9df850a9a88ba1c5720b31bf42fc1fd6442ec49e47844d54a19c497e\"\nmatches = [p for p in root.glob(\"ecc-wp03-boundary.*/report.json\")\n           if not p.is_symlink() and p.is_file() and not p.parent.is_symlink()\n           and hashlib.sha256(p.read_bytes()).hexdigest() == want]\nassert len(matches) == 1, \"Expected exactly one matching retained report\"\np = matches[0]\nr = json.loads(p.read_bytes())\nassert r[\"runId\"] == \"a35b4729-cabb-4fbb-b9d4-0a8e92952d3d\"\nprint(\"Run:\", r[\"runId\"], \"Report SHA-256:\", want)\nlog = p.parent / \"probe-stderr.log\"\nif not log.is_file() or log.is_symlink():\n    print(\"Retained stderr unavailable\")\nelse:\n    data = log.read_bytes()\n    print(\"Stderr SHA-256:\", hashlib.sha256(data).hexdigest(), \"Bytes:\", len(data))\n    msg = data.decode(\"utf-8\", errors=\"replace\")\n    msg = re.sub(r\"/[^\\s\\\"'<>;,()]+\", \"<path>\", msg)\n    print(\"Sanitized stderr:\")\n    print(msg[:8000])\n    if len(msg) > 8000:\n        print(\"[truncated]\")\nPY"
   },
-  "blockers": [],
-  "nextAction": "Owner qualifies exact WP03 increment 1 with source regression and actual non-inference OS boundary probe; return only sanitized reports and exit codes. Continue WP03 on same branch; no integration approval yet.",
+  "blockers": [
+    {
+      "package": "WP03",
+      "stage": "sandbox",
+      "runId": "a35b4729-cabb-4fbb-b9d4-0a8e92952d3d",
+      "reason": "Boundary child exited 1; no checks reported; retained stderr required before correction. Do not replay."
+    }
+  ],
+  "nextAction": "Owner returns sanitized retained boundary stderr only; no rerun. Continue same branch after diagnosis. No integration approval.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
