@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {lstatSync,realpathSync,openSync,closeSync,fstatSync,readSync,writeFileSync,constants} from 'node:fs';
 import {join,resolve,dirname,basename} from 'node:path';
 import {VERSION,need,id,digest,sha,hash,canonical,pathOk,compilePlan,narrowScope} from '../contracts/engineering-domain.mjs';
+import {scopedSnapshot,materializeCandidate,candidatePath,fullSnapshot,candidateDiff} from './native-workspace.mjs';
 const MAX=512*1024;
 const deny={dispatchAllowed:false,productionAccepted:false,promotionAuthorized:false,runtimePermissionsEnforced:false};
 function dir(p){need(resolve(p)===p&&realpathSync(p)===p&&lstatSync(p).isDirectory(),'Unsafe directory');return p}
@@ -30,7 +31,7 @@ function projectRoot(base,root){root=dir(resolve(root));need(dirname(root)===bas
 function tx(db,fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
 function journal(db,projectId){
  need(id(projectId),'Invalid project ID');const project=db.prepare('SELECT * FROM domain_projects WHERE id=?').get(projectId);need(project,'Unknown project');
- let prev=null,current=null;const revisions=[],auth=new Map(),assignments=new Map(),outcomes=new Map(),history=[];
+ let prev=null,current=null;const revisions=[],auth=new Map(),assignments=new Map(),outcomes=new Map(),nativeRuns=new Map(),history=[];
  for(const row of db.prepare('SELECT * FROM domain_events WHERE project_id=? ORDER BY seq').all(projectId)){
   need(sha(row.body)===row.hash,'Event integrity mismatch');const e=JSON.parse(row.body),x=e.data;
   need(canonical(e)===row.body&&e.schemaVersion===VERSION&&e.projectId===projectId&&e.seq===history.length+1&&e.seq===row.seq&&e.previous===prev,'Event chain mismatch');
@@ -40,6 +41,14 @@ function journal(db,projectId){
    need(x.planHash===current?.planHash&&x.projectId===projectId&&hash(x.body)===x.authorizationId&&x.body.projectId===projectId&&x.body.planHash===x.planHash,'Authorization integrity mismatch');auth.set(x.authorizationId,x);
   }else if(e.kind==='assignment'){
    need(x.planHash===current?.planHash&&x.projectId===projectId&&hash(x.body)===x.assignmentId&&auth.has(x.body.authorizationId)&&!assignments.has(x.assignmentId),'Assignment integrity mismatch');assignments.set(x.assignmentId,x);
+  }else if(e.kind==='native_reservation'){
+   const a=assignments.get(x.assignmentId);
+   need(a&&a.planHash===current?.planHash&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&!nativeRuns.has(x.assignmentId)&&hash(x.body)===x.intentHash&&x.body.assignmentId===x.assignmentId&&x.body.projectId===projectId&&x.body.planHash===x.planHash&&x.body.scopeHash===hash(a.body.scope)&&x.body.manifestHash===hash(x.body.manifest),'Native reservation integrity mismatch');
+   nativeRuns.set(x.assignmentId,{reservation:x,staged:null});
+  }else if(e.kind==='native_staged'){
+   const r=nativeRuns.get(x.assignmentId);
+   need(r&&!r.staged&&!outcomes.has(x.assignmentId)&&r.reservation.planHash===x.planHash&&hash(x.body)===x.receiptHash&&x.body.intentHash===r.reservation.intentHash&&x.body.assignmentId===x.assignmentId&&x.body.manifestHash===r.reservation.body.manifestHash,'Native staging receipt mismatch');
+   r.staged=x;
   }else if(e.kind==='outcome'){
    const a=assignments.get(x.assignmentId);need(a&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&hash(x.body)===x.receiptHash&&x.body.assignmentId===x.assignmentId,'Outcome integrity mismatch');
    if(x.body.status==='deterministic_verified')need(a.body.role==='evidence_verification'&&x.body.path===a.body.check.path&&x.body.artifactHash===a.body.check.sha256&&sha(Buffer.from(x.body.bytes,'base64'))===x.body.artifactHash,'Archived artifact mismatch');
@@ -48,7 +57,7 @@ function journal(db,projectId){
   }else throw Error('Unknown domain event');
   prev=row.hash;history.push({eventHash:prev,...e});
  }
- need(current,'Missing registration');return {project,current,revisions,auth,assignments,outcomes,history,previous:prev};
+ need(current,'Missing registration');return {project,current,revisions,auth,assignments,outcomes,nativeRuns,history,previous:prev};
 }
 function append(db,j,projectId,kind,data){
  const e={schemaVersion:VERSION,projectId,seq:(j?.history.length??0)+1,previous:j?.previous??null,kind,time:new Date().toISOString(),data};
@@ -106,6 +115,37 @@ export function openDomain(managedRoot){
   const body={schemaVersion:VERSION,kind:'prepared_assignment',projectId,planHash,phaseId,taskId,role:task.role,authorizationId,objective:task.objective,phaseObjective:phase.objective,acceptance:phase.acceptance,documents:p.documents,requirements:p.requirements.filter(r=>task.requirementIds.includes(r.id)),scope:task.scope,dependencies:e.dependencies,check:task.check,workspace:p.workspace,freshSessionRequired:task.role!=='evidence_verification',independentReviewRequired:task.role==='validation',...deny};
   const assignmentId=hash(body);append(db,j,projectId,'assignment',{projectId,planHash,assignmentId,body});return {assignmentId,body};
  })}
+ // Phase authorization and task eligibility are inherited from the exact WP02 assignment.
+ // This is preparation only; native session launch and inference remain disabled.
+ function prepareNative(projectId,planHash,assignmentId){
+  const r=tx(db,()=>{
+   const j=journal(db,projectId),p=currentOnDisk(j,planHash),a=j.assignments.get(assignmentId);
+   need(a&&a.planHash===planHash&&['implementation','validation'].includes(a.body.role)&&!j.outcomes.has(assignmentId)&&!j.nativeRuns.has(assignmentId),'No unresolved new native assignment; replay prohibited');
+   const source=dir(join(j.project.root,p.workspace)),manifest=scopedSnapshot(source,a.body.scope);
+   const body={schemaVersion:VERSION,kind:'native_candidate_reservation',projectId,planHash,assignmentId,authorizationId:a.body.authorizationId,scopeHash:hash(a.body.scope),manifestHash:hash(manifest),manifest,...deny};
+   const intentHash=hash(body);append(db,j,projectId,'native_reservation',{planHash,assignmentId,intentHash,body});
+   return {body,intentHash,source,scope:a.body.scope};
+  });
+  const candidate=materializeCandidate(base,assignmentId,r.source,r.scope,r.body.manifest);
+  return tx(db,()=>{
+   const j=journal(db,projectId);currentOnDisk(j,planHash);const state=j.nativeRuns.get(assignmentId);
+   need(state?.reservation.intentHash===r.intentHash&&!state.staged&&!j.outcomes.has(assignmentId)&&hash(fullSnapshot(candidate))===r.body.manifestHash,'Native staging state changed');
+   const body={schemaVersion:VERSION,kind:'native_candidate_staged',assignmentId,intentHash:r.intentHash,manifestHash:r.body.manifestHash,...deny};
+   const receiptHash=hash(body);append(db,j,projectId,'native_staged',{planHash,assignmentId,receiptHash,body});
+   return {assignmentId,intentHash:r.intentHash,receiptHash,candidate,manifestHash:body.manifestHash,...deny};
+  });
+ }
+ function inspectNative(projectId,assignmentId){
+  const j=journal(db,projectId),r=j.nativeRuns.get(assignmentId);need(r,'Unknown native reservation');
+  const disposition=j.outcomes.get(assignmentId)?.body.status??null;
+  return {status:r.staged?'staged':'staging_uncertain',reservation:r.reservation,staged:r.staged,disposition,...deny};
+ }
+ function inspectNativeCandidate(projectId,planHash,assignmentId){
+  const j=journal(db,projectId);currentOnDisk(j,planHash);const a=j.assignments.get(assignmentId),r=j.nativeRuns.get(assignmentId);
+  need(a&&a.planHash===planHash&&r?.staged&&!j.outcomes.has(assignmentId),'No active staged native candidate');
+  const candidate=candidatePath(base,assignmentId),manifest=fullSnapshot(candidate),changes=candidateDiff(r.reservation.body.manifest,manifest,a.body.scope);
+  return {assignmentId,manifestHash:hash(manifest),changes,...deny};
+ }
  function check(projectId,planHash,assignmentId){return tx(db,()=>{
   const j=journal(db,projectId),p=currentOnDisk(j,planHash),a=j.assignments.get(assignmentId);need(a&&a.planHash===planHash&&a.body.role==='evidence_verification'&&!j.outcomes.has(assignmentId),'No unresolved deterministic assignment');
   const b=safeRead(dir(join(j.project.root,p.workspace)),a.body.check.path),artifactHash=sha(b);need(artifactHash===a.body.check.sha256,'Deterministic artifact check failed');
@@ -127,7 +167,7 @@ export function openDomain(managedRoot){
   return {assignmentId,body:a.body,outcome:o?{receiptHash:o.receiptHash,body:o.body}:null,...deny};
  }
  function history(projectId){return journal(db,projectId).history.map(e=>({eventHash:e.eventHash,seq:e.seq,kind:e.kind,time:e.time,planHash:e.data.planHash,assignmentId:e.data.assignmentId??null,receiptHash:e.data.receiptHash??null}))}
- return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
+ return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,prepareNative,inspectNative,inspectNativeCandidate,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
 }
 // Historical compatibility only. Baseline 003's legacy receipt lacks a project ID;
 // bind it to the requested project through the verified archived predecessor.

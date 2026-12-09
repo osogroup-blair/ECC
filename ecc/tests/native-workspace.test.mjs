@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync,symlinkSync,linkSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {openDomain} from '../controller/project-domain.mjs';
+import {scopedSnapshot,candidateDiff} from '../controller/native-workspace.mjs';
+import {hash} from '../contracts/engineering-domain.mjs';
+const fixture=()=>JSON.parse(readFileSync(new URL('./fixtures/domain/garden-planner.json',import.meta.url)));
+function setup(t,mutate=()=>{}){
+ const base=mkdtempSync(join(tmpdir(),'ecc-native-')),p=fixture();mutate(p);const root=join(base,p.projectId),source=join(root,p.workspace);
+ for(const d of ['beds','docs','outside'])mkdirSync(join(source,d),{recursive:true});
+ for(const [path,bytes] of [['beds/seed.txt','hello'],['beds/second.txt','two'],['docs/guard.txt','protected'],['outside/hidden.txt','omitted']])writeFileSync(join(source,path),bytes);
+ writeFileSync(join(root,'domain-plan.json'),JSON.stringify(p));let svc=openDomain(base);t.after(()=>{svc.close();rmSync(base,{recursive:true,force:true})});
+ const h=svc.preview(root).planHash;svc.register(root,h);
+ const ph=p.phases.find(x=>!x.dependencies.length),task=ph.tasks.find(x=>x.role==='implementation'),args=[p.projectId,h,ph.id,ph.policy],a=svc.authorize(...args,svc.reviewAuthorization(...args).authorizationId);
+ const assignment=svc.prepare(p.projectId,h,ph.id,task.id,a.authorizationId);
+ return {base,p,root,source,h,assignment,scope:task.scope,get svc(){return svc},reopen(){svc.close();svc=openDomain(base)},stage(){return svc.prepareNative(p.projectId,h,assignment.assignmentId)},inspect(){return svc.inspectNative(p.projectId,assignment.assignmentId)},diff(){return svc.inspectNativeCandidate(p.projectId,h,assignment.assignmentId)}};
+}
+test('Exact WP02 assignment reserves and stages only scoped files, survives reopen',t=>{
+ const x=setup(t),s=x.stage();assert.equal(s.dispatchAllowed,false);assert.equal(s.runtimePermissionsEnforced,false);
+ assert.equal(readFileSync(join(s.candidate,'beds/seed.txt'),'utf8'),'hello');assert.equal(readFileSync(join(s.candidate,'docs/guard.txt'),'utf8'),'protected');assert.equal(existsSync(join(s.candidate,'outside')),false);
+ x.reopen();assert.equal(x.inspect().status,'staged');assert.equal(x.inspect().staged.receiptHash,s.receiptHash);assert.deepEqual(x.diff().changes,[]);
+ assert.throws(()=>x.stage(),/replay prohibited/);assert.throws(()=>x.svc.inspectNative('other',x.assignment.assignmentId),/Unknown project/);
+});
+test('Capture two-file diff; original source untouched',t=>{
+ const x=setup(t),s=x.stage();writeFileSync(join(s.candidate,'beds/seed.txt'),'changed');writeFileSync(join(s.candidate,'beds/second.txt'),'changed too');
+ assert.deepEqual(x.diff().changes.map(e=>e.path),['beds/second.txt','beds/seed.txt']);assert.equal(readFileSync(join(x.source,'beds/seed.txt'),'utf8'),'hello');
+});
+test('Protected and out-of-scope changes rejected by independent manifest inspection',t=>{
+ const x=setup(t),s=x.stage();writeFileSync(join(s.candidate,'docs/guard.txt'),'bad');assert.throws(()=>x.diff(),/outside authorized/);
+ writeFileSync(join(s.candidate,'docs/guard.txt'),'protected');mkdirSync(join(s.candidate,'outside'));assert.throws(()=>x.diff(),/outside authorized/);
+});
+test('Reject link or unsupported entry in source and candidate',t=>{
+ const x=setup(t),target=join(x.source,'beds/link.txt');symlinkSync(join(x.source,'outside/hidden.txt'),target);assert.throws(()=>x.stage(),/Linked/);
+ rmSync(target);linkSync(join(x.source,'outside/hidden.txt'),target);assert.throws(()=>x.stage(),/Unsupported/);rmSync(target);
+ const s=x.stage();symlinkSync(join(x.source,'outside/hidden.txt'),join(s.candidate,'beds/link.txt'));assert.throws(()=>x.diff(),/Linked/);
+});
+test('Existing staging directory leaves durable uncertain intent; no retry',t=>{
+ const x=setup(t),parent=join(x.base,'.ecc-native');mkdirSync(parent,{mode:0o700});mkdirSync(join(parent,x.assignment.assignmentId),{mode:0o700});
+ assert.throws(()=>x.stage(),/EEXIST/);x.reopen();assert.equal(x.inspect().status,'staging_uncertain');assert.throws(()=>x.stage(),/replay prohibited/);
+ x.svc.abandon(x.p.projectId,x.assignment.assignmentId,'Retained incomplete staging; no dispatch');assert.equal(x.inspect().disposition,'abandoned');
+});
+test('Stale plan, unapproved assignment and disposed assignment cannot stage',t=>{
+ const x=setup(t);assert.throws(()=>x.svc.prepareNative(x.p.projectId,x.h,'bad'),/No unresolved/);
+ x.p.documents.decisions.push('changed');writeFileSync(join(x.root,'domain-plan.json'),JSON.stringify(x.p));assert.throws(()=>x.stage(),/plan changed/);
+ x.p.documents.decisions.pop();writeFileSync(join(x.root,'domain-plan.json'),JSON.stringify(x.p));x.svc.abandon(x.p.projectId,x.assignment.assignmentId,'No launch');assert.throws(()=>x.stage(),/No unresolved/);
+});
+test('Initial boundary rejects commands and non-directory write mounts',t=>{
+ const x=setup(t,p=>{const ph=p.phases.find(x=>!x.dependencies.length);ph.policy.commands=[['echo','hi']];ph.tasks.find(x=>x.role==='implementation').scope.commands=[['echo','hi']]});
+ assert.throws(()=>x.stage(),/read\/edit only/);
+ const s={...x.scope,commands:[],writePaths:['beds/seed.txt']};assert.throws(()=>scopedSnapshot(x.source,s),/existing directories/);
+});
+test('Read scope has no implicit siblings; writable root cannot disappear',t=>{
+ const x=setup(t),scope={...x.scope,readPaths:['beds/seed.txt'],writePaths:[],protectedPaths:['docs']};
+ assert.deepEqual(scopedSnapshot(x.source,scope).map(e=>e.path),['beds','beds/seed.txt']);
+ const before=scopedSnapshot(x.source,x.scope);assert.throws(()=>candidateDiff(before,before.filter(e=>!e.path.startsWith('beds')),x.scope),/mount root/);
+});
