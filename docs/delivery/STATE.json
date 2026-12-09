@@ -28,13 +28,13 @@
     {
       "id": "WP01",
       "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-02.md",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-03.md",
       "implementationCommits": {
-        "ECC": "6a5b4c57167458a6f6f5097944120b9beb752985",
+        "ECC": "3b234301332e72c8d11edc336a980337bf5bac66",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
       },
       "qualification": {
-        "status": "blocked",
+        "status": "failed",
         "previousOwnerReport": {
           "candidate": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
           "runId": "7cdd0e05-13d0-4082-883c-cd6137f3bb14",
@@ -56,16 +56,51 @@
           "manifest": "docs/delivery/WP01-recovered-plans.json"
         },
         "currentCandidateChecks": {
-          "pureNetworkGuard": {
-            "passed": 6,
-            "total": 6
+          "remoteDiff": "verified",
+          "pureFailureOrdinals": {
+            "passed": 2,
+            "total": 2
           },
-          "shellSyntax": "passed",
+          "filesystemModeReproduction": "passed",
+          "moduleNormalizedSyntax": "passed",
           "fullSuite": "not_run",
           "ubuntuNamespace": "not_run"
         },
         "installed": "not_run",
-        "ownerAcceptance": false
+        "ownerAcceptance": false,
+        "ownerFullRegression": {
+          "candidate": "6a5b4c57167458a6f6f5097944120b9beb752985",
+          "runId": "3df7b519-c59e-488b-a86d-926471e73714",
+          "reportSha256": "35aa3c38a42d1a7be10699795c2619c95b72f625bc700f3aadc260cb7d465ddc",
+          "terminalSha256": "ac73bf516ca9b27f620748e374e6827269c6de254455533ac47687163a6caa27",
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "testFiles": 60,
+          "total": 353,
+          "passed": 350,
+          "failed": 2,
+          "skipped": 1,
+          "isolation": "passed",
+          "isolatedBoot": "passed",
+          "cleanup": "passed",
+          "runtimeVersion": "1.0.0-alpha.7g.6c",
+          "status": "failed",
+          "exceptions": [
+            {
+              "file": "ecc/tests/project-promotion-preparation.test.mjs",
+              "passed": 8,
+              "failed": 2,
+              "likelyCause": "ambient umask fixture mode",
+              "unisolatedDiagnosticPassed": 10
+            },
+            {
+              "file": "ecc/tests/native-live-adapter-test.py",
+              "passed": 8,
+              "skipped": 1,
+              "reason": "legacy pinned flag"
+            }
+          ]
+        }
       }
     },
     {
@@ -132,7 +167,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-02.md",
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-03.md",
   "pendingDelivery": {
     "workPackage": "WP01",
     "status": "partial",
@@ -142,16 +177,16 @@
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
     "candidate": {
-      "ECC": "6a5b4c57167458a6f6f5097944120b9beb752985",
+      "ECC": "3b234301332e72c8d11edc336a980337bf5bac66",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-02.md",
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-03.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
-    "commands": "(\nset -e\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp01-reproducible-qualification\nSHA=6a5b4c57167458a6f6f5097944120b9beb752985\ngit -C \"$ECC\" fetch origin \"$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnode --check scripts/wp01.mjs\nbash -n scripts/wp01-isolated.sh\nnpm run test:wp01\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp /tmp/ecc-wp01-terminal.XXXXXX)\nset +e\nnpm run qualify:isolated -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=${PIPESTATUS[0]}\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  cp -- \"$REPORT\" \"$HOME/Downloads/WP01-report-02.json\"\n  printf '\\nUpload: %s\\n' \"$HOME/Downloads/WP01-report-02.json\"\nelse\n  printf '\\nNo report created; return terminal output. Exit: %s\\n' \"$RC\"\nfi\nprintf 'WP01 worktree: %s\\n' \"$WORK\"\n)",
-    "requiredOwnerAction": "Run pinned isolated source qualification; return terminal output and WP01-report-02.json, or terminal output if isolation unavailable.",
+    "commands": "(\nset -e\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp01-reproducible-qualification\nSHA=3b234301332e72c8d11edc336a980337bf5bac66\nOLDLOG=/tmp/ecc-wp01-report-YeMzs1/project-promotion-preparation.test.mjs.log\nif [ -f \"$OLDLOG\" ]; then\n  printf 'Previous failed TAP ordinals (diagnostic only):\\n'\n  awk '/^not ok [0-9]+ / {print $3}' \"$OLDLOG\"\nfi\ngit -C \"$ECC\" fetch origin \"$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnode --check scripts/wp01.mjs\nbash -n scripts/wp01-isolated.sh\nnpm run test:wp01\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp /tmp/ecc-wp01-terminal.XXXXXX)\nset +e\nnpm run qualify:isolated -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=${PIPESTATUS[0]}\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-report-03.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf '\\nUpload: %s\\n' \"$DEST\"\nelse\n  printf '\\nNo report created; return terminal output.\\n'\nfi\nprintf 'Qualification exit: %s\\nWP01 worktree: %s\\n' \"$RC\" \"$WORK\"\nprintf '\\nRead-only Zed binary inventory (not build provenance):\\n'\nif [ -f \"$ZED/target/debug/zed\" ]; then\n  stat -c 'Bytes: %s; modified: %y' \"$ZED/target/debug/zed\"\n  sha256sum \"$ZED/target/debug/zed\"\nelse\n  echo 'Expected native binary absent'\nfi\nprintf '\\nLocal tags at upstream pin (empty means none found):\\n'\ngit -C \"$ZED\" tag --points-at 610ea4b8de1c6e887f03563f067278002f41256e\n)",
+    "requiredOwnerAction": "Run pinned isolated regression requalification; return terminal output and printed WP01-report-03 JSON.",
     "outstandingGates": [
-      "full deterministic suite",
-      "isolated boot",
+      "full deterministic suite requalification",
+      "isolated boot and cleanup requalification",
       "managed lifecycle and build",
       "native executable provenance",
       "historical Baseline 003 acceptance",
@@ -159,12 +194,12 @@
     ]
   },
   "blockers": [
-    "Full deterministic suite and clean isolated boot not verified; owner Linux namespace qualification pending.",
+    "Prior full isolated suite executed 60 files, 350 passed/2 failed/1 skipped; corrected fixture and legacy skip require actual requalification.",
     "Managed runtime lifecycle, native binary/build provenance and browser dependencies not yet qualified.",
     "Baseline 003 verified in prior installed report but explicit local acceptance pending.",
     "Zed upstream tag visibility not confirmed; commit comparison previously verified."
   ],
-  "nextAction": "Continue WP01 on pending branch. Six reviewed original plans recovered, committed byte-for-byte, remote hashes and schema verified. Owner runs pinned isolated full regression in latest handoff and returns report and terminal output. Correct failures and close remaining gates before requesting integration approval.",
+  "nextAction": "Continue WP01 on pending branch. Owner runs corrected pinned isolated full suite and returns report; verify prior regression exceptions resolved without weakening protections, then close managed lifecycle, provenance and historical acceptance gates before integration approval.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
