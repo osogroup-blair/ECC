@@ -1,12 +1,12 @@
 // WP03 durable task/session record contract; no transport, permission grant or inference.
 // Trusted controller observations only. Records are not proof of native behavior.
-import {need,digest,hash,canonical} from '../contracts/engineering-domain.mjs';
+import {need,digest,hash} from '../contracts/engineering-domain.mjs';
 export const TASK_MODE='authorized_task_v1';
 const kinds=new Set(['status.changed','entry.added','entry.updated','permission.requested','permission.received','activity.stopped','activity.error','connection.lost']);
 const terminal=new Set(['ended','cancelled','failed']);
 const ident=v=>typeof v==='string'&&v.length>0&&v.length<=256&&!/[\x00-\x1f\x7f]/.test(v);
 const exact=(o,ks)=>need(o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),'Invalid native record fields');
-const bound=(s,x)=>need(x.sessionId===s.sessionId&&x.instanceId===s.instanceId,'Native session or instance mismatch');
+const bound=(s,x)=>need(ident(s.sessionId)&&ident(s.instanceId)&&x.sessionId===s.sessionId&&x.instanceId===s.instanceId,'Native session or instance mismatch');
 export const initialSession=()=>({state:'unbound',sessionId:null,instanceId:null,usedInstances:[],requestId:null,cursor:0,pending:null,terminal:null,events:0,usedOperations:[],head:null});
 export function taskEnvelope(a,r){
  need(a&&r?.staged&&a.assignmentId===r.reservation.assignmentId&&a.assignmentId===r.staged.assignmentId,'Exact staged assignment required');
@@ -70,7 +70,7 @@ export function applySession(s,x){
 }
 export function summarizeEvents(page,instanceId,sessionId,expectedHead,after){
  exact(page,['source','sessionId','events','nextCursor','hasMore','overflow','durable']);
- need(page.source==='zed.acp_thread_event'&&page.sessionId===sessionId&&page.durable===false&&page.overflow===false&&Array.isArray(page.events)&&typeof page.hasMore==='boolean','Unexpected native event page');
+ need(page.source==='zed.acp_thread_event'&&page.sessionId===sessionId&&page.durable===false&&page.overflow===false&&Array.isArray(page.events)&&page.events.length>0&&page.events.length<=128&&typeof page.hasMore==='boolean','Unexpected native event page');
  return {kind:'events',expectedHead,instanceId,sessionId,after,nextCursor:page.nextCursor,overflow:page.overflow,evidenceHash:hash(page),events:page.events.map(e=>{
   need(e.source==='zed.acp_thread_event'&&e.sessionId===sessionId&&Number.isSafeInteger(e.timestampMs)&&e.timestampMs>=0&&kinds.has(e.type),'Unexpected native event source');
   return {sequence:e.sequence,requestId:e.requestId,type:e.type,eventHash:hash(e)};
