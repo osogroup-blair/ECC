@@ -30,13 +30,13 @@
     {
       "id": "WP01",
       "status": "awaiting_qualification",
-      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-15.md",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-16.md",
       "implementationCommits": {
         "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
       },
       "qualification": {
-        "status": "not_run",
+        "status": "passed",
         "previousOwnerReport": {
           "candidate": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
           "runId": "7cdd0e05-13d0-4082-883c-cd6137f3bb14",
@@ -84,7 +84,7 @@
           "bridgeProbe": "not_run"
         },
         "installed": "not_run",
-        "ownerAcceptance": false,
+        "ownerAcceptance": true,
         "ownerFullRegression": {
           "candidate": "6a5b4c57167458a6f6f5097944120b9beb752985",
           "runId": "3df7b519-c59e-488b-a86d-926471e73714",
@@ -323,15 +323,46 @@
         },
         "currentCandidateSourceQualification": {
           "candidate": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
-          "status": "not_run",
-          "expectedFiles": 63,
-          "expectedTests": 371
+          "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
+          "status": "passed",
+          "runId": "102fbebb-6778-4651-b32c-f604e8ea0f8b",
+          "reportSha256": "f179b150628b83056aafd4dab418569fb73b865573502eeefac5d9ff03299c64",
+          "reportBytes": 33517,
+          "reportHashRecomputed": true,
+          "remoteInventoryMatched": true,
+          "files": 63,
+          "jsFiles": 55,
+          "pythonFiles": 8,
+          "passed": 371,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "sourceBuild": "passed",
+          "syntaxCounts": {
+            "javascript": 107,
+            "python": 82,
+            "shell": 3
+          },
+          "isolationChecksPassed": 6,
+          "driverIntegrity": true,
+          "managedLifecycle": "passed",
+          "cleanup": "passed",
+          "controllerExitCode": 0,
+          "supervisorExitCode": 0,
+          "managedReceipt": {
+            "runId": "d80c1e2a-d4a3-4842-bd77-a2800fe40494",
+            "receiptSha256": "6d243821f7e3d1b23116a5933fd593760cbaf236030444825fb5719972d4c046",
+            "stopIntentSha256": "21702571812a1fe4c415718eae90e0e9013c6c3b363e8985a323a706d66f780e"
+          }
         },
         "currentCandidateNativeQualification": {
           "candidate": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
           "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
-          "status": "not_run",
-          "build": "retained_successful_prior_build_pending_reuse_verification",
+          "status": "passed",
+          "build": "passed_reused_verified",
           "priorBuildEcc": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
           "priorBuildRunId": "a9a1a713-823e-4538-96f6-9f06a77fc5d7",
           "priorReportSha256": "0039bb8be8715a20eba503cc52d826e69de1019859968d4227c94b070b2a071f",
@@ -339,11 +370,45 @@
             "sha256": "69403dd003594482a2047222a63ba55db1e4bea34be3e3c1dcc33e61640096c8",
             "bytes": 1456438096
           },
-          "bridge": "not_run",
-          "postBridgeIntegrity": "not_run",
-          "compilerScratchCleanup": "not_run",
+          "bridge": "passed",
+          "postBridgeIntegrity": "passed",
+          "compilerScratchCleanup": "passed",
           "recompileRequired": false,
-          "dependencyAcquisitionRequired": false
+          "dependencyAcquisitionRequired": false,
+          "runId": "4a268134-c2d1-44b6-b062-c5129001e2a8",
+          "reportSha256": "42bdbc2b36dbcf6642f15cd65ea7e50ace37bfc2ac10d10befe8766211039509",
+          "reportBytes": 2213,
+          "reportHashRecomputed": true,
+          "buildReused": true,
+          "buildInputsUnchanged": true,
+          "buildCodeOutsideBridgeByteIdentical": true,
+          "buildInputBlobsUnchanged": true,
+          "buildIntentSha256": "f6ba862ee255939ee00d4a6325a49b7a2c8df2383e2ab8967c9a001bcf1e49f8",
+          "buildOutcomeSha256": "4fc1e2a02bfedecee87e994eaf313b39b74b311db6c4ecf3ffc8b97094a6e9e0",
+          "buildLogSha256": "3db9187137e375d4cb7a8b4e83e75272e437d0013b20354d44c9fc093a1915ec",
+          "webrtcArtifact": {
+            "name": "webrtc-linux-x64-release.zip",
+            "releaseAssetId": 375861964,
+            "bytes": 131801574,
+            "sha256": "23dd88d485b85e709b3fa37d7afed5ca7a3dd05febd3d9383ebeb793bcd1039e",
+            "treeSha256": "12dd6ae212c5642315e9e259eb1e23781f6ea922544999e9817d82726b2f32e2"
+          },
+          "bridgeVersion": {
+            "protocolVersion": "0.7.0",
+            "zedVersion": "1.30.2"
+          },
+          "sandboxChecksPassed": 23,
+          "bridgeEvidenceSha256": "f1d1684bee24eeb57e1f410cbefbe89399f880eafc18801cbea92a3463c849d7",
+          "driverSha256": "97d4b75ed688f68b12e4791060092df3d5c749fe20bddbaacb4e206a92160130",
+          "debugAssets": {
+            "sourceCommit": "4390df9a23579a796848a7e5e8013bd9587f7262",
+            "archiveSha256": "9490e19904804801966189980de98bb2a8c2c4cc1cb63a3e5e23af4954f22646",
+            "treeSha256": "14cc0a07c7847c094efb1b4efed30b364c375f5629ac6935c243c4ffc1adc2d1"
+          },
+          "bridgeIntentSha256": "268e2d64e679eaad2a4305333564631523bff4e2ab3ba0d035a0b136f59b4506",
+          "installedHistoricalBinaryVerified": false,
+          "privateBinaryIndependentlyAccessed": false,
+          "liveInference": false
         },
         "previousQualifiedSource": {
           "status": "passed",
@@ -675,8 +740,29 @@
               "extracted AST build-equivalence function"
             ]
           },
-          "fullSuite": "not_run",
-          "genuineBridge": "not_run"
+          "fullSuite": "passed",
+          "genuineBridge": "passed"
+        },
+        "integrationReview": {
+          "status": "awaiting_explicit_approval",
+          "technicalQualification": "passed",
+          "qualifiedCandidate": {
+            "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+            "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+          },
+          "qualifiedEccTree": "759e9984e50f48216bb8b8e5d5813adc5c17143d",
+          "pullRequest": {
+            "number": 1,
+            "url": "https://github.com/osogroup-blair/ECC/pull/1",
+            "state": "open",
+            "head": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+            "baseAtReview": "1c47eab9f563e6f6fe294882ed569b1d3d03994d",
+            "mergeable": true,
+            "merged": false
+          },
+          "mainDivergence": "delivery metadata only; disjoint from 33 qualified candidate files",
+          "zedIntegrationRequired": false,
+          "productionDeploymentAuthorized": false
         }
       }
     },
@@ -744,7 +830,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-15.md",
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-16.md",
   "pendingDelivery": {
     "workPackage": "WP01",
     "status": "awaiting_qualification",
@@ -757,25 +843,44 @@
       "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-15.md",
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-16.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
-    "commands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=d249612fb941e5fbbc4a9de24a75e432da4fa8a2\nPRIOR=e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6\nZSHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBASE=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nZWORK=\"$BASE/ecc-wp01-zed.kNE0Yp/source\"\nPREV=\"$BASE/ecc-wp01-native-report-x84666er/report.json\"\nPREVHASH=0039bb8be8715a20eba503cc52d826e69de1019859968d4227c94b070b2a071f\ntest \"$(id -u)\" -ne 0\ntest \"$(stat -c '%u:%a' \"$BASE\")\" = \"$(id -u):700\"\ntest \"$(findmnt -n -o FSTYPE --target \"$BASE\")\" = ext4\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\nprintf '%s  %s\\n' \"$PREVHASH\" \"$PREV\" | sha256sum -c -\nprintf '%s  %s\\n' '69403dd003594482a2047222a63ba55db1e4bea34be3e3c1dcc33e61640096c8' \"$ZWORK/target/debug/zed\" | sha256sum -c -\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZSHA\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ZWORK\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZWORK\" status --porcelain --untracked-files=all)\"\nWORK=$(mktemp -d \"$BASE/ecc-wp01-source-worktree.XXXXXX\")/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp \"$BASE/ecc-wp01-source-terminal.XXXXXX\")\nset +e\nnpm test -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\ntest -n \"$REPORT\" && test -s \"$REPORT\" || { echo 'STOP: missing source report'; exit 1; }\nDEST=$(mktemp \"$HOME/Downloads/WP01-source-15.XXXXXX.json\")\ncp -- \"$REPORT\" \"$DEST\"\nprintf 'Upload source report: %s\\n' \"$DEST\"\nsha256sum \"$DEST\"\ntest \"$RC\" -eq 0\npython3 - \"$DEST\" \"$SHA\" \"$ZSHA\" <<'PY'\nimport json,sys\nr=json.load(open(sys.argv[1]))\nassert r['repositories']['ecc']['commit']==sys.argv[2] and r['repositories']['zedEcc']['commit']==sys.argv[3]\nassert all(r[k]['status']=='passed' for k in ('build','deterministicTests','boot','cleanup'))\nassert r['deterministicTests']['passed']==371 and r['deterministicTests']['failed']==0 and r['deterministicTests']['skipped']==0\nPY\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\n# One new, explicitly invoked isolated bridge-only attempt; no Cargo or download.\nLOG=$(mktemp \"$BASE/ecc-wp01-bridge-terminal.XXXXXX\")\nset +e\npython3 scripts/wp01-native-resume.py \"$SHA\" \"$ZWORK\" \"$PRIOR\" \"$PREV\" \"$PREVHASH\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized bridge report: //p' \"$LOG\" | tail -n 1)\ntest -n \"$REPORT\" && test -s \"$REPORT\" || { echo 'STOP: missing bridge report; preserve private evidence'; exit 1; }\nDEST=$(mktemp \"$HOME/Downloads/WP01-bridge-15.XXXXXX.json\")\ncp -- \"$REPORT\" \"$DEST\"\nprintf 'Upload bridge report: %s\\nBridge exit: %s\\n' \"$DEST\" \"$RC\"\nsha256sum \"$DEST\"\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ntest \"$RC\" -eq 0\ntest -z \"$(git status --porcelain)\"\ncd \"$HOME\"\ngit -C \"$ECC\" worktree remove \"$WORK\"\nrmdir \"$(dirname \"$WORK\")\"\nprintf 'Retain existing native worktree: %s\\n' \"$ZWORK\"\n)",
-    "requiredOwnerAction": "Qualify exact new ECC source, then run bridge-only qualification using retained successful Zed binary and reverified original build receipts. Return source and bridge-only reports. No recompilation/download/acceptance replay.",
+    "commands": null,
+    "requiredOwnerAction": "Explicitly approve source integration of ECC d249612fb941e5fbbc4a9de24a75e432da4fa8a2 into main with unchanged Zed-ECC 4390df9a23579a796848a7e5e8013bd9587f7262. No additional host commands or reports required.",
     "outstandingGates": [
-      "Exact changed ECC candidate regression",
-      "Retained build evidence and unchanged build logic verification; genuine native offline bridge and post-bridge integrity/cleanup",
-      "Explicit integration approval and verified integration"
+      "Explicit exact-pair integration approval",
+      "Recheck main and PR head; merge with expected head; verify resulting qualified source tree and retained metadata; record completion"
     ],
     "nativeCommands": null,
     "nativeCommandsDeferred": false,
     "acceptanceCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=7cbb45e24821b6be5cf4a32eb41b99448e8e16b1\nFP=2a7896e90e5dc8931a2513035432210de3a404024d621e8930bef7b18b805420\ntest \"$(id -u)\" -ne 0\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nif pgrep -f '[e]cc/controller/server\\.mjs' >/dev/null; then\n  echo 'ECC controller still present; stop through normal service/launch mechanism first.'; exit 1\nfi\nmkdir -p \"$HOME/Downloads\"\nREVIEW=$(mktemp \"$HOME/Downloads/WP01-baseline-preaccept.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$REVIEW\"\nnode -e 'const x=JSON.parse(require(\"fs\").readFileSync(process.argv[1])); if(x.status!==\"ready\"||x.fingerprint!==process.argv[2]||x.localBaselineAccepted!==false||x.productionAccepted!==false||x.dispatchAllowed!==false)process.exit(1)' \"$REVIEW\" \"$FP\"\nBACKUP=$(mktemp -d \"$HOME/WP01-baseline003-private.XXXXXX\")\nOUT=$(mktemp \"$HOME/Downloads/WP01-baseline-acceptance.XXXXXX.json\")\nprintf 'Private backup directory (retain locally): %s\\n' \"$BACKUP\"\nnode scripts/wp01-baseline.mjs accept \"$HIST\" \"$FP\" \"$FP\" \\\n  \"Owner explicitly approved exact reviewed Baseline 003 for local acceptance only; no production or source integration authorization.\" \"$BACKUP\" > \"$OUT\"\nPOST=$(mktemp \"$HOME/Downloads/WP01-baseline-verified.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$POST\"\nnode -e 'const fs=require(\"fs\"),c=require(\"crypto\"),a=JSON.parse(fs.readFileSync(process.argv[1])),b=JSON.parse(fs.readFileSync(process.argv[2])),fp=process.argv[3],backup=c.createHash(\"sha256\").update(fs.readFileSync(process.argv[4])).digest(\"hex\");if(![a,b].every(x=>x.status===\"accepted\"&&x.fingerprint===fp&&x.localBaselineAccepted===true&&x.productionAccepted===false&&x.dispatchAllowed===false&&x.stateBackupSha256===backup&&/^[a-f0-9]{64}$/.test(x.receiptHash))||a.receiptHash!==b.receiptHash)process.exit(1)' \"$OUT\" \"$POST\" \"$FP\" \"$BACKUP/state.sqlite\"\nprintf 'Upload acceptance: %s\\nUpload verification: %s\\n' \"$OUT\" \"$POST\"\nsha256sum \"$OUT\" \"$POST\"\nprintf 'Keep private backup, intent, and historical evidence intact.\\n'\n)",
-    "acceptanceCommandsDeferred": true
+    "acceptanceCommandsDeferred": true,
+    "integrationReview": {
+      "status": "awaiting_explicit_approval",
+      "technicalQualification": "passed",
+      "qualifiedCandidate": {
+        "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+        "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+      },
+      "qualifiedEccTree": "759e9984e50f48216bb8b8e5d5813adc5c17143d",
+      "pullRequest": {
+        "number": 1,
+        "url": "https://github.com/osogroup-blair/ECC/pull/1",
+        "state": "open",
+        "head": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+        "baseAtReview": "1c47eab9f563e6f6fe294882ed569b1d3d03994d",
+        "mergeable": true,
+        "merged": false
+      },
+      "mainDivergence": "delivery metadata only; disjoint from 33 qualified candidate files",
+      "zedIntegrationRequired": false,
+      "productionDeploymentAuthorized": false
+    }
   },
   "blockers": [
-    "Prior native startup panic root cause confirmed; corrective checkout-relative asset mount and bridge-only runner implemented, actual native GUI/bridge not yet verified.",
-    "Exact changed ECC candidate full regression pending; WP02 ineligible."
+    "Technical qualification passed; explicit owner integration approval and verified merge remain mandatory. WP02 ineligible until completion."
   ],
-  "nextAction": "Qualify exact new ECC source, then run bridge-only qualification using retained successful Zed binary and reverified original build receipts. Return source and bridge-only reports. No recompilation/download/acceptance replay.",
+  "nextAction": "Explicitly approve source integration of ECC d249612fb941e5fbbc4a9de24a75e432da4fa8a2 into main with unchanged Zed-ECC 4390df9a23579a796848a7e5e8013bd9587f7262. No additional host commands or reports required.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
