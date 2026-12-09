@@ -17,7 +17,7 @@ if not (re.fullmatch(r'net:\\[\\d+\\]', host) and re.fullmatch(r'net:\\[\\d+\\]'
 os.execv(argv[0], argv)
 """
 
-def command_prefix(zed, cargo_home):
+def command_prefix(zed, cargo_home, webrtc):
     uid, gid = os.getuid(), os.getgid()
     if uid == 0:
         raise RuntimeError('Unprivileged native build required')
@@ -29,5 +29,6 @@ def command_prefix(zed, cargo_home):
             '--dev', '/dev', '--proc', '/proc',
             '--bind', str(zed.parent), str(zed.parent),
             '--bind', str(cargo_home), str(cargo_home),
+            '--ro-bind', str(webrtc), str(webrtc),
             '--chdir', str(zed), '--', sys.executable, '-I', '-c', NETWORK_GUARD,
             os.readlink('/proc/self/ns/net'), str(uid)]

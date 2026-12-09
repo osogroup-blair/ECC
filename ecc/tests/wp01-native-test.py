@@ -3,12 +3,15 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+import hashlib
+import zipfile
 from unittest.mock import patch
 
 module=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native.py'))
 artifact=module['artifact_from_log']
 origin=module['exact_origin']
 isolation=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native-isolation.py'))
+artifact_stage=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native-artifact.py'))
 
 class NativeProvenanceTest(unittest.TestCase):
     def test_exact_repository_identity(self):
@@ -16,17 +19,18 @@ class NativeProvenanceTest(unittest.TestCase):
         self.assertFalse(origin('https://example.com/osogroup-blair/zed-ecc','zed-ecc'))
     def test_bubblewrap_command_is_offline_and_scoped(self):
         with patch('os.getuid', return_value=1000), patch('os.getgid', return_value=1000), patch('os.readlink', return_value='net:[1]'):
-            command=isolation['command_prefix'](Path('/tmp/build/source'),Path('/home/user/.cargo'))
+            command=isolation['command_prefix'](Path('/tmp/build/source'),Path('/home/user/.cargo'),Path('/tmp/build/webrtc-input/linux-x64-release'))
         self.assertEqual(command[0], '/usr/bin/bwrap')
         for flag in ('--unshare-net','--unshare-pid','--disable-userns','--die-with-parent','--cap-drop','--ro-bind','--tmpfs'):
             self.assertIn(flag,command)
         binds=[command[i+1:i+3] for i,x in enumerate(command) if x=='--bind']
         self.assertEqual(binds,[['/tmp/build','/tmp/build'],['/home/user/.cargo','/home/user/.cargo']])
+        self.assertIn(['/tmp/build/webrtc-input/linux-x64-release']*2,[command[i+1:i+3] for i,x in enumerate(command) if x=='--ro-bind'])
         self.assertEqual(command[-2:],['net:[1]','1000'])
         compile(isolation['NETWORK_GUARD'],'<native isolation guard>','exec')
         with patch('os.getuid',return_value=0):
             with self.assertRaises(RuntimeError):
-                isolation['command_prefix'](Path('/tmp/build/source'),Path('/home/user/.cargo'))
+                isolation['command_prefix'](Path('/tmp/build/source'),Path('/home/user/.cargo'),Path('/tmp/build/webrtc-input/linux-x64-release'))
     def test_network_guard_rejects_host_or_nonloopback_before_exec(self):
         good=[{'ifname':'lo','flags':['UP','LOOPBACK'],'addr_info':[{'local':'127.0.0.1'}]}]
         cases=[('net:[2]',1000,good,True),('net:[1]',1000,good,False),
@@ -42,6 +46,33 @@ class NativeProvenanceTest(unittest.TestCase):
                     with self.assertRaises(SystemExit):
                         exec(isolation['NETWORK_GUARD'],{})
                     execute.assert_not_called()
+    def test_pinned_archive_staging_and_tree_binding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); archive=root/'fixture.zip'; dest=root/'input'
+            with zipfile.ZipFile(archive,'w') as z:
+                for name,body in [('include/header.h',b'fixture'),('lib/libwebrtc.a',b'!<arch>\nfixture'),('webrtc.ninja',b'fixture'),('desktop_capture.ninja',b'fixture')]:
+                    z.writestr('linux-x64-release/'+name,body)
+            pin={'directory':'linux-x64-release','name':'fixture.zip','bytes':archive.stat().st_size,'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'releaseAssetId':1}
+            with self.assertRaises(RuntimeError):
+                artifact_stage['stage'](archive,dest,{**pin,'sha256':'0'*64})
+            self.assertFalse(dest.exists())
+            staged,receipt=artifact_stage['stage'](archive,dest,pin)
+            self.assertEqual(receipt['treeSha256'],artifact_stage['tree_digest'](staged))
+            with self.assertRaises(RuntimeError):
+                artifact_stage['stage'](archive,dest,pin)
+            (staged/'include/header.h').write_bytes(b'changed')
+            self.assertNotEqual(receipt['treeSha256'],artifact_stage['tree_digest'](staged))
+    def test_archive_traversal_and_unsafe_link_rejected(self):
+        for name,mode,body in [('linux-x64-release/../escape',0,b'bad'),('linux-x64-release/escape',0o120777,b'/etc/passwd')]:
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp); archive=root/'bad.zip'
+                with zipfile.ZipFile(archive,'w') as z:
+                    info=zipfile.ZipInfo(name);info.create_system=3;info.external_attr=mode<<16
+                    z.writestr(info,body)
+                pin={'directory':'linux-x64-release','name':'bad.zip','bytes':archive.stat().st_size,'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'releaseAssetId':1}
+                with self.assertRaises(RuntimeError):
+                    artifact_stage['stage'](archive,root/'input',pin)
+                self.assertFalse((root/'escape').exists())
     def test_fresh_artifact_and_complete_build_required(self):
         with tempfile.TemporaryDirectory() as tmp:
             log=Path(tmp)/'cargo.jsonl'
