@@ -1,0 +1,32 @@
+[
+  {
+    "path": "project/plans/native-browser-qualification.json",
+    "bytes": 1831,
+    "sha256": "3bfb08bae326382bd3793a40600a134abcd61470dc07bdab5a6dc1949e5fa7d6"
+  },
+  {
+    "path": "project/plans/scoped-orchestration-qualification.json",
+    "bytes": 1714,
+    "sha256": "93193ef8a9558ef8161427b3e865aac4a469e27512be22652abc3f37e8c86900"
+  },
+  {
+    "path": "project/plans/real-model-qualification.json",
+    "bytes": 1676,
+    "sha256": "14530efa74fa6dbebf0e2ca780aad6a31b1ac0d79c0d2e19e1f03e343e9d4e30"
+  },
+  {
+    "path": "project/plans/review-correction-qualification.json",
+    "bytes": 1770,
+    "sha256": "e1441fa253016c05796f409151773dcc28c6d514f2fc684af7cf68626c977ee3"
+  },
+  {
+    "path": "project/plans/independent-review-qualification.json",
+    "bytes": 2160,
+    "sha256": "86b308863eee657c0409ef0622d90d2746e3a4913f5e2e21f87545d038eb03e4"
+  },
+  {
+    "path": "project/plans/real-browser-qualification.json",
+    "bytes": 1506,
+    "sha256": "3a813f276fcad12e44f635fa1fb13c6283a4443fea1640862fc7ee6b3dc02445"
+  }
+]

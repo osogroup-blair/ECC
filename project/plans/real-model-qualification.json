@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "2.0",
+  "version": "1.0.0-alpha.3d",
+  "executionMode": "scoped-qualification-v1",
+  "project": {
+    "name": "Real model repair qualification",
+    "purpose": "Authorize up to four billable requests to OSO Model Router for one disposable synthetic shipping exercise. Fixed synthetic source, numeric test observations and generated replacement/receipt only. No project data or production acceptance."
+  },
+  "phases": [
+    {
+      "id": "01",
+      "name": "Real model diagnosis and repair",
+      "objective": "Diagnose failing shipping tests, apply a scoped real-model repair and verify the actual artifact.",
+      "dependencies": [],
+      "requirements": [
+        {
+          "id": "R01",
+          "name": "Real native repair passes 420 feature and 30 helper checks"
+        },
+        {
+          "id": "R02",
+          "name": "Independent evidence integrity verification"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T01",
+          "name": "Diagnose and repair shipping function",
+          "adapter": "real-model-correction",
+          "dependencies": [],
+          "requirementIds": [
+            "R01"
+          ]
+        },
+        {
+          "id": "T02",
+          "name": "Reverify repair evidence",
+          "adapter": "verify-native-evidence",
+          "dependencies": [
+            "T01"
+          ],
+          "requirementIds": [
+            "R02"
+          ]
+        }
+      ],
+      "acceptanceCriteria": [
+        "At most two attempts and four provider requests",
+        "Actual edited artifact passes all 450 checks",
+        "Owner acknowledgment only; production acceptance blocked"
+      ]
+    }
+  ]
+}

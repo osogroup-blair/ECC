@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "eccSourceBaseline": "72216f638792537544253bb468d46102fc6c9f3e",
+  "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
+  "zedUpstream": "610ea4b8de1c6e887f03563f067278002f41256e",
+  "nativeBinaryProvenance": "not_verified",
+  "bridgeProtocolVersion": null,
+  "nodeMinimum": "22.13",
+  "notes": "Exact source compatibility pin and source-declared bridge contract; not installed binary attestation.",
+  "zedSourceContract": {
+    "expectedVersion": "1.30.2",
+    "expectedBridgeProtocol": "0.7.0",
+    "rustToolchain": "1.98.1",
+    "upstreamTag": "v1.30.2",
+    "upstreamTagEvidence": "owner-reported local tag at upstream pin; remote fork tag not found"
+  },
+  "nativeBuildArtifact": {
+    "dependencyCommit": "fbda05eb278b4a7c5be8fc9b2a92e9b62e732236",
+    "version": "0.3.23",
+    "releaseTag": "webrtc-0001d84-4",
+    "releaseAssetId": 375861964,
+    "name": "webrtc-linux-x64-release.zip",
+    "bytes": 131801574,
+    "sha256": "23dd88d485b85e709b3fa37d7afed5ca7a3dd05febd3d9383ebeb793bcd1039e",
+    "url": "https://github.com/zed-industries/livekit-rust-sdks/releases/download/webrtc-0001d84-4/webrtc-linux-x64-release.zip",
+    "directory": "linux-x64-release",
+    "publisherDigestSource": "GitHub release asset metadata; publisher checksum, not independent signature"
+  }
+}

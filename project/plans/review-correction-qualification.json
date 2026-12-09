@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "2.0",
+  "version": "1.0.0-alpha.4e",
+  "executionMode": "scoped-qualification-v1",
+  "project": {
+    "name": "Review-driven correction qualification",
+    "purpose": "Up to ten billable OSO Model Router requests for a synthetic shipping threshold defect. Initial smoke tests, independent findings, bounded correction and fresh review; no project data or production acceptance."
+  },
+  "phases": [
+    {
+      "id": "01",
+      "name": "Reviewer-driven correction",
+      "objective": "Corroborate the initial review finding, repair the exact artifact, independently test and re-review, then verify the evidence.",
+      "dependencies": [],
+      "requirements": [
+        {
+          "id": "R01",
+          "name": "Review-driven correction and fresh clearance with full regression"
+        },
+        {
+          "id": "R02",
+          "name": "Independent evidence integrity verification"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T01",
+          "name": "Review, corroborate, repair and re-review",
+          "adapter": "review-correction-cycle",
+          "dependencies": [],
+          "requirementIds": [
+            "R01"
+          ]
+        },
+        {
+          "id": "T02",
+          "name": "Reverify correction cycle evidence",
+          "adapter": "verify-native-evidence",
+          "dependencies": [
+            "T01"
+          ],
+          "requirementIds": [
+            "R02"
+          ]
+        }
+      ],
+      "acceptanceCriteria": [
+        "At most ten provider requests and two corrections",
+        "Initial review finding corroborated by independent tests; final full suite and fresh review clear",
+        "Exact artifact lineage and distinct sessions; no production acceptance"
+      ]
+    }
+  ]
+}

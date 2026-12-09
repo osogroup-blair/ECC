@@ -7,9 +7,20 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "bash scripts/start.sh",
-    "test": "node --test ecc/tests/project-registry.test.mjs ecc/tests/project-context.test.mjs ecc/tests/project-candidates.test.mjs ecc/tests/project-implementation.test.mjs ecc/tests/project-supervisor.test.mjs ecc/tests/project-resolution.test.mjs ecc/tests/project-provider.test.mjs ecc/tests/project-validation.test.mjs ecc/tests/project-decisions.test.mjs ecc/tests/project-router-observability.test.mjs ecc/tests/integration-packages.test.mjs ecc/tests/router-discovery.test.mjs ecc/tests/local-checkpoints.test.mjs ecc/tests/validation-assessment.test.mjs ecc/tests/correction-preparation.test.mjs ecc/tests/correction-execution.test.mjs ecc/tests/correction-revalidation.test.mjs ecc/tests/project-acceptance.test.mjs ecc/tests/router-r1.test.mjs ecc/tests/router-r2.test.mjs ecc/tests/router-r22.test.mjs ecc/tests/router-r3.test.mjs ecc/tests/model-contract.test.mjs ecc/tests/router-r33.test.mjs ecc/tests/project-owner-approval.test.mjs ecc/tests/project-promotion-preparation.test.mjs ecc/tests/project-promotion-execution.test.mjs ecc/tests/project-post-promotion.test.mjs ecc/tests/project-rollback.test.mjs ecc/tests/project-accepted-baseline.test.mjs ecc/tests/project-next-assignment.test.mjs ecc/tests/project-successor-execution.test.mjs ecc/tests/project-successor-multipart.test.mjs ecc/tests/native-qualified-recovery.test.mjs ecc/tests/project-successor-validation.test.mjs ecc/tests/project-successor-governance.test.mjs ecc/tests/project-successor-promotion-preparation.test.mjs ecc/tests/project-successor-promotion-execution.test.mjs ecc/tests/project-successor-post-promotion.test.mjs",
+    "start": "node scripts/wp01-runtime.mjs start",
+    "test": "bash scripts/wp01-isolated.sh test",
     "selftest:driver": "bash scripts/selftest-driver.sh",
-    "qualify:native-request": "\"${ECC_PYTHON:-$HOME/.local/share/ecc-playwright-venv/bin/python}\" -u ecc/controller/native-request-qualification.py"
+    "qualify:native-request": "\"${ECC_PYTHON:-$HOME/.local/share/ecc-playwright-venv/bin/python}\" -u ecc/controller/native-request-qualification.py",
+    "bootstrap": "node scripts/wp01.mjs bootstrap",
+    "doctor": "node scripts/wp01.mjs doctor",
+    "diagnostics": "node scripts/wp01.mjs diagnostics",
+    "qualify": "node scripts/wp01.mjs qualify",
+    "test:wp01": "node --test ecc/tests/wp01-tooling.test.mjs ecc/tests/wp01-runtime.test.mjs",
+    "export:wp01-plans": "node scripts/wp01.mjs export-plans",
+    "qualify:isolated": "bash scripts/wp01-isolated.sh",
+    "start:legacy": "bash scripts/start.sh",
+    "test:legacy": "node --test ecc/tests/project-registry.test.mjs ecc/tests/project-context.test.mjs ecc/tests/project-candidates.test.mjs ecc/tests/project-implementation.test.mjs ecc/tests/project-supervisor.test.mjs ecc/tests/project-resolution.test.mjs ecc/tests/project-provider.test.mjs ecc/tests/project-validation.test.mjs ecc/tests/project-decisions.test.mjs ecc/tests/project-router-observability.test.mjs ecc/tests/integration-packages.test.mjs ecc/tests/router-discovery.test.mjs ecc/tests/local-checkpoints.test.mjs ecc/tests/validation-assessment.test.mjs ecc/tests/correction-preparation.test.mjs ecc/tests/correction-execution.test.mjs ecc/tests/correction-revalidation.test.mjs ecc/tests/project-acceptance.test.mjs ecc/tests/router-r1.test.mjs ecc/tests/router-r2.test.mjs ecc/tests/router-r22.test.mjs ecc/tests/router-r3.test.mjs ecc/tests/model-contract.test.mjs ecc/tests/router-r33.test.mjs ecc/tests/project-owner-approval.test.mjs ecc/tests/project-promotion-preparation.test.mjs ecc/tests/project-promotion-execution.test.mjs ecc/tests/project-post-promotion.test.mjs ecc/tests/project-rollback.test.mjs ecc/tests/project-accepted-baseline.test.mjs ecc/tests/project-next-assignment.test.mjs ecc/tests/project-successor-execution.test.mjs ecc/tests/project-successor-multipart.test.mjs ecc/tests/native-qualified-recovery.test.mjs ecc/tests/project-successor-validation.test.mjs ecc/tests/project-successor-governance.test.mjs ecc/tests/project-successor-promotion-preparation.test.mjs ecc/tests/project-successor-promotion-execution.test.mjs ecc/tests/project-successor-post-promotion.test.mjs",
+    "stop": "node scripts/wp01-runtime.mjs stop",
+    "build": "node scripts/wp01-build.mjs"
   }
 }

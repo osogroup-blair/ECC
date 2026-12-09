@@ -1,0 +1,8 @@
+{
+  "schemaVersion":"2.0", "version":"1.0.0-alpha.2", "executionMode":"scoped-qualification-v1",
+  "project":{"name":"Plan-driven orchestration qualification","purpose":"Qualify dependency scheduling, immutable plan approval and independent task evidence gates. Mock inference only."},
+  "phases":[
+    {"id":"01","name":"Native application correction","objective":"Run the pinned native browser cycle and independently reverify its evidence.","dependencies":[],"requirements":[{"id":"R01","name":"Native browser correction qualification passes"},{"id":"R02","name":"Independent evidence hash verification passes"}],"tasks":[{"id":"T01","name":"Execute native browser correction","adapter":"native-browser-cycle","dependencies":[],"requirementIds":["R01"]},{"id":"T02","name":"Independently reverify task evidence","adapter":"verify-native-evidence","dependencies":["T01"],"requirementIds":["R02"]}],"acceptanceCriteria":["All tasks verified and evidence intact","Owner acknowledges qualification only"]},
+    {"id":"02","name":"Repeatability qualification","objective":"Run another native correction cycle only after the first phase is verified and acknowledged.","dependencies":["01"],"requirements":[{"id":"R03","name":"Fresh native cycle passes"},{"id":"R04","name":"Fresh evidence independently verified"}],"tasks":[{"id":"T03","name":"Execute fresh native browser correction","adapter":"native-browser-cycle","dependencies":[],"requirementIds":["R03"]},{"id":"T04","name":"Independently reverify fresh evidence","adapter":"verify-native-evidence","dependencies":["T03"],"requirementIds":["R04"]}],"acceptanceCriteria":["All tasks verified and evidence intact","Owner acknowledges qualification only"]}
+  ]
+}

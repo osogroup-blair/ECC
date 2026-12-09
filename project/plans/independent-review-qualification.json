@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "2.0",
+  "version": "1.0.0-alpha.4c",
+  "executionMode": "scoped-qualification-v1",
+  "project": {
+    "name": "Independent agent handoff qualification",
+    "purpose": "Up to six billable OSO Model Router requests for the synthetic shipping exercise. Separate read-only reviewer and deterministic evidence checks; no project data or production acceptance."
+  },
+  "phases": [
+    {
+      "id": "01",
+      "name": "Implementation and independent native review",
+      "objective": "Repair synthetic shipping logic, independently review the exact verified artifact in a fresh native session, and verify task evidence.",
+      "dependencies": [],
+      "requirements": [
+        {
+          "id": "R01",
+          "name": "Real native repair passes 450 checks"
+        },
+        {
+          "id": "R02",
+          "name": "Independent reviewer has no findings or uncertainty"
+        },
+        {
+          "id": "R03",
+          "name": "Independent evidence integrity verification"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T01",
+          "name": "Repair and independently test shipping function",
+          "adapter": "real-model-correction",
+          "dependencies": [],
+          "requirementIds": [
+            "R01"
+          ]
+        },
+        {
+          "id": "T02",
+          "name": "Independent read-only native review",
+          "adapter": "independent-native-review",
+          "dependencies": [
+            "T01"
+          ],
+          "requirementIds": [
+            "R02"
+          ]
+        },
+        {
+          "id": "T03",
+          "name": "Reverify implementation and review evidence",
+          "adapter": "verify-native-evidence",
+          "dependencies": [
+            "T01",
+            "T02"
+          ],
+          "requirementIds": [
+            "R03"
+          ]
+        }
+      ],
+      "acceptanceCriteria": [
+        "At most six upstream requests across implementation and review",
+        "Distinct reviewer session; exact repaired artifact; fresh independent tests",
+        "Review findings or uncertainty block qualification; no production acceptance"
+      ]
+    }
+  ]
+}
