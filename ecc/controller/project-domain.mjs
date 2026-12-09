@@ -64,8 +64,9 @@ function journal(db,projectId){
    if(x.transition.kind==='configure')need(x.transition.config.startedAt===x.at,'Router start mismatch');
    if(x.transition.kind==='reserve'){
     const phase=current.plan.phases.find(p=>p.id===a.body.phaseId),related=[...nativeRuns].filter(([k])=>assignments.get(k).planHash===a.planHash&&assignments.get(k).body.phaseId===a.body.phaseId).map(([,v])=>v.router);
+    need(!routerTotals([...nativeRuns.values()].map(v=>v.router)).unresolved,'Unresolved project Router request');
     const b=budgetFor(a,auth.get(a.body.authorizationId),phase,r.router,related,x.at);
-    need(x.transition.intent.routeCostE8===b.routeCostE8&&x.transition.intent.deadlineMs===b.deadlineMs&&!related.some(v=>v.requests.some(q=>q.clientId===x.transition.intent.clientId)),'Router phase budget or correlation mismatch');
+    need(x.transition.intent.routeCostE8===b.routeCostE8&&x.transition.intent.deadlineMs===b.deadlineMs&&x.transition.intent.reservedAt===b.reservedAt&&x.transition.intent.expiresAt===b.expiresAt&&!related.some(v=>v.requests.some(q=>q.clientId===x.transition.intent.clientId)),'Router phase budget or correlation mismatch');
    }
    r.router=applyRouter(r.router,a,taskEnvelope(a,r),r.session,x.transition);
   }else if(e.kind==='outcome'){
@@ -186,7 +187,7 @@ export function openDomain(managedRoot){
  })}
  function prepareNativeRouterRequest(projectId,planHash,assignmentId,raw){return tx(db,()=>{
   const j=journal(db,projectId),{a,r,task,phase,auth,related}=nativeRouterContext(j,planHash,assignmentId),at=Date.now();
-  need(r.router.config,'Native Router not configured');const budget=budgetFor(a,auth,phase,r.router,related,at);
+  need(r.router.config,'Native Router not configured');need(!routerTotals([...j.nativeRuns.values()].map(v=>v.router)).unresolved,'Prior project Router request unresolved');const budget=budgetFor(a,auth,phase,r.router,related,at);
   const clientId=randomUUID(),{wire,intent}=prepareRouterRequest(a,r.session,r.router,raw,clientId,budget);
   need(!related.some(v=>v.requests.some(q=>q.clientId===clientId)),'Duplicate Router identity');
   const transition={kind:'reserve',expectedHead:r.router.head,intent},router=applyRouter(r.router,a,task,r.session,transition);

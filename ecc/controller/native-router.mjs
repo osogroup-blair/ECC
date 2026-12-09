@@ -65,7 +65,8 @@ export function budgetFor(a,auth,phase,r,related,at){
  const deadline=Math.min(r.config.startedAt+a.body.scope.limits.maxSeconds*1000,first+Math.min(auth.body.scope.limits.maxSeconds,phase.policy.limits.maxSeconds)*1000);
  const remaining=Math.min(p.maxCostE8-(task.knownCostE8??0),ap.maxCostE8-(all.knownCostE8??0),pp.maxCostE8-(all.knownCostE8??0));
  need(at<deadline&&remaining>0,'Router time or observed spend budget exhausted');
- return {deadlineMs:Math.min(100000,deadline-at),routeCostE8:Math.min(remaining,p.maxRequestCostE8,ap.maxRequestCostE8,pp.maxRequestCostE8)};
+ const deadlineMs=Math.min(100000,deadline-at);
+ return {reservedAt:at,expiresAt:at+deadlineMs,deadlineMs,routeCostE8:Math.min(remaining,p.maxRequestCostE8,ap.maxRequestCostE8,pp.maxRequestCostE8)};
 }
 export function prepareRouterRequest(a,s,r,raw,clientId,budget){
  const c=r.config,p=validateRouterPolicy(a.body.scope.router);
@@ -83,10 +84,10 @@ export function prepareRouterRequest(a,s,r,raw,clientId,budget){
  need(x.reasoning_effort==null||['low','medium','high'].includes(x.reasoning_effort),'Invalid reasoning effort');
  const sequence=r.requests.length+1,taskType=sequence===1?(a.body.role==='validation'?'engineering_review':'engineering_implementation'):'agent_continuation';
  const body={model:p.model,messages:x.messages,tools:x.tools,stream:true,stream_options:{include_usage:true},max_tokens:max,tool_choice:'auto',parallel_tool_calls:false,...Object.fromEntries(['temperature','top_p','reasoning_effort'].filter(k=>x[k]!=null).map(k=>[k,x[k]])),routing:{privacy:p.privacy,data_classification:p.dataClassification,max_cost_usd:budget.routeCostE8/1e8,fallback:false,task_type:taskType},metadata:{request_id:clientId,project_id:a.body.projectId,execution_id:c.instanceId,phase_id:a.body.phaseId,task_id:a.body.taskId,assignment_id:a.assignmentId,agent:a.body.role,conversation_id:c.sessionId,task_type:taskType}};
- const wire=Buffer.from(canonical(body));need(wire.length<=1048576,'Router wire body limit');
+ const wire=Buffer.from(canonical(body));need(wire.length<=p.maxRequestBytes,'Router wire body limit');
  const semanticHash=hash({model:p.model,messages:x.messages,tools:x.tools});
  need(!r.requests.some(q=>q.semanticHash===semanticHash),'Native semantic request replay');
- return {wire,intent:{version:1,clientId,sequence,taskHash:c.taskHash,sessionId:c.sessionId,instanceId:c.instanceId,nativeRequestId:s.requestId,bodyHash:sha(wire),semanticHash,rawHash:sha(raw),outputTokens:max,routeCostE8:budget.routeCostE8,deadlineMs:budget.deadlineMs}};
+ return {wire,intent:{version:1,clientId,sequence,taskHash:c.taskHash,sessionId:c.sessionId,instanceId:c.instanceId,nativeRequestId:s.requestId,bodyHash:sha(wire),semanticHash,rawHash:sha(raw),outputTokens:max,routeCostE8:budget.routeCostE8,deadlineMs:budget.deadlineMs,reservedAt:budget.reservedAt,expiresAt:budget.expiresAt}};
 }
 export function applyRouter(r,a,task,s,x){
  need(x&&x.expectedHead===r.head,'Stale Router journal head');const n=structuredClone(r);
@@ -94,8 +95,8 @@ export function applyRouter(r,a,task,s,x){
   exact(x,['kind','expectedHead','config']);need(!r.config&&hash(x.config)===hash(routerConfig(a,task,s,x.config.tools,x.config.startedAt)),'Router configuration mismatch');n.config=x.config;
  }else if(x.kind==='reserve'){
   exact(x,['kind','expectedHead','intent']);const q=x.intent,c=r.config,p=validateRouterPolicy(a.body.scope.router);
-  exact(q,['version','clientId','sequence','taskHash','sessionId','instanceId','nativeRequestId','bodyHash','semanticHash','rawHash','outputTokens','routeCostE8','deadlineMs']);
-  need(c&&s.state==='running'&&!s.pending&&q.version===1&&uuid(q.clientId)&&q.sequence===r.requests.length+1&&q.taskHash===c.taskHash&&q.sessionId===c.sessionId&&q.instanceId===c.instanceId&&s.sessionId===c.sessionId&&s.instanceId===c.instanceId&&q.nativeRequestId===s.requestId&&[q.bodyHash,q.semanticHash,q.rawHash].every(digest)&&integer(q.outputTokens,1,p.maxOutputTokens)&&integer(q.routeCostE8,1,p.maxRequestCostE8)&&integer(q.deadlineMs,1,100000),'Router intent mismatch');
+  exact(q,['version','clientId','sequence','taskHash','sessionId','instanceId','nativeRequestId','bodyHash','semanticHash','rawHash','outputTokens','routeCostE8','deadlineMs','reservedAt','expiresAt']);
+  need(c&&s.state==='running'&&!s.pending&&q.version===1&&uuid(q.clientId)&&q.sequence===r.requests.length+1&&q.taskHash===c.taskHash&&q.sessionId===c.sessionId&&q.instanceId===c.instanceId&&s.sessionId===c.sessionId&&s.instanceId===c.instanceId&&q.nativeRequestId===s.requestId&&digest(s.promptHash)&&[q.bodyHash,q.semanticHash,q.rawHash].every(digest)&&integer(q.outputTokens,1,p.maxOutputTokens)&&integer(q.routeCostE8,1,p.maxRequestCostE8)&&integer(q.deadlineMs,1,100000)&&time(q.reservedAt)&&time(q.expiresAt)&&q.expiresAt===q.reservedAt+q.deadlineMs,'Router intent mismatch');
   need(r.requests.length<a.body.scope.limits.maxRequests&&r.requests.every(v=>v.observation?.state==='settled'&&v.clientId!==q.clientId&&v.semanticHash!==q.semanticHash),'Router replay or unresolved request');n.requests.push({...q,observation:null});
  }else if(x.kind==='observe'){
   exact(x,['kind','expectedHead','observation']);const o=x.observation,q=n.requests.at(-1);
