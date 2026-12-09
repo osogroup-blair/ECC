@@ -70,7 +70,8 @@ try{
  stage='sandbox';
  const bwrap='/usr/bin/bwrap';need(existsSync(bwrap)&&existsSync('/usr/bin/python3'),'Required host tools unavailable');
  const ns=Object.fromEntries(['net','mnt','pid'].map(k=>[k,readlinkSync('/proc/self/ns/'+k)]));
- const argv=['--unshare-all','--uid','0','--gid','0','--new-session','--die-with-parent','--cap-drop','ALL','--disable-userns','--clearenv','--setenv','PATH','/usr/bin','--ro-bind','/usr','/usr'];
+ // --unshare-all only attempts a user namespace; --disable-userns requires an explicit one.
+ const argv=['--unshare-all','--unshare-user','--uid','0','--gid','0','--new-session','--die-with-parent','--cap-drop','ALL','--disable-userns','--clearenv','--setenv','PATH','/usr/bin','--ro-bind','/usr','/usr'];
  for(const p of ['/bin','/sbin','/lib','/lib64','/lib32','/libx32']){
   if(!existsSync(p))continue;
   if(lstatSync(p).isSymbolicLink())argv.push('--symlink',readlinkSync(p),p);else argv.push('--ro-bind',p,p);
