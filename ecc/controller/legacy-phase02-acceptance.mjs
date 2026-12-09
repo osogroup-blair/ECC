@@ -8,7 +8,7 @@ const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
 const need=(v,m)=>{if(!v)throw Error(m)};
-const policy=Object.freeze({localBaselineAccepted:true,productionAccepted:false,dispatchAllowed:false,promotionAuthorized:false,applicationWrites:false,inferenceRequests:0,automaticReplay:false});
+const policy=Object.freeze({localBaselineAcceptanceOnly:true,productionAccepted:false,dispatchAllowed:false,promotionAuthorized:false,applicationWrites:false,inferenceRequests:0,automaticReplay:false});
 const table='legacy_phase02_acceptance';
 function exists(db){return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);}
 function row(db){return exists(db)?db.prepare('SELECT * FROM legacy_phase02_acceptance WHERE revision=3').get():null;}
@@ -32,12 +32,12 @@ export function createPhase02ReceiptService(db,{compile,available}){
       saved=row(db);const x=current();
       if(!saved)return {status:'ready',...x,localBaselineAccepted:false,productionAccepted:false,dispatchAllowed:false};
       const receipt=JSON.parse(saved.body);
-      need(hash(receipt)===saved.sha256&&JSON.stringify(receipt)===saved.body&&receipt.kind==='legacy_phase02_acceptance_receipt'&&receipt.schemaVersion==='1.0'&&receipt.reviewFingerprint===x.fingerprint&&hash(receipt.review)===x.fingerprint&&saved.promotion_id===x.review.promotionId&&receipt.identityAssurance==='self_attested_local_operator'&&typeof receipt.acceptedAt==='string'&&typeof receipt.note==='string','Acceptance receipt or evidence changed');
-      return {status:'accepted',...x,receiptHash:saved.sha256,acceptedAt:receipt.acceptedAt,localBaselineAccepted:true,productionAccepted:false,dispatchAllowed:false};
+      need(hash(receipt)===saved.sha256&&JSON.stringify(receipt)===saved.body&&receipt.kind==='legacy_phase02_acceptance_receipt'&&receipt.schemaVersion==='1.0'&&receipt.reviewFingerprint===x.fingerprint&&hash(receipt.review)===x.fingerprint&&saved.promotion_id===x.review.promotionId&&receipt.identityAssurance==='self_attested_local_operator'&&typeof receipt.acceptedAt==='string'&&typeof receipt.note==='string'&&digest(receipt.stateBackupSha256),'Acceptance receipt or evidence changed');
+      return {status:'accepted',...x,receiptHash:saved.sha256,stateBackupSha256:receipt.stateBackupSha256,acceptedAt:receipt.acceptedAt,localBaselineAccepted:true,productionAccepted:false,dispatchAllowed:false};
     }catch{return {status:saved?'drift_or_evidence_unverified':'blocked',localBaselineAccepted:false,recordedAcceptance:!!saved,productionAccepted:false,dispatchAllowed:false};}
   }
   function accept(input){
-    need(input&&Object.keys(input).length===4&&digest(input.fingerprint)&&input.confirmation===input.fingerprint&&input.acceptLocalBaseline===true&&typeof input.note==='string'&&input.note.trim().length>0&&input.note.length<=1000,'Explicit exact local acceptance required');
+    need(input&&Object.keys(input).length===5&&digest(input.stateBackupSha256)&&digest(input.fingerprint)&&input.confirmation===input.fingerprint&&input.acceptLocalBaseline===true&&typeof input.note==='string'&&input.note.trim().length>0&&input.note.length<=1000,'Explicit exact local acceptance required');
     need(available()&&!row(db),'Acceptance unavailable or already recorded');
     const x=current();need(x.fingerprint===input.fingerprint,'Review changed');
     db.exec('PRAGMA synchronous=FULL; BEGIN IMMEDIATE');
@@ -45,7 +45,7 @@ export function createPhase02ReceiptService(db,{compile,available}){
       need(available()&&!row(db),'Acceptance unavailable or already recorded');
       const y=current();need(y.fingerprint===x.fingerprint,'Evidence changed');
       install(db);
-      const receipt={schemaVersion:'1.0',kind:'legacy_phase02_acceptance_receipt',reviewFingerprint:y.fingerprint,review:y.review,acceptedAt:new Date().toISOString(),identityAssurance:'self_attested_local_operator',note:input.note.trim()};
+      const receipt={schemaVersion:'1.0',kind:'legacy_phase02_acceptance_receipt',reviewFingerprint:y.fingerprint,review:y.review,acceptedAt:new Date().toISOString(),identityAssurance:'self_attested_local_operator',stateBackupSha256:input.stateBackupSha256,note:input.note.trim()};
       db.prepare('INSERT INTO legacy_phase02_acceptance VALUES(3,?,?,?)').run(y.review.promotionId,JSON.stringify(receipt),hash(receipt));
       need(available()&&current().fingerprint===y.fingerprint,'Evidence changed before commit');
       const result=status();need(result.status==='accepted','Persisted receipt did not verify');

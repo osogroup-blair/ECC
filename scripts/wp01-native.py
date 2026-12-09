@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import runpy
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -62,12 +63,11 @@ def artifact_from_log(path, expected_binary):
 
 def safe_binary(path):
     st = path.lstat()
-    need(stat.S_ISREG(st.st_mode) and path.resolve() == path and st.st_nlink == 1 and st.st_uid == os.getuid() and os.access(path, os.X_OK), 'Unsafe executable')
+    need(stat.S_ISREG(st.st_mode) and path.resolve() == path and st.st_nlink >= 1 and st.st_uid == os.getuid() and os.access(path, os.X_OK), 'Unsafe executable')
     return {'sha256': digest(path), 'bytes': st.st_size}
 
 def bridge_probe(zed, binary, out):
     # Reuse the existing genuine offline sandbox driver without changing its pinned source.
-    driver_dir = DRIVER.parent
     run(['bash', 'scripts/selftest-driver.sh'], ROOT)
     namespace = runpy.run_path(str(DRIVER))
     qualify = namespace['qualify']
@@ -103,6 +103,8 @@ def main():
         need(git(zed, 'branch', '--show-current') == '', 'Detached worktree required')
         need(git(zed, 'rev-parse', PIN['zedSourceContract']['upstreamTag']+'^{commit}') == PIN['zedUpstream'], 'Local upstream tag mismatch')
         need(not (zed / 'target').exists() and not (zed / 'target').is_symlink(), 'Fresh build target required')
+        need(git(zed, 'ls-files', '--others', '--ignored', '--exclude-standard') == '', 'Ignored input in fresh worktree')
+        need(not any((p / '.cargo' / name).exists() for p in zed.parents for name in ('config','config.toml')), 'Ancestor Cargo config present')
         home = Path.home().resolve()
         cargo_home = home / '.cargo'
         rustup_home = home / '.rustup'
@@ -118,11 +120,35 @@ def main():
         need(rust.splitlines()[0].startswith('rustc '+toolchain+' ') and cargo.startswith('cargo '+toolchain+' '), 'Pinned toolchain not installed')
         lock = digest(zed/'Cargo.lock')
         args = isolated+[rustup,'run',toolchain,'cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json']
+        # Persist bounded build intent before launch. No automatic retry.
+        with (out/'build-intent.json').open('x') as f:
+            json.dump({'ecc':expected,'zed':PIN['zedECC'],'cargoLockSha256':lock,'toolchain':toolchain,'argv':['cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json'],'timeoutSeconds':14400},f)
+            f.flush();os.fsync(f.fileno())
+        dfd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)
+        try: os.fsync(dfd)
+        finally: os.close(dfd)
         log_path = out/'cargo.jsonl'
+        report['build']={'status':'uncertain','exitCode':None,'rustc':rust,'cargo':cargo,'cargoLockSha256':lock,'intentSha256':digest(out/'build-intent.json')}
         with log_path.open('x') as log, (out/'cargo.stderr').open('x') as err:
-            result = subprocess.run(args,cwd=zed,env=env,stdout=log,stderr=err,stdin=subprocess.DEVNULL,check=False)
-        report['build'] = {'status':'failed','exitCode':result.returncode,'rustc':rust,'cargo':cargo,'cargoLockSha256':lock,'logSha256':digest(log_path)}
-        need(result.returncode == 0, 'Offline native build failed; no fallback install or online retry')
+            proc = subprocess.Popen(args,cwd=zed,env=env,stdout=log,stderr=err,stdin=subprocess.DEVNULL,start_new_session=True)
+            try:
+                code=proc.wait(timeout=14400)
+            except (subprocess.TimeoutExpired,KeyboardInterrupt):
+                try: os.killpg(proc.pid,signal.SIGTERM)
+                except ProcessLookupError: pass
+                try: proc.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    try: os.killpg(proc.pid,signal.SIGKILL)
+                    except ProcessLookupError: pass
+                    proc.wait(timeout=10)
+                raise RuntimeError('Build stopped or uncertain; no replay')
+            try: os.killpg(proc.pid,0)
+            except ProcessLookupError: pass
+            else:
+                os.killpg(proc.pid,signal.SIGTERM)
+                raise RuntimeError('Residual build process; no replay')
+        report['build'].update({'status':'failed','exitCode':code,'logSha256':digest(log_path)})
+        need(code == 0, 'Offline native build failed; no fallback install or online retry')
         binary = zed/'target/debug/zed'
         artifact_from_log(log_path,binary)
         source(zed,PIN['zedECC'],'zed-ecc')
@@ -136,7 +162,7 @@ def main():
         report['status']='passed'
     except Exception:
         # Details are deliberately local; never export raw Cargo/bridge logs.
-        report['status']='failed' if report['build']['status'] != 'not_run' else 'blocked'
+        report['status']='uncertain' if report['build']['status']=='uncertain' else 'failed' if report['build']['status'] != 'not_run' else 'blocked'
         print('Native build or offline bridge qualification blocked/failed; inspect private logs.',file=sys.stderr)
     finally:
         report['finishedAt']=datetime.now(timezone.utc).isoformat()

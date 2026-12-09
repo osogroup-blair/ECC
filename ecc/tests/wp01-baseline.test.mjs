@@ -22,7 +22,7 @@ test('receipt requires exact approval, is immutable, and preserves predecessor t
  const svc=createPhase02ReceiptService(db,{compile:()=>phase02Review(evidence),available:()=>available});
  const before=svc.status();assert.equal(before.status,'ready');assert.equal(before.localBaselineAccepted,false);
  assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name='legacy_phase02_acceptance'").get().n,0);
- const input={fingerprint:before.fingerprint,confirmation:before.fingerprint,acceptLocalBaseline:true,note:'Owner acceptance'};
+ const input={fingerprint:before.fingerprint,confirmation:before.fingerprint,acceptLocalBaseline:true,stateBackupSha256:d,note:'Owner acceptance'};
  assert.throws(()=>svc.accept({...input,confirmation:e}));available=false;assert.throws(()=>svc.accept(input));available=true;
  const accepted=svc.accept(input);assert.equal(accepted.status,'accepted');assert.equal(accepted.productionAccepted,false);assert.equal(accepted.dispatchAllowed,false);
  assert.equal(db.prepare('SELECT revision FROM project_accepted_baselines').get().revision,2);
@@ -34,7 +34,7 @@ test('changed evidence rolls back receipt and schema',()=>{
  const db=new DatabaseSync(':memory:');try{
  let reads=0;const x=fixture();
  const svc=createPhase02ReceiptService(db,{compile:()=>{reads++;if(reads===4)throw Error('drift');return phase02Review(x);},available:()=>true});
- const p=svc.status();assert.throws(()=>svc.accept({fingerprint:p.fingerprint,confirmation:p.fingerprint,acceptLocalBaseline:true,note:'Owner'}));
+ const p=svc.status();assert.throws(()=>svc.accept({fingerprint:p.fingerprint,confirmation:p.fingerprint,acceptLocalBaseline:true,stateBackupSha256:d,note:'Owner'}));
  assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name='legacy_phase02_acceptance'").get().n,0);
  }finally{db.close();}
 });
