@@ -29,14 +29,14 @@
   "packages": [
     {
       "id": "WP01",
-      "status": "awaiting_qualification",
-      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-13.md",
+      "status": "blocked",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-14.md",
       "implementationCommits": {
         "ECC": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
       },
       "qualification": {
-        "status": "not_run",
+        "status": "blocked",
         "previousOwnerReport": {
           "candidate": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
           "runId": "7cdd0e05-13d0-4082-883c-cd6137f3bb14",
@@ -322,28 +322,81 @@
           "expectedTests": 363
         },
         "currentCandidateSourceQualification": {
-          "candidate": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
-          "status": "not_run",
-          "expectedFiles": 63,
-          "expectedTests": 368
-        },
-        "currentCandidateNativeQualification": {
+          "status": "passed",
           "candidate": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
           "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
-          "status": "not_run",
-          "build": "not_run",
-          "bridge": "not_run",
-          "dependencyAcquisition": "verified_receipt_existing_artifact_recheck_before_build",
+          "runId": "5c81374d-5164-41a3-a583-feb023181d1a",
+          "reportSha256": "3f4f490d390c6d61b1b9e8e01ce762db21ed2394855e8373f955ce686ad09044",
+          "reportBytes": 33515,
+          "remoteInventoryMatched": true,
+          "files": 63,
+          "jsFiles": 55,
+          "pythonFiles": 8,
+          "passed": 368,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "sourceBuild": "passed",
+          "syntaxCounts": {
+            "javascript": 107,
+            "python": 80,
+            "shell": 3
+          },
+          "isolationChecksPassed": 6,
+          "managedLifecycle": "passed",
+          "cleanup": "passed",
+          "managedReceipt": {
+            "runId": "6c8ff2c9-9c2e-47e4-8a57-7eefab8e2e30",
+            "receiptSha256": "4b2d99b548ead4a2419869d4b4a2dffd7ee756eb12d2ff6302706e756a57e301",
+            "stopIntentSha256": "b62c79801603dfa1b3cb162285a6721d2ae4cbfe3aaccefaefdc90507f9b79e7"
+          }
+        },
+        "currentCandidateNativeQualification": {
+          "status": "failed",
+          "candidate": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
+          "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
+          "runId": "a9a1a713-823e-4538-96f6-9f06a77fc5d7",
+          "reportSha256": "0039bb8be8715a20eba503cc52d826e69de1019859968d4227c94b070b2a071f",
+          "build": "passed",
+          "exitCode": 0,
+          "freshArtifact": true,
+          "binary": {
+            "sha256": "69403dd003594482a2047222a63ba55db1e4bea34be3e3c1dcc33e61640096c8",
+            "bytes": 1456438096
+          },
+          "rustc": "1.98.1",
+          "cargo": "1.98.1",
+          "cargoLockSha256": "9b9d5703b85431edeac3e7a217d2788b3de96cdce0985675272cca060c9dd395",
+          "intentSha256": "f6ba862ee255939ee00d4a6325a49b7a2c8df2383e2ab8967c9a001bcf1e49f8",
+          "outcomeSha256": "4fc1e2a02bfedecee87e994eaf313b39b74b311db6c4ecf3ffc8b97094a6e9e0",
+          "logSha256": "3db9187137e375d4cb7a8b4e83e75272e437d0013b20354d44c9fc093a1915ec",
+          "storage": {
+            "filesystem": "ext4",
+            "availableBytes": 175492964352,
+            "minimumBytes": 68719476736
+          },
+          "isolationBackend": "bubblewrap",
+          "toolchainNetworkVerified": true,
           "artifact": {
-            "name": "webrtc-linux-x64-release.zip",
-            "releaseTag": "webrtc-0001d84-4",
-            "releaseId": 298053385,
             "releaseAssetId": 375861964,
             "bytes": 131801574,
             "sha256": "23dd88d485b85e709b3fa37d7afed5ca7a3dd05febd3d9383ebeb793bcd1039e",
-            "publisherChecksumOnly": true,
-            "actualArchiveVerified": false
-          }
+            "treeSha256": "12dd6ae212c5642315e9e259eb1e23781f6ea922544999e9817d82726b2f32e2"
+          },
+          "bridge": "not_run_reported_stage_failed",
+          "failure": {
+            "stage": "offline_bridge",
+            "kind": "RuntimeError",
+            "rootCause": "unknown; retained private evidence needed"
+          },
+          "compilerScratchCleanup": "not_observed",
+          "postBridgeIntegrity": "not_observed",
+          "installedHistoricalBinaryVerified": false,
+          "liveInference": false,
+          "privateBinaryIndependentlyAccessed": false
         },
         "previousQualifiedSource": {
           "status": "passed",
@@ -436,13 +489,21 @@
           "candidate": "aa8a0b210b341c30925159f2a3de6f45119a632d",
           "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
           "source": {
-            "status": "owner_reported_pass_pending_report",
+            "status": "passed",
             "exitCode": 0,
             "reportSha256": "fcfef25cf448bacb4e5b549bb6bb2f4fd8656511b9f9d3caf88ec759dffe7327",
-            "independentlyVerified": false,
+            "independentlyVerified": true,
             "hostReportBytes": 33515,
             "hostHashMatches": true,
-            "recoveredReportOwnerReported": true
+            "recoveredReportOwnerReported": true,
+            "runId": "6e132c3d-4b12-4c1f-bddf-07c1abb7faf9",
+            "files": 63,
+            "passed": 365,
+            "failed": 0,
+            "skipped": 0,
+            "cancelled": 0,
+            "todo": 0,
+            "managedLifecycle": "passed"
           },
           "acquisition": {
             "status": "verified_receipt_and_owner_artifact_hash",
@@ -461,7 +522,7 @@
             "reportExportFailed": true,
             "buildLaunchVerified": true,
             "automaticReplayAllowed": false,
-            "disposition": "abandoned_unqualified_pending_fresh_quiescence_and_archive",
+            "disposition": "abandoned_unqualified_archived",
             "exitCode": null,
             "reportBytes": 0,
             "intentSha256": "deea8688977d378052673dd157dc241aa30da155a1c78fdfeb2ed09b0595ca9a",
@@ -473,7 +534,7 @@
             "tmpAvailableReported": "4.7G",
             "persistentAvailableReported": "173G"
           },
-          "oldTemporaryCleanup": "preflight_failed_no_deletion_observed",
+          "oldTemporaryCleanup": "passed",
           "reconciliation": {
             "reportSha256": "28d5b060595eb24e4868bee790e03318cc4da287f6e426b378bf125a449e84ca",
             "reportBytes": 9331,
@@ -484,8 +545,8 @@
             "persistentFilesystem": "ext4",
             "activeScopeReferences": 0,
             "apparmorRestriction": 1,
-            "archiveVerified": false,
-            "cleanupExecuted": false
+            "archiveVerified": true,
+            "cleanupExecuted": true
           },
           "cleanupPreflightFailure": {
             "signal": "SIGBUS",
@@ -494,6 +555,24 @@
             "stage": "before archive or deletion",
             "rootCause": "unknown",
             "retryPolicy": "archive-first generated-output-only cleanup; no old Git worktree/index changes"
+          },
+          "cleanupReceipt": {
+            "status": "passed",
+            "reportSha256": "ded1a61ed53bc8bbc0871ceaf921e2e60c015676ea4bdf8e44beff5dc6e743c9",
+            "archivedScopes": 39,
+            "archiveSha256": "eee227bb185678f966e8115cd13615dffae118464ffc1debf203ad60d6a18c7c",
+            "archiveBytes": 9907302400,
+            "archiveComparePassed": true,
+            "oldGitWorktreesPreserved": true,
+            "removed": [
+              "ecc-wp01-zed.7y203F/source/target",
+              "ecc-wp01-zed.Jnh7LL/source/target",
+              "ecc-wp01-zed.Jnh7LL/webrtc-input"
+            ],
+            "tmpBeforeBytes": 3224969216,
+            "tmpAfterBytes": 12702507008,
+            "reclaimedBytes": 9477537792,
+            "privateArchiveIndependentlyAccessed": false
           }
         },
         "previousWebrtcCandidate": {
@@ -605,10 +684,10 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-13.md",
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-14.md",
   "pendingDelivery": {
     "workPackage": "WP01",
-    "status": "awaiting_qualification",
+    "status": "blocked",
     "branch": "delivery/wp01-reproducible-qualification",
     "base": {
       "ECC": "11aefba1480d3c4eba4979c23bc0ae44ab3340f8",
@@ -618,25 +697,25 @@
       "ECC": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-13.md",
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-14.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
-    "commands": "(\nset -euo pipefail\numask 077\ncd \"$HOME\"\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,shutil,stat,subprocess,tempfile,re\nfrom datetime import datetime,timezone\nP=pathlib.Path\nhome=P.home().resolve()\nbase=home/'.local/share/ecc-wp01-native'\nbase.mkdir(mode=0o700,parents=True,exist_ok=True)\nassert os.getuid()!=0 and base.resolve()==base and base.stat().st_uid==os.getuid() and stat.S_IMODE(base.stat().st_mode)==0o700\nassert subprocess.check_output(['findmnt','-n','-o','FSTYPE','--target',str(base)],text=True).strip()=='ext4'\necc=P('/srv/lab/Applications/boilerplates/ecc')\nzed=P('/srv/lab/Applications/zed-ecc')\nnames=\"\"\"ecc-wp01-native-report-8rb9y_f6 ecc-wp01-native-report-_z5jvkjx ecc-wp01-native-report-imbe54fr ecc-wp01-native-report-z7nk9g4m\necc-wp01-native-terminal.0lLxJu ecc-wp01-native-terminal.FdyeuV ecc-wp01-native-terminal.WmZhTX ecc-wp01-native-terminal.rmrSfR\necc-wp01-report-14osJO ecc-wp01-report-Tra0gS ecc-wp01-report-VsuA9B ecc-wp01-report-YeMzs1 ecc-wp01-report-g1Y1j6 ecc-wp01-report-lH7mKB ecc-wp01-report-pT67Q5 ecc-wp01-report-rGHBEM\necc-wp01-source-terminal.WT8hEM ecc-wp01-source-terminal.Wc48rN ecc-wp01-terminal.A4Ghqw ecc-wp01-terminal.PFYUNl ecc-wp01-terminal.UVMd7j ecc-wp01-terminal.dxqp4W\necc-wp01-zed.7y203F ecc-wp01-zed.FCr9g0 ecc-wp01-zed.Jnh7LL ecc-wp01-zed.Utxmjy\necc-wp01.0x9iAU ecc-wp01.3jXAcb ecc-wp01.5yLsoU ecc-wp01.6seEbM ecc-wp01.JwGmRf ecc-wp01.LWUZ0W ecc-wp01.N0BFLx ecc-wp01.NShzJA ecc-wp01.OxXwEA ecc-wp01.SYPBvH ecc-wp01.g9fK5P ecc-wp01.lucTV9 ecc-wp01.u2cJsr\"\"\".split()\nroots=[P('/tmp')/n for n in names]\ndef sha(p):\n    with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()\ndef checkfile(p,expected):\n    assert p.is_file() and not p.is_symlink() and sha(p)==expected, 'Evidence hash mismatch: '+p.name\ndef run(*args):\n    subprocess.run(list(map(str,args)),check=True)\ndef output(*args):\n    return subprocess.check_output(list(map(str,args)),text=True).strip()\ndef check_quiescent():\n    for p in P('/proc').iterdir():\n        if not p.name.isdigit() or int(p.name)==os.getpid(): continue\n        try:\n            if p.stat().st_uid!=os.getuid(): continue\n            refs=[]\n            for key in ('cwd','exe'):\n                try: refs.append(os.readlink(p/key))\n                except OSError: pass\n            try: refs.extend(x.decode(errors='replace') for x in (p/'cmdline').read_bytes().split(b'\\0'))\n            except OSError: pass\n            try:\n                for fd in (p/'fd').iterdir():\n                    try: refs.append(os.readlink(fd))\n                    except OSError: pass\n            except OSError: pass\n            if any(str(r) in v for r in roots for v in refs):\n                raise RuntimeError('Active old qualification scope; PID '+p.name)\n        except (FileNotFoundError,ProcessLookupError): pass\n    for line in P('/proc/self/mountinfo').read_text().splitlines():\n        mount=P(re.sub(r'\\\\([0-7]{3})',lambda m:chr(int(m[1],8)),line.split()[4]))\n        if any(mount==r or mount.is_relative_to(r) for r in roots):\n            raise RuntimeError('Mounted old qualification scope')\ndef durable(path,data):\n    with path.open('x') as f:\n        json.dump(data,f,indent=2);f.write('\\n');f.flush();os.fsync(f.fileno())\n    fd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)\n    try: os.fsync(fd)\n    finally: os.close(fd)\ndef avail(path):\n    s=os.statvfs(path);return s.f_bavail*s.f_frsize\n# Check exact report and acquisition before any cleanup.\nold=home/'Downloads/WP01-source-10.IDCIkb.json'\nsrc_hash='fcfef25cf448bacb4e5b549bb6bb2f4fd8656511b9f9d3caf88ec759dffe7327'\nif not old.is_file() or old.stat().st_size==0:\n    old=P('/tmp/ecc-wp01-report-Tra0gS/report.json')\ncheckfile(old,src_hash)\ncheckfile(home/'Downloads/WP01-webrtc-10.nFqamQ.json','25dfe7113218e13b33ab404379d11fd9cefc809ac78684bd2e26b5609e3d9dbf')\nart=home/'WP01-webrtc-private.euPuMy/webrtc-linux-x64-release.zip'\ncheckfile(art,'23dd88d485b85e709b3fa37d7afed5ca7a3dd05febd3d9383ebeb793bcd1039e')\ncheckfile(art.parent/'acquisition-intent.json','bcc29a544cad183e7f6e1a57c43dd43fab5b3fc4bf92f81cffb7ae940d0a02ee')\nfailed=P('/tmp/ecc-wp01-native-report-z7nk9g4m')\ncheckfile(failed/'build-intent.json','deea8688977d378052673dd157dc241aa30da155a1c78fdfeb2ed09b0595ca9a')\nassert (failed/'report.json').stat().st_size==0\n# The owner already recovered this report; do not create another copy.\nrecovered=home/'Downloads/WP01-source-10-recovered.gbystled.json'\ncheckfile(recovered,src_hash)\nprint('Upload recovered source:',recovered,flush=True)\ncheck_quiescent()\n# Do not inspect or modify any old Git index/worktree registration.\n# Archive the complete inventoried scopes; remove only generated build directories.\ngenerated=[]\nfor r in roots:\n    s=r.lstat()\n    assert r.resolve()==r and s.st_uid==os.getuid() and (stat.S_ISDIR(s.st_mode) or stat.S_ISREG(s.st_mode)), 'Unsafe inventory entry'\n    if r.is_dir():\n        for parent,dirs,files in os.walk(r,followlinks=False):\n            for n in dirs+files:\n                st=(P(parent)/n).lstat()\n                assert stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode) or stat.S_ISLNK(st.st_mode), 'Special file: stop for review'\n    if r.name in ('ecc-wp01-zed.7y203F','ecc-wp01-zed.FCr9g0','ecc-wp01-zed.Jnh7LL','ecc-wp01-zed.Utxmjy'):\n        for p in (r/'source/target',r/'webrtc-input'):\n            if p.exists() or p.is_symlink():\n                st=p.lstat()\n                assert p.resolve()==p and stat.S_ISDIR(st.st_mode) and st.st_uid==os.getuid(), 'Unsafe generated output'\n                generated.append(p)\nassert generated, 'No generated output found; stop and reconcile'\n# Check that target is not a tracked path in the pinned repository, without reading old indexes.\nassert output('git','-C',zed,'ls-tree','4390df9a23579a796848a7e5e8013bd9587f7262','--','target')=='', 'Tracked target path; stop'\nbefore=avail(P('/tmp'))\nassert avail(base)>=80*1024**3, 'Insufficient disk for archive and fresh build'\narchive_dir=P(tempfile.mkdtemp(prefix='ecc-wp01-retained-',dir=base))\narchive=archive_dir/'old-tmp-evidence.tar'\ndurable(archive_dir/'cleanup-intent.json',{'inventorySha256':'28d5b060595eb24e4868bee790e03318cc4da287f6e426b378bf125a449e84ca','scopes':names,'timestamp':datetime.now(timezone.utc).isoformat(),'action':'archive all exact idle qualification scopes, then remove only generated build output','generatedPaths':[str(p.relative_to(P('/tmp'))) for p in generated]})\nrun('tar','--format=pax','-C','/tmp','-cf',archive,*names)\nwith archive.open('rb') as f: os.fsync(f.fileno())\nrun('tar','-C','/tmp','--compare','--file',archive)\narchive_hash=sha(archive)\ndurable(archive_dir/'archive-receipt.json',{'sha256':archive_hash,'bytes':archive.stat().st_size,'tarComparePassed':True})\ncheck_quiescent()\nassert sha(archive)==archive_hash\nremoved=[]\ntry:\n    for r in generated:\n        check_quiescent()\n        st=r.lstat()\n        assert r.resolve()==r and stat.S_ISDIR(st.st_mode) and st.st_uid==os.getuid()\n        shutil.rmtree(r)\n        assert not r.exists() and not r.is_symlink()\n        removed.append(str(r.relative_to(P('/tmp'))))\n        durable(archive_dir/('removed-%02d.json'%len(removed)),{'scope':removed[-1],'archiveSha256':archive_hash})\nfinally:\n    result={'status':'passed' if len(removed)==len(generated) else 'partial','archivedScopeCount':len(roots),'plannedGeneratedPaths':[str(p.relative_to(P('/tmp'))) for p in generated],'oldGitWorktreesPreserved':True,'archiveSha256':archive_hash,'archiveBytes':archive.stat().st_size,'archiveComparePassed':True,'removed':removed,'tmpBeforeBytes':before,'tmpAfterBytes':avail(P('/tmp')),'interruptedAttempt':'abandoned_unqualified','artifactSha256':sha(art)}\n    with tempfile.NamedTemporaryFile(mode='w',dir=home/'Downloads',prefix='WP01-storage-cleanup-13.',suffix='.json',delete=False) as f:\n        json.dump(result,f,indent=2);f.write('\\n');f.flush();os.fsync(f.fileno());print('Upload cleanup receipt:',f.name)\n    print('Private archive:',archive_dir)\nPY\n)",
-    "requiredOwnerAction": "Archive and verify the exact inventoried old scopes, remove only generated native output (not Git checkouts), then qualify unchanged candidate on persistent disk; return recovered source, cleanup, source and native reports.",
+    "commands": "(\nset -euo pipefail\numask 077\ncd \"$HOME\"\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,re,stat,tempfile\nP=pathlib.Path\nhome=P.home().resolve()\nbase=home/'.local/share/ecc-wp01-native'\nrun_id='a9a1a713-823e-4538-96f6-9f06a77fc5d7'\necc='e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6'\nzed='4390df9a23579a796848a7e5e8013bd9587f7262'\ndef digest(p):\n    with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()\ndef regular(p):\n    return p.is_file() and not p.is_symlink() and p.resolve()==p and p.stat().st_uid==os.getuid()\ndef load(p):\n    assert regular(p), 'Unsafe or missing evidence: '+p.name\n    return json.loads(p.read_text())\nassert os.getuid()!=0 and base.resolve()==base\nmatches=[]\nfor d in base.glob('ecc-wp01-native-report-*'):\n    p=d/'report.json'\n    if d.is_symlink() or not regular(p): continue\n    try: r=load(p)\n    except (ValueError,OSError): continue\n    if r.get('runId')==run_id: matches.append((d,r))\nassert len(matches)==1,'Exact native run missing or ambiguous'\nd,r=matches[0]\nassert r['ecc']==ecc and r['zed']==zed and r['build']['status']=='passed' and r['build']['exitCode']==0\nfor name,h in [('report.json','0039bb8be8715a20eba503cc52d826e69de1019859968d4227c94b070b2a071f'),('build-intent.json','f6ba862ee255939ee00d4a6325a49b7a2c8df2383e2ab8967c9a001bcf1e49f8'),('build-outcome.json','4fc1e2a02bfedecee87e994eaf313b39b74b311db6c4ecf3ffc8b97094a6e9e0'),('cargo.jsonl','3db9187137e375d4cb7a8b4e83e75272e437d0013b20354d44c9fc093a1915ec')]:\n    p=d/name\n    assert regular(p) and digest(p)==h,'Retained evidence mismatch: '+name\nintent=load(d/'build-intent.json')\noutcome=load(d/'build-outcome.json')\nassert intent['ecc']==ecc and intent['zed']==zed\nassert outcome['runId']==run_id and outcome['intentSha256']==r['build']['intentSha256'] and outcome['exitCode']==0 and outcome['processGroupExited'] is True\nartifacts=[]; finished=[]\nwith (d/'cargo.jsonl').open() as f:\n    for line in f:\n        try: x=json.loads(line)\n        except ValueError: continue\n        if x.get('reason')=='compiler-artifact' and x.get('target',{}).get('name')=='zed' and 'bin' in x.get('target',{}).get('kind',[]) and x.get('executable'):\n            artifacts.append(x)\n        if x.get('reason')=='build-finished': finished.append(x.get('success'))\nassert len(artifacts)==1 and artifacts[0]['fresh'] is False and finished==[True]\nbinary=P(artifacts[0]['executable'])\nassert binary.is_relative_to(base) and binary.parent.name=='debug' and binary.parent.parent.name=='target' and binary.name=='zed'\nassert regular(binary) and os.access(binary,os.X_OK)\nassert binary.stat().st_size==1456438096 and digest(binary)=='69403dd003594482a2047222a63ba55db1e4bea34be3e3c1dcc33e61640096c8','Native executable drift'\ndef redact(s):\n    s=s.replace(str(home),'<HOME>')\n    s=re.sub(r'https?://\\S+','<URL>',s)\n    s=re.sub(r'(?i)(token|password|secret|authorization|api[_-]?key)\\s*[:=]\\s*\\S+',r'\\1=<REDACTED>',s)\n    s=re.sub(r'\\b[a-f0-9]{32,}\\b','<HEX>',s,flags=re.I)\n    return s.strip()[:350]\ndef log_summary(p):\n    if not regular(p): return None\n    lines=p.read_text(errors='replace').splitlines()\n    pattern=r'(?i)(error|failed|failure|panic|traceback|runtimeerror|denied|timeout|timed out|not found|missing|unavailable|no mapped|too long|SIG[A-Z]+|fatal|cannot|could not|^PASS |^Fresh qualification evidence|^Evidence retained|^ISOLATED OFFLINE)'\n    selected=[redact(s) for s in lines if re.search(pattern,s)]\n    return {'bytes':p.stat().st_size,'sha256':digest(p),'selectedLines':selected[-35:],'matchingLineCount':len(selected)}\nattempts=[]\nfor root in sorted(d.glob('ecc-zed-isolated-*')):\n    if root.is_symlink() or root.resolve()!=root or not root.is_dir(): continue\n    runtime=root/'runtime'\n    entry={'scope':root.name,'launcher':log_summary(root/'launcher.log'),'zedStartup':log_summary(runtime/'zed-startup.log'),'xvfb':log_summary(runtime/'xvfb.log')}\n    p=runtime/'report.json'\n    if regular(p):\n        try:\n            x=load(p)\n            entry['kernelGuiChecks']={k:v for k,v in x.items() if type(v) is bool}\n            pid=x.get('native_pid')\n            if type(pid) is int:\n                sock=runtime/'zed-data'/f'ecc-bridge-{pid}.sock'\n                entry['hostSocketPathBytes']=len(os.fsencode(sock))\n                try: entry['socketPresentAfterShutdown']=stat.S_ISSOCK(sock.lstat().st_mode)\n                except OSError: entry['socketPresentAfterShutdown']=False\n        except ValueError: entry['kernelGuiReportInvalid']=True\n    else: entry['kernelGuiReportPresent']=False\n    q=root/'qualification.json'\n    entry['qualificationEvidencePresent']=regular(q)\n    if regular(q):\n        x=load(q)\n        entry['qualificationEvidenceSha256']=digest(q)\n        entry['version']=x.get('version')\n        entry['healthChecks']={k:x.get('health',{}).get(k) for k in ('status','scope','promptEnabled')}\n        entry['workspaceUniqueMatch']=x.get('workspace',{}).get('uniqueMatch')\n    attempts.append(entry)\nresult={'runId':run_id,'ecc':ecc,'zed':zed,'retainedBuildEvidenceVerified':True,'binaryVerified':True,'binarySha256':r['build']['binary']['sha256'],'nativeReportScope':d.name,'zedWorktreeScope':binary.parent.parent.parent.parent.name,'bridgeLog':log_summary(d/'native-bridge.log'),'bridgeAttempts':attempts,'noNewBuildOrBridgeExecuted':True}\nwith tempfile.NamedTemporaryFile(mode='w',dir=home/'Downloads',prefix='WP01-bridge-diagnosis-14.',suffix='.json',delete=False) as f:\n    json.dump(result,f,indent=2);f.write('\\n');print('Review before uploading:',f.name)\nprint('Retained native build and binary hashes verified. Bridge evidence directories:',len(attempts))\nPY\n)",
+    "requiredOwnerAction": "Read-only exact-run bridge diagnosis; verify retained successful build and binary hashes; return sanitized diagnostic. No rebuild or source rerun, no redownload, no acceptance replay.",
     "outstandingGates": [
-      "Archive-first scoped generated output recovery and recovered source report review",
-      "Exact persistent candidate full regression and native build/bridge",
+      "Diagnose actual native GUI/bridge failure and verify genuine bridge on exact fresh executable",
+      "Post-bridge integrity and scoped compiler scratch cleanup",
       "Explicit integration approval and verified integration"
     ],
-    "nativeCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6\nZSHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBASE=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nART=\"$(realpath -e \"$HOME\")/WP01-webrtc-private.euPuMy/webrtc-linux-x64-release.zip\"\ntest \"$(id -u)\" -ne 0\ntest \"$(stat -c '%u:%a' \"$BASE\")\" = \"$(id -u):700\"\ntest \"$(findmnt -n -o FSTYPE --target \"$BASE\")\" = ext4\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\nprintf '%s  %s\\n' '23dd88d485b85e709b3fa37d7afed5ca7a3dd05febd3d9383ebeb793bcd1039e' \"$ART\" | sha256sum -c -\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZSHA\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\nWORK=$(mktemp -d \"$BASE/ecc-wp01-source-worktree.XXXXXX\")/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp \"$BASE/ecc-wp01-source-terminal.XXXXXX\")\nset +e\nnpm test -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -z \"$REPORT\" ] || [ ! -s \"$REPORT\" ]; then\n  echo 'STOP: missing/empty source report; preserve private log'; exit 1\nfi\nDEST=$(mktemp \"$HOME/Downloads/WP01-source-13.XXXXXX.json\")\ncp -- \"$REPORT\" \"$DEST\"\nprintf 'Upload source: %s\\nSource exit: %s\\n' \"$DEST\" \"$RC\"\nsha256sum \"$DEST\"\ntest \"$RC\" -eq 0\npython3 - \"$DEST\" \"$SHA\" \"$ZSHA\" <<'PY'\nimport json,sys\nr=json.load(open(sys.argv[1]))\nassert r['repositories']['ecc']['commit']==sys.argv[2]\nassert r['repositories']['zedEcc']['commit']==sys.argv[3]\nassert all(r[k]['status']=='passed' for k in ('build','deterministicTests','boot','cleanup'))\nassert r['deterministicTests']['failed']==0 and r['deterministicTests']['skipped']==0\nprint('Source tests passed:',r['deterministicTests']['passed'])\nPY\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ndf -h /tmp \"$BASE\"\nZWORK=$(mktemp -d \"$BASE/ecc-wp01-zed.XXXXXX\")/source\ngit -C \"$ZED\" worktree add --detach \"$ZWORK\" \"$ZSHA\"\ntest \"$(git -C \"$ZWORK\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZWORK\" status --porcelain)\"\nLOG=$(mktemp \"$BASE/ecc-wp01-native-terminal.XXXXXX\")\nset +e\npython3 scripts/wp01-native.py \"$SHA\" \"$ZWORK\" \"$ART\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized native report: //p' \"$LOG\" | tail -n 1)\nif [ -z \"$REPORT\" ] || [ ! -s \"$REPORT\" ]; then\n  echo 'STOP: missing/empty native report; retain all private evidence'; exit 1\nfi\nDEST=$(mktemp \"$HOME/Downloads/WP01-native-13.XXXXXX.json\")\ncp -- \"$REPORT\" \"$DEST\"\nprintf 'Upload native: %s\\nNative exit: %s\\n' \"$DEST\" \"$RC\"\nsha256sum \"$DEST\"\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ntest \"$RC\" -eq 0\ntest -z \"$(git status --porcelain)\"\ncd \"$HOME\"\ngit -C \"$ECC\" worktree remove \"$WORK\"\nrmdir \"$(dirname \"$WORK\")\"\nprintf 'Retained native worktree: %s\\n' \"$ZWORK\"\ndf -h /tmp \"$BASE\"\n)",
-    "nativeCommandsDeferred": false,
+    "nativeCommands": null,
+    "nativeCommandsDeferred": true,
     "acceptanceCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=7cbb45e24821b6be5cf4a32eb41b99448e8e16b1\nFP=2a7896e90e5dc8931a2513035432210de3a404024d621e8930bef7b18b805420\ntest \"$(id -u)\" -ne 0\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nif pgrep -f '[e]cc/controller/server\\.mjs' >/dev/null; then\n  echo 'ECC controller still present; stop through normal service/launch mechanism first.'; exit 1\nfi\nmkdir -p \"$HOME/Downloads\"\nREVIEW=$(mktemp \"$HOME/Downloads/WP01-baseline-preaccept.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$REVIEW\"\nnode -e 'const x=JSON.parse(require(\"fs\").readFileSync(process.argv[1])); if(x.status!==\"ready\"||x.fingerprint!==process.argv[2]||x.localBaselineAccepted!==false||x.productionAccepted!==false||x.dispatchAllowed!==false)process.exit(1)' \"$REVIEW\" \"$FP\"\nBACKUP=$(mktemp -d \"$HOME/WP01-baseline003-private.XXXXXX\")\nOUT=$(mktemp \"$HOME/Downloads/WP01-baseline-acceptance.XXXXXX.json\")\nprintf 'Private backup directory (retain locally): %s\\n' \"$BACKUP\"\nnode scripts/wp01-baseline.mjs accept \"$HIST\" \"$FP\" \"$FP\" \\\n  \"Owner explicitly approved exact reviewed Baseline 003 for local acceptance only; no production or source integration authorization.\" \"$BACKUP\" > \"$OUT\"\nPOST=$(mktemp \"$HOME/Downloads/WP01-baseline-verified.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$POST\"\nnode -e 'const fs=require(\"fs\"),c=require(\"crypto\"),a=JSON.parse(fs.readFileSync(process.argv[1])),b=JSON.parse(fs.readFileSync(process.argv[2])),fp=process.argv[3],backup=c.createHash(\"sha256\").update(fs.readFileSync(process.argv[4])).digest(\"hex\");if(![a,b].every(x=>x.status===\"accepted\"&&x.fingerprint===fp&&x.localBaselineAccepted===true&&x.productionAccepted===false&&x.dispatchAllowed===false&&x.stateBackupSha256===backup&&/^[a-f0-9]{64}$/.test(x.receiptHash))||a.receiptHash!==b.receiptHash)process.exit(1)' \"$OUT\" \"$POST\" \"$FP\" \"$BACKUP/state.sqlite\"\nprintf 'Upload acceptance: %s\\nUpload verification: %s\\n' \"$OUT\" \"$POST\"\nsha256sum \"$OUT\" \"$POST\"\nprintf 'Keep private backup, intent, and historical evidence intact.\\n'\n)",
     "acceptanceCommandsDeferred": true
   },
   "blockers": [
-    "Old worktree Git status terminated SIGBUS before cleanup. Cause unknown; revised archive-first cleanup avoids old index and worktree mutation. Actual reclaim pending.",
-    "Exact current candidate qualification pending; WP02 ineligible."
+    "Exact native build passed, offline_bridge RuntimeError, precise cause unavailable from sanitized report. Retained diagnostic needed before corrective action.",
+    "Bridge and post-bridge integrity/cleanup not qualified; WP02 ineligible."
   ],
-  "nextAction": "Archive and verify the exact inventoried old scopes, remove only generated native output (not Git checkouts), then qualify unchanged candidate on persistent disk; return recovered source, cleanup, source and native reports.",
+  "nextAction": "Read-only exact-run bridge diagnosis; verify retained successful build and binary hashes; return sanitized diagnostic. No rebuild or source rerun, no redownload, no acceptance replay.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
