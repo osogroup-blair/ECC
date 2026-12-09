@@ -862,7 +862,7 @@
         "zedECC": []
       },
       "qualification": {
-        "status": "source_report_passed_pending_owner_exit_confirmation_and_integration_approval",
+        "status": "passed",
         "candidate": {
           "ECC": "286be0d59c767e9ba42ca198d194c0effb2e4350",
           "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
@@ -931,9 +931,10 @@
           "nativeProvenance": "not_run; unchanged WP01 inputs",
           "historicalAcceptance": "not_run; previously accepted Baseline 003 retained",
           "liveInference": "not_required",
-          "outerCommandExitCode": null,
+          "outerCommandExitCode": 0,
           "expectedExitCode": 0,
-          "outerExitRationale": "Pinned driver returns zero for source mode when build, suite, boot and cleanup pass; report proves these predicates; actual outer shell exit not separately supplied."
+          "outerExitRationale": "Pinned driver returns zero for source mode when build, suite, boot and cleanup pass; report proves these predicates; actual outer shell exit not separately supplied.",
+          "outerExitConfirmation": "Explicit owner confirmation in qualification review thread"
         }
       },
       "readiness": {
@@ -1026,7 +1027,7 @@
     "compatibility": "unchanged Zed; WP01 bridge and historical evidence retained",
     "handoff": "docs/delivery/handoffs/WP02-2026-12-09-02.md",
     "qualificationCommand": "set -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nECC_SHA=286be0d59c767e9ba42ca198d194c0effb2e4350\nZED_SHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBRANCH=delivery/wp02-reusable-domain\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_SHA\"\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ngit -C \"$ECC\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\ntest -d \"$ROOT\" && test ! -L \"$ROOT\"\ntest \"$(stat -c '%u:%a' \"$ROOT\")\" = \"$(id -u):700\"\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nchmod 700 \"$Q\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nset +e\nnpm run qualify:isolated -- test \"$ECC_SHA\" \"$ZED\" \"$HIST\"\nrc=$?\nset -e\nprintf 'Qualification exit: %s\\n' \"$rc\"\ntest \"$rc\" -eq 0",
-    "integrationApproval": false,
+    "integrationApproval": true,
     "productionDeploymentAuthorized": false,
     "qualificationReview": {
       "status": "passed",
@@ -1075,18 +1076,33 @@
       "nativeProvenance": "not_run; unchanged WP01 inputs",
       "historicalAcceptance": "not_run; previously accepted Baseline 003 retained",
       "liveInference": "not_required",
-      "outerCommandExitCode": null,
+      "outerCommandExitCode": 0,
       "expectedExitCode": 0,
-      "outerExitRationale": "Pinned driver returns zero for source mode when build, suite, boot and cleanup pass; report proves these predicates; actual outer shell exit not separately supplied."
+      "outerExitRationale": "Pinned driver returns zero for source mode when build, suite, boot and cleanup pass; report proves these predicates; actual outer shell exit not separately supplied.",
+      "outerExitConfirmation": "Explicit owner confirmation in qualification review thread"
     },
     "outstandingGates": [
-      "Confirm outer qualification exit 0 (not separately supplied)",
-      "Explicit owner source integration approval for exact pair",
-      "Create PR, verify current base/head and merge with expected head, verify qualified non-delivery tree, record completion"
-    ]
+      "Create PR; verify base/head; merge expected head; verify qualified tree; record completion"
+    ],
+    "approval": {
+      "scope": "source_integration_only",
+      "ECC": "286be0d59c767e9ba42ca198d194c0effb2e4350",
+      "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
+      "confirmedQualificationExitCode": 0,
+      "source": "explicit owner message",
+      "date": "2026-12-09",
+      "productionDeploymentAuthorized": false
+    },
+    "integrationIntent": {
+      "status": "authorized_not_executed",
+      "head": "286be0d59c767e9ba42ca198d194c0effb2e4350",
+      "target": "main",
+      "method": "merge",
+      "preIntentBase": "96e4bf45aa76695f4ba5afee868940b1985c8684"
+    }
   },
   "blockers": [],
-  "nextAction": "Owner confirms qualification exit 0 and explicitly approves exact WP02 source candidate integration; then create PR and verify merge. No production deployment.",
+  "nextAction": "Execute approved WP02 PR integration; reconcile actual outcome before any retry; verify trees before completion.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
