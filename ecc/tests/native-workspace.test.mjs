@@ -4,6 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync,symli
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {openDomain} from '../controller/project-domain.mjs';
+import {hash as domainHash,sha as domainSha} from '../contracts/engineering-domain.mjs';
 import {scopedSnapshot,candidateDiff} from '../controller/native-workspace.mjs';
 const fixture=()=>JSON.parse(readFileSync(new URL('./fixtures/domain/garden-planner.json',import.meta.url)));
 function setup(t,mutate=()=>{}){
@@ -77,4 +78,22 @@ test('Native session intent is bound to staged assignment and durable across reo
  const n=x.svc.recordNativeSession(p,x.h,a,{kind:'interrupt',expectedHead:r.session.head,evidenceHash:task.taskHash});
  assert.equal(n.session.state,'uncertain');x.reopen();assert.equal(x.inspect().session.state,'uncertain');
  assert.throws(()=>x.svc.recordNativeSession(p,x.h,a,{...ev,expectedHead:n.session.head}),/replay/);
+});
+
+test('Router reservation persists in real SQLite domain and cannot replay after reopen',t=>{
+ const policy={mode:'host_mediated_router_v1',model:'oso/auto',privacy:'local_only',dataClassification:'local_only',maxOutputTokens:128,maxRequestBytes:16384,maxCostE8:1000000,maxRequestCostE8:100000,costMode:'estimated_route_ceiling_observed_stop'};
+ const x=setup(t,p=>{const ph=p.phases[0],task=ph.tasks.find(t=>t.role==='implementation');ph.policy.router=policy;ph.policy.limits.maxRequests=2;task.scope.router=policy;task.scope.limits.maxRequests=2});
+ const a=x.assignment.assignmentId,p=x.p.projectId;x.stage();
+ const task=x.svc.nativeTask(p,x.h,a),sid='11111111-1111-4111-8111-111111111111',iid='22222222-2222-4222-8222-222222222222',prompt='fixture task';
+ const rec=transition=>x.svc.recordNativeSession(p,x.h,a,transition).session;
+ let s=rec({kind:'intent',expectedHead:null,operationId:'create',operation:'create',binding:{instanceId:iid,taskHash:task.taskHash,mode:'authorized_task_v1'},evidenceHash:task.taskHash});
+ s=rec({kind:'receipt',expectedHead:s.head,operationId:'create',disposition:'observed',sessionId:sid,instanceId:iid,evidenceHash:task.taskHash});
+ const tool={type:'function',function:{name:'read_file',parameters:{type:'object'}}};
+ assert.equal(x.svc.configureNativeRouter(p,x.h,a,[{name:'read_file',scopeTool:'read',definitionHash:domainHash(tool)}]).dispatchAllowed,false);
+ s=rec({kind:'intent',expectedHead:s.head,operationId:'prompt',operation:'prompt',binding:{instanceId:iid,sessionId:sid,requestId:'request',promptHash:domainSha(prompt)},evidenceHash:task.taskHash});
+ s=rec({kind:'receipt',expectedHead:s.head,operationId:'prompt',disposition:'observed',sessionId:sid,instanceId:iid,evidenceHash:task.taskHash});
+ const raw=Buffer.from(JSON.stringify({model:'oso/auto',messages:[{role:'user',content:prompt}],tools:[tool],stream:true}));
+ const q=x.svc.prepareNativeRouterRequest(p,x.h,a,raw);assert.equal(q.dispatchAllowed,false);assert.equal(q.intent.bodyHash,domainSha(q.wire));x.reopen();
+ const inspected=x.svc.inspectNativeRouter(p,a);assert.equal(inspected.router.head,q.routerHead);assert.equal(inspected.totals.requests,1);assert.equal(inspected.totals.knownCostE8,null);assert.ok(!JSON.stringify(inspected).includes(prompt));assert.throws(()=>x.svc.prepareNativeRouterRequest(p,x.h,a,raw),/unresolved/);
+ x.svc.abandon(p,a,'Retain uncertain Router request');x.reopen();assert.equal(x.svc.inspectNativeRouter(p,a).totals.unresolved,1);
 });

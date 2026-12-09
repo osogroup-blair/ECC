@@ -1,5 +1,6 @@
 // Versioned WP02 preparation-only contracts.
 import {createHash} from 'node:crypto';
+import {validateRouterPolicy,narrowRouterPolicy} from './native-router-policy.mjs';
 export const VERSION='1.0', need=(v,m)=>{if(!v)throw Error(m)};
 export const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 export const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(x);
@@ -15,18 +16,20 @@ const within=(a,b)=>a===b||b.startsWith(a+'/');
 const covers=(a,b)=>b.every(p=>a.some(q=>within(q,p)));
 const subset=(a,b)=>b.every(x=>a.some(y=>canonical(x)===canonical(y)));
 export function validateScope(s){
- exact(s,['readPaths','writePaths','protectedPaths','tools','commands','egress','limits']);
+ exact(s,['readPaths','writePaths','protectedPaths','tools','commands','egress','limits',...(Object.hasOwn(s,'router')?['router']:[])]);
  for(const k of ['readPaths','writePaths','protectedPaths'])need(list(s[k],pathOk),'Invalid scope path');
  need(covers(s.readPaths,s.writePaths)&&!s.writePaths.some(p=>s.protectedPaths.some(q=>within(p,q)||within(q,p))),'Write scope intersects protected or unreadable path');
  need(list(s.tools,id)&&list(s.commands,a=>Array.isArray(a)&&a.length>0&&a.length<=32&&a.every(v=>str(v)&&v.length<=512)),'Invalid tools or argv');
  need(s.egress==='local_only','External egress not supported');
  exact(s.limits,['maxRequests','maxCorrections','maxSeconds']);
  need(int(s.limits.maxRequests,10000)&&int(s.limits.maxCorrections,100)&&int(s.limits.maxSeconds,86400)&&s.limits.maxSeconds>0,'Invalid limits');
+ if(Object.hasOwn(s,'router')){validateRouterPolicy(s.router);need(s.limits.maxRequests>0,'Router grant requires positive request budget')}
  return s;
 }
 export function narrowScope(parent,child){
  validateScope(parent);validateScope(child);
  need(covers(parent.readPaths,child.readPaths)&&covers(parent.writePaths,child.writePaths)&&covers(child.protectedPaths,parent.protectedPaths)&&subset(parent.tools,child.tools)&&subset(parent.commands,child.commands)&&Object.keys(parent.limits).every(k=>child.limits[k]<=parent.limits[k]),'Scope widened');
+ narrowRouterPolicy(parent.router,child.router);
  return child;
 }
 function graph(nodes,label){

@@ -7,7 +7,7 @@ const terminal=new Set(['ended','cancelled','failed']);
 const ident=v=>typeof v==='string'&&v.length>0&&v.length<=256&&!/[\x00-\x1f\x7f]/.test(v);
 const exact=(o,ks)=>need(o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),'Invalid native record fields');
 const bound=(s,x)=>need(ident(s.sessionId)&&ident(s.instanceId)&&x.sessionId===s.sessionId&&x.instanceId===s.instanceId,'Native session or instance mismatch');
-export const initialSession=()=>({state:'unbound',sessionId:null,instanceId:null,usedInstances:[],requestId:null,cursor:0,pending:null,terminal:null,events:0,usedOperations:[],head:null});
+export const initialSession=()=>({state:'unbound',sessionId:null,instanceId:null,usedInstances:[],requestId:null,promptHash:null,cursor:0,pending:null,terminal:null,events:0,usedOperations:[],head:null});
 export function taskEnvelope(a,r){
  need(a&&r?.staged&&a.assignmentId===r.reservation.assignmentId&&a.assignmentId===r.staged.assignmentId,'Exact staged assignment required');
  const body={version:1,mode:TASK_MODE,assignmentId:a.assignmentId,authorizationId:a.body.authorizationId,planHash:a.planHash,scopeHash:hash(a.body.scope),stagedReceiptHash:r.staged.receiptHash,manifestHash:r.reservation.body.manifestHash};
@@ -45,7 +45,7 @@ export function applySession(s,x){
   else if(x.disposition==='rejected'){n.pending=null}
   else{
    if(p.operation==='create'){n.sessionId=x.sessionId;n.instanceId=x.instanceId;n.usedInstances.push(x.instanceId);n.state='idle'}
-   if(p.operation==='prompt'){n.requestId=p.binding.requestId;n.state='running'}
+   if(p.operation==='prompt'){n.requestId=p.binding.requestId;n.promptHash=p.binding.promptHash;n.state='running'}
    if(p.operation==='cancel')n.state='stopping';
    if(p.operation==='restore'){n.instanceId=x.instanceId;n.usedInstances.push(x.instanceId);n.cursor=0;n.state='terminal'}
    n.pending=null;
