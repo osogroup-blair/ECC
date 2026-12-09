@@ -1082,17 +1082,62 @@
     },
     {
       "id": "WP03",
-      "status": "ready",
-      "handoff": null,
-      "implementationCommits": null,
-      "qualification": null,
+      "status": "partial",
+      "handoff": "docs/delivery/handoffs/WP03-2026-12-09-01.md",
+      "implementationCommits": {
+        "ECC": [
+          "fc657b5ea2c16b1fefc1e478df596c0582b3e2b4",
+          "e11083a9230c5bbf19a513cbd74d7b58a9dc4942",
+          "fd8ba3280d1f0bc9efb41f330a35598d3c626b18"
+        ],
+        "zedECC": []
+      },
+      "qualification": {
+        "status": "awaiting_increment_deterministic_qualification",
+        "candidate": {
+          "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+          "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+        },
+        "focused": {
+          "status": "passed",
+          "node": "22.16.0",
+          "environment": "Linux container; real node:sqlite; exact remote blobs reconstructed and Git object hashes checked",
+          "command": "node --test ecc/tests/native-workspace.test.mjs ecc/tests/project-domain.test.mjs",
+          "passed": 21,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "newTests": 10,
+          "wp02Regression": 11,
+          "syntaxChecks": {
+            "javascript": 4,
+            "embeddedPython": 1
+          },
+          "remoteBlobMatch": true
+        },
+        "fullSuite": "not_run",
+        "expectedTotal": 392,
+        "expectedFiles": 65,
+        "osBoundary": "not_run",
+        "liveNative": "not_run",
+        "nativeBuild": "not_required_for_this_increment",
+        "historical": "retained_not_requalified"
+      },
       "readiness": {
         "dependency": "WP02",
         "verifiedIntegration": "b1cdc28cf3e9622f06fe1ca671f90ad85dad652f",
         "qualifiedEccCandidate": "286be0d59c767e9ba42ca198d194c0effb2e4350",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262",
         "scope": "General-purpose native engineering engine; genuine native Zed and live OSO Router qualification required; separate candidate-pair approval before integration"
-      }
+      },
+      "remaining": [
+        "Actual versioned native task mode in Zed and durable session/event/cancel/restore bindings",
+        "OS-isolated genuine Zed runtime with controlled Router proxy and command/tool scope enforcement",
+        "Explicit native transport configuration with actual OSO request/cost accounting and budgets",
+        "Live unfamiliar multi-file task, independent final diff, scope/egress/replay denials, cancellation/restart, native smoke regressions and paired qualification",
+        "Separate owner source integration approval, verified merge and completion"
+      ]
     },
     {
       "id": "WP04",
@@ -1144,10 +1189,43 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP02-2026-12-09-03.md",
-  "pendingDelivery": null,
+  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-09-01.md",
+  "pendingDelivery": {
+    "package": "WP03",
+    "status": "partial",
+    "branch": "delivery/wp03-native-engine",
+    "base": {
+      "ECC": "1863551833d1ed58bfed2aa2aaed1009f3a56f78",
+      "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+    },
+    "candidate": {
+      "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+      "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+    },
+    "candidateTree": "6c8f5d51b020a19ff9413483f16aa422ae911778",
+    "files": {
+      "ecc/contracts/WP03.md": "32de93a46760e8a2435d2e81aa22a045f1bf56d9",
+      "ecc/controller/native-workspace.mjs": "b206d2e5df9b34405316f672f8c5cdd934b7981e",
+      "ecc/controller/project-domain.mjs": "316783eac7d048270563649cba891d11f35e48ad",
+      "ecc/tests/native-workspace.test.mjs": "0d4d06a5c4e906c5dabbc606cd471f5079cb653e",
+      "scripts/wp03-boundary-probe.mjs": "dc1c1fe0e8fcb76130ed5633586978bb623bd199"
+    },
+    "compatibility": "Zed unchanged in preparation increment; legacy smoke mode not relaxed",
+    "handoff": "docs/delivery/handoffs/WP03-2026-12-09-01.md",
+    "qualificationCommand": "set -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nECC_BASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nECC_SHA=fd8ba3280d1f0bc9efb41f330a35598d3c626b18\nZED_SHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBRANCH=delivery/wp03-native-engine\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ntest \"$(git -C \"$ECC\" rev-parse HEAD)\" = \"$ECC_BASE\"\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_SHA\"\ngit -C \"$ECC\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\ntest -d \"$ROOT\" && test ! -L \"$ROOT\"\ntest \"$(stat -c '%u:%a' \"$ROOT\")\" = \"$(id -u):700\"\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nchmod 700 \"$Q\"\nOUT=\"$(mktemp -d \"$HOME/WP03-reports.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nset +e\nnpm run qualify:isolated -- test \"$ECC_SHA\" \"$ZED\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\ncat \"$Q/source-console.log\"\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE_REPORT=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE_REPORT\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo 'Source report missing or unexpected path'; exit 1;; esac\ninstall -m 600 \"$SOURCE_REPORT\" \"$OUT/WP03-source-report.json\"\ntest \"$rc\" -eq 0\nset +e\nnode scripts/wp03-boundary-probe.mjs \"$ECC_SHA\" \"$ZED\" \"$ZED_SHA\" \"$ROOT\" >\"$Q/boundary-console.log\" 2>&1\nrc=$?\nset -e\ncat \"$Q/boundary-console.log\"\nprintf 'Boundary exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nBOUNDARY_REPORT=\"$(sed -n 's/^Sanitized WP03 boundary report: //p' \"$Q/boundary-console.log\" | tail -n 1)\"\ncase \"$BOUNDARY_REPORT\" in \"$ROOT\"/ecc-wp03-boundary.*/report.json) ;; *) echo 'Boundary report missing or unexpected path'; exit 1;; esac\ninstall -m 600 \"$BOUNDARY_REPORT\" \"$OUT/WP03-boundary-report.json\"\nsha256sum \"$OUT\"/*.json\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0",
+    "integrationApproval": false,
+    "productionDeploymentAuthorized": false,
+    "outstandingGates": [
+      "Owner source regression and actual deterministic OS boundary evidence",
+      "Actual versioned native task mode in Zed and durable session/event/cancel/restore bindings",
+      "OS-isolated genuine Zed runtime with controlled Router proxy and command/tool scope enforcement",
+      "Explicit native transport configuration with actual OSO request/cost accounting and budgets",
+      "Live unfamiliar multi-file task, independent final diff, scope/egress/replay denials, cancellation/restart, native smoke regressions and paired qualification",
+      "Separate owner source integration approval, verified merge and completion"
+    ]
+  },
   "blockers": [],
-  "nextAction": "Synchronize authoritative ECC main and unchanged Zed ecc/main, preserve historical runtime; start WP03 in next thread.",
+  "nextAction": "Owner qualifies exact WP03 increment 1 with source regression and actual non-inference OS boundary probe; return only sanitized reports and exit codes. Continue WP03 on same branch; no integration approval yet.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
