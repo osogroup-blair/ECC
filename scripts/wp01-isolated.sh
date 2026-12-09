@@ -3,6 +3,8 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
+mode=qualify
+if [ "${1:-}" = test ]; then mode=test; shift; fi
 test "$#" -eq 3 || { echo 'Usage: npm run qualify:isolated -- <ECC SHA> <Zed checkout> <historical checkout>' >&2; exit 2; }
 sha=$1
 zed=$(realpath -e "$2")
@@ -34,13 +36,13 @@ env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GIT_OPTIONAL_LOCKS=0 \
     export ECC_WP01_PROTECTED_ROOT="$1" ECC_WP01_HIST="$2"
     export ECC_WP01_HOST_NETNS="$3" ECC_WP01_HOST_MNTNS="$4" ECC_WP01_HOST_PIDNS="$5"
     touch "$6/entered"
-    exec "$7" scripts/wp01.mjs qualify "$8" "$9"
-  ' bash "$protected" "$hist" "$hostnet" "$hostmnt" "$hostpid" "$marker" "$node" "$sha" "$zed"
+    exec "$7" scripts/wp01.mjs "${10}" "$8" "$9"
+  ' bash "$protected" "$hist" "$hostnet" "$hostmnt" "$hostpid" "$marker" "$node" "$sha" "$zed" "$mode"
 rc=$?
 set -e
 if [ ! -f "$marker/entered" ]; then
   echo 'Linux isolation setup unavailable. Generating blocked preflight report; no regression executed.' >&2
-  env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GIT_OPTIONAL_LOCKS=0 "$node" scripts/wp01.mjs qualify "$sha" "$zed"
+  env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GIT_OPTIONAL_LOCKS=0 "$node" scripts/wp01.mjs "$mode" "$sha" "$zed"
   exit $?
 fi
 exit "$rc"

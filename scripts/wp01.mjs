@@ -99,10 +99,11 @@ function logged(cmd,args,cwd,env,log,timeout){
   return {exitCode:r.status,signal:r.signal||null,status:r.status===0?'passed':'failed'};
 }
 async function smoke(cwd,env,logs,report){
-  const fd=openSync(join(logs,'boot.log'),'wx',0o600);
-  const child=spawn(process.execPath,['ecc/controller/server.mjs'],{cwd,env:{...env,ECC_DATA_DIR:join(env.HOME,'state'),ECC_PORT:'0'},stdio:['ignore','pipe',fd]});
+  const state=join(dirname(cwd),'runtime'),fd=openSync(join(logs,'boot.log'),'wx',0o600);
+  const managedEnv={...env,...Object.fromEntries(['ECC_WP01_HOST_NETNS','ECC_WP01_HOST_PIDNS','ECC_WP01_HOST_MNTNS'].map(k=>[k,process.env[k]]))};
+  const child=spawn('npm',['--silent','start','--',state],{cwd,env:managedEnv,stdio:['ignore','pipe',fd]});
   child.on('error',()=>{});
-  let output='',url=null,healthy=false,version=null;
+  let output='',url=null,healthy=false,version=null,stopResult=null;
   child.stdout.on('data',d=>{output=(output+d.toString()).slice(-16384);url=output.match(/ECC_READY (http:\/\/127\.0\.0\.1:\d+)/)?.[1]||url;});
   const closed=once(child,'close').catch(()=>[null,'error']);
   let forced=false;
@@ -110,21 +111,25 @@ async function smoke(cwd,env,logs,report){
     for(let i=0;i<100&&!url&&child.exitCode===null;i++)await new Promise(r=>setTimeout(r,100));
     if(url){const r=await fetch(url+'/api/health',{signal:AbortSignal.timeout(3000)});const d=await r.json();version=d.version;healthy=r.ok&&d.status==='ok'&&version===JSON.parse(readFileSync(join(cwd,'package.json'))).version;}
   }catch{}finally{
-    if(child.exitCode===null&&child.signalCode===null)child.kill('SIGTERM');
+    if(url&&child.exitCode===null&&child.signalCode===null){
+      const r=run('npm',['--silent','run','stop','--',state],{cwd,env:managedEnv,timeout:50000});
+      try{const result=JSON.parse(r.stdout);if(r.status===0&&result.status==='stopped'&&result.controllerExitCode===0&&result.signal===null)stopResult=result;}catch{}
+    }
+    if(!stopResult&&child.exitCode===null&&child.signalCode===null){forced=true;child.kill('SIGTERM');}
     const timer=setTimeout(()=>{forced=true;child.kill('SIGKILL');},10000);
     const [code,signal]=await closed;clearTimeout(timer);closeSync(fd);
-    report.cleanup={status:!forced&&code===0&&!signal?'passed':'uncertain',controllerExitCode:code,signal};
+    report.cleanup={status:stopResult&&!forced&&code===0&&!signal?'passed':'uncertain',controllerExitCode:stopResult?.controllerExitCode??null,supervisorExitCode:code,signal};
   }
   report.environment.runtimeVersion=version;
-  return {status:healthy?'passed':'failed'};
+  return {status:healthy&&report.cleanup.status==='passed'?'passed':'failed',managedStart:true,managedStop:stopResult?.status==='stopped'};
 }
-async function qualify(expected,zedDir){
+async function qualify(expected,zedDir,sourceOnly=false){
   const runId=randomUUID(),startedAt=new Date().toISOString(),pre=inspect(expected,zedDir);
   const sandbox=isolation(zedDir);
   if(!Object.entries(sandbox).filter(([k])=>k!=='namespaceUid').every(([,v])=>v===true))pre.blockers.push('Full regression requires verified loopback-only network, PID and mount isolation; use npm run qualify:isolated');
   pre.environment.isolation=sandbox;
   const out=mkdtempSync('/tmp/ecc-wp01-report-');chmodSync(out,0o700);
-  const report={schemaVersion:'1.0',workPackage:'WP01',runId,startedAt,finishedAt:null,...pre,blockers:[...pre.blockers],build:{status:'not_run',commands:[]},deterministicTests:{status:'not_run',passed:null,failed:null,skipped:null,commands:[]},liveQualification:{required:false,status:'not_required',authorized:false,runIds:[],evidence:[],usage:null,rationale:'WP01 source and isolated boot only; historical acceptance separate'},exitCriteria:[],cleanup:{status:'not_run'},status:'blocked'};
+  const report={schemaVersion:'1.0',workPackage:'WP01',scope:sourceOnly?'source_test':'qualification',runId,startedAt,finishedAt:null,...pre,blockers:[...pre.blockers],build:{status:'not_run',commands:[]},deterministicTests:{status:'not_run',passed:null,failed:null,skipped:null,commands:[]},liveQualification:{required:false,status:'not_required',authorized:false,runIds:[],evidence:[],usage:null,rationale:'WP01 source and isolated boot only; historical acceptance separate'},exitCriteria:[],cleanup:{status:'not_run'},status:'blocked'};
   let scratch;
   try{
     if(!report.blockers.length){
@@ -143,8 +148,12 @@ async function qualify(expected,zedDir){
         mkdirSync(dirname(join(cwd,p)),{recursive:true});cpSync(join(fixture,p),join(cwd,p),{recursive:true,errorOnExist:true,force:false});
       }
       report.environment.isolatedState=true;
-      const driver=logged('bash',['scripts/selftest-driver.sh'],cwd,env,join(out,'driver.log'),120000);
-      report.build={status:driver.status,commands:[{command:'bash scripts/selftest-driver.sh',...driver}],rationale:'Source driver integrity only; no native binary build or provenance attestation'};
+      const buildLog=join(out,'source-build.log');
+      const built=logged('npm',['--silent','run','build'],cwd,env,buildLog,300000);
+      let summary=null;try{summary=JSON.parse(readFileSync(buildLog,'utf8'));}catch{}
+      report.build={status:built.status==='passed'&&summary?.status==='passed'?'passed':'failed',commands:[{command:'npm run build',...built}],sourceSyntax:summary,rationale:'ECC interpreted source checks; no Zed build or provenance attestation'};
+      if(built.exitCode===null){report.cleanup={status:'uncertain'};throw Error('Build process outcome uncertain');}
+      if(report.build.status!=='passed')throw Error('Source build failed');
       const js=files(join(cwd,'ecc/tests'),'.test.mjs');
       const py=files(join(cwd,'ecc/tests'),'-test.py');
       need(js.length&&py.length,'Test inventory empty');
@@ -170,19 +179,19 @@ async function qualify(expected,zedDir){
     if(scratch&&report.cleanup.status!=='uncertain')try{rmSync(scratch,{recursive:true,force:true});if(report.cleanup.status==='not_run')report.cleanup={status:'passed'};}catch{report.cleanup={status:'uncertain'};}
     report.exitCriteria=[{id:'source-preflight',status:pre.blockers.length?'blocked':'passed'},{id:'deterministic-suite',status:report.deterministicTests.status},{id:'isolated-boot',status:report.boot?.status||'not_run'},{id:'zed-binary-provenance',status:'not_run'},{id:'baseline-003-acceptance',status:'not_run'}];
     report.blockers.push('Native binary provenance and historical Baseline 003 acceptance not demonstrated by this increment');
-    report.status=report.cleanup.status==='uncertain'?'uncertain':report.deterministicTests.status==='failed'||report.boot?.status==='failed'?'failed':'blocked';
+    report.status=report.cleanup.status==='uncertain'?'uncertain':report.build.status==='failed'||report.deterministicTests.status==='failed'||report.boot?.status==='failed'?'failed':'blocked';
     report.finishedAt=new Date().toISOString();
     writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
     console.log('Sanitized report: '+join(out,'report.json'));console.log('Status: '+report.status);
   }
-  return 1;
+  return sourceOnly&&report.build.status==='passed'&&report.deterministicTests.status==='passed'&&report.boot?.status==='passed'&&report.cleanup.status==='passed'?0:1;
 }
 async function main(){
   process.umask(0o077);
   const [mode,a,b]=process.argv.slice(2);
   if(mode==='export-plans'){need(a&&b,'export-plans requires historical source and new private destination');const manifest=exportPlans(a,b);console.log(JSON.stringify(manifest,null,2));return 0;}
   if(['doctor','bootstrap','diagnostics'].includes(mode)){const info=inspect(a,b);console.log(JSON.stringify(info,null,2));return info.blockers.length?1:0;}
-  if(mode==='qualify')return qualify(a,b);
+  if(mode==='qualify'||mode==='test')return qualify(a,b,mode==='test');
   throw Error('Expected doctor|bootstrap|diagnostics|qualify <ECC commit> <Zed checkout>, or export-plans <historical source> <new private destination>');
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().then(code=>{process.exitCode=code;}).catch(()=>{console.error('WP01 command failed; check documented arguments and local inputs.');process.exitCode=1;});
