@@ -1,0 +1,49 @@
+// Deterministic qualification fixture, not a production dispatch entry point.
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,lstatSync,realpathSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {randomUUID} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {openDomain} from '../ecc/controller/project-domain.mjs';
+import {summarizeEvents} from '../ecc/controller/native-session.mjs';
+import {fullSnapshot} from '../ecc/controller/native-workspace.mjs';
+import {hash,sha,need} from '../ecc/contracts/engineering-domain.mjs';
+process.umask(0o077);
+const [binary,assets,out]=process.argv.slice(2);
+need(process.getuid()!==0&&out&&resolve(out)===out&&realpathSync(out)===out,'Private build evidence required');
+const st=lstatSync(out);need(st.isDirectory()&&st.uid===process.getuid()&&(st.mode&0o777)===0o700,'Unsafe evidence directory');
+const here=fileURLToPath(new URL('..',import.meta.url)),base=mkdtempSync(join(out,'domain.'));
+const p=JSON.parse(readFileSync(join(here,'ecc/tests/fixtures/domain/garden-planner.json'),'utf8')),project=join(base,p.projectId),source=join(project,p.workspace);
+for(const d of ['beds','docs','outside'])mkdirSync(join(source,d),{recursive:true});
+for(const [path,bytes] of [['beds/seed.txt','hello'],['beds/second.txt','two'],['docs/guard.txt','protected'],['outside/hidden.txt','omitted']])writeFileSync(join(source,path),bytes);
+writeFileSync(join(project,'domain-plan.json'),JSON.stringify(p));
+const original=hash(fullSnapshot(source)),svc=openDomain(base);
+let assignment,planHash,session,task,instanceId,operationId;
+try{
+ planHash=svc.preview(project).planHash;svc.register(project,planHash);
+ const ph=p.phases.find(x=>!x.dependencies.length),t=ph.tasks.find(x=>x.role==='implementation'),args=[p.projectId,planHash,ph.id,ph.policy],a=svc.authorize(...args,svc.reviewAuthorization(...args).authorizationId);
+ assignment=svc.prepare(p.projectId,planHash,ph.id,t.id,a.authorizationId);const staged=svc.prepareNative(p.projectId,planHash,assignment.assignmentId);
+ task=svc.nativeTask(p.projectId,planHash,assignment.assignmentId);instanceId=randomUUID();operationId=randomUUID();
+ const launch=mkdtempSync(join(out,'bootstrap.'));
+ const intent={kind:'intent',expectedHead:null,operationId,operation:'create',binding:{instanceId,taskHash:task.taskHash,mode:task.body.mode},evidenceHash:hash({task:task.body,instanceId,scope:'offline_bootstrap'})};
+ session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,intent).session;
+ const run=spawnSync('/usr/bin/python3',[join(here,'ecc/controller/native-bootstrap.py'),binary,assets,staged.candidate,launch,task.taskHash,instanceId],{encoding:'utf8',timeout:240000,maxBuffer:1024*1024,env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8',HOME:process.env.HOME}});
+ writeFileSync(join(launch,'controller-runtime.stderr'),run.stderr??'',{flag:'wx',mode:0o600,flush:true});
+ need(!run.error&&run.status===0&&run.signal===null,'Native bootstrap failed; retain local evidence');
+ const result=JSON.parse(readFileSync(join(launch,'result.json'),'utf8')),raw=readFileSync(join(launch,'observations.json')),observed=JSON.parse(raw);
+ need(result.observationsSha256===sha(raw)&&result.task.taskHash===task.taskHash&&result.task.instanceId===instanceId&&result.sessionId===observed.sessionId&&result.sandboxProcessExited===true&&result.binaryUnchanged===true&&result.liveInference===false&&Object.keys(result.checks).length===18&&Object.values(result.checks).every(v=>v===true),'Native bootstrap result mismatch');
+ session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,{kind:'receipt',expectedHead:session.head,operationId,disposition:'observed',evidenceHash:sha(raw),sessionId:result.sessionId,instanceId}).session;
+ for(const page of observed.pages)if(page.events.length)session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,summarizeEvents(page,instanceId,result.sessionId,session.head,session.cursor)).session;
+ need(session.cursor===result.eventCount,'Durable cursor mismatch');
+ const diff=svc.inspectNativeCandidate(p.projectId,planHash,assignment.assignmentId);need(diff.changes.length===0&&diff.manifestHash===staged.manifestHash&&hash(fullSnapshot(source))===original,'Bootstrap modified candidate or registered source');
+ // Runtime is deliberately stopped; do not claim a live idle session survives it.
+ session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,{kind:'interrupt',expectedHead:session.head,evidenceHash:hash(result)}).session;
+ svc.abandon(p.projectId,assignment.assignmentId,'Offline bootstrap qualification ended; no prompt or inference');
+ const retained=svc.inspectNative(p.projectId,assignment.assignmentId);
+ need(retained.session.state==='uncertain'&&retained.disposition==='abandoned','Disposed session state mismatch');
+ const report={status:'passed',taskHash:task.taskHash,instanceId,assignmentId:assignment.assignmentId,sessionId:result.sessionId,observationsSha256:result.observationsSha256,checks:result.checks,eventCount:result.eventCount,sessionJournalHead:session.head,sessionState:retained.session.state,disposition:retained.disposition,candidateUnchanged:true,registeredSourceUnchanged:true,liveInference:false,promptEnabled:false};
+ writeFileSync(join(out,'task-bootstrap-report.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600,flush:true});
+}catch(e){
+ if(session&&assignment){try{const current=svc.inspectNative(p.projectId,assignment.assignmentId).session;if(current.pending||['idle','running','stopping'].includes(current.state))svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,{kind:'interrupt',expectedHead:current.head,evidenceHash:hash({kind:'bootstrap_unresolved',instanceId,operationId})})}catch{}}
+ throw Error('Native bootstrap blocked; retain private evidence');
+}finally{svc.close()}

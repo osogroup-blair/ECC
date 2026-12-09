@@ -102,20 +102,23 @@ def bridge_probe(zed, binary, out):
 def main():
     os.umask(0o077)
     need(len(sys.argv) == 4, 'Usage: wp01-native.py <ECC SHA> <fresh detached Zed worktree> <verified WebRTC ZIP>')
-    expected, raw, archive = sys.argv[1:]
+    return qualify_build(*sys.argv[1:])
+
+def qualify_build(expected, raw, archive, *, pin=PIN, package='WP01', probe=bridge_probe):
+    os.umask(0o077)
     zed = Path(raw)
     home = Path.home().resolve()
     base = storage['storage_root'](zed, home)
     out = Path(tempfile.mkdtemp(prefix='ecc-wp01-native-report-', dir=base))
     print('Private native evidence:', out, flush=True)
-    report = {'schemaVersion':'1.0','workPackage':'WP01','runId':str(uuid.uuid4()),'startedAt':datetime.now(timezone.utc).isoformat(),'scope':'fresh_candidate_binary_only','ecc':expected,'zed':PIN['zedECC'],'status':'blocked','build':{'status':'not_run'},'bridge':{'status':'not_run'},'installedHistoricalBinaryVerified':False,'liveInference':False,'preflightStage':'storage_preflight'}
+    report = {'schemaVersion':'1.0','workPackage':package,'runId':str(uuid.uuid4()),'startedAt':datetime.now(timezone.utc).isoformat(),'scope':'fresh_candidate_binary_only' if package=='WP01' else 'fresh_task_bootstrap_binary','ecc':expected,'zed':pin['zedECC'],'status':'blocked','build':{'status':'not_run'},'bridge':{'status':'not_run'},'installedHistoricalBinaryVerified':False,'liveInference':False,'preflightStage':'storage_preflight'}
     try:
         report['storage'] = storage['capacity'](base)
         report['preflightStage'] = 'source_and_cache_checks'
         source(ROOT, expected, 'ECC')
-        source(zed, PIN['zedECC'], 'zed-ecc')
+        source(zed, pin['zedECC'], 'zed-ecc')
         need(git(zed, 'branch', '--show-current') == '', 'Detached worktree required')
-        need(git(zed, 'rev-parse', PIN['zedSourceContract']['upstreamTag']+'^{commit}') == PIN['zedUpstream'], 'Local upstream tag mismatch')
+        need(git(zed, 'rev-parse', pin['zedSourceContract']['upstreamTag']+'^{commit}') == pin['zedUpstream'], 'Local upstream tag mismatch')
         need(not (zed / 'target').exists() and not (zed / 'target').is_symlink(), 'Fresh build target required')
         need(git(zed, 'ls-files', '--others', '--ignored', '--exclude-standard') == '', 'Ignored input in fresh worktree')
         need(not any((p / '.cargo' / name).exists() for p in zed.parents for name in ('config','config.toml')), 'Ancestor Cargo config present')
@@ -125,10 +128,10 @@ def main():
         need(not any((cargo_home / name).exists() for name in ('config','config.toml','credentials','credentials.toml')), 'External Cargo config or credentials present; inspect locally before build')
         rustup = shutil.which('rustup')
         need(rustup and os.access('/usr/bin/bwrap', os.X_OK) and shutil.which('ip'), 'Rustup or Bubblewrap network isolation unavailable')
-        toolchain = PIN['zedSourceContract']['rustToolchain']
+        toolchain = pin['zedSourceContract']['rustToolchain']
         report['preflightStage'] = 'stage_webrtc'
         need(os.uname().machine == 'x86_64' and sys.platform == 'linux', 'Pinned WebRTC artifact requires Linux x86_64')
-        webrtc, artifact_receipt = artifact_helpers['stage'](Path(archive), zed.parent/'webrtc-input', PIN['nativeBuildArtifact'])
+        webrtc, artifact_receipt = artifact_helpers['stage'](Path(archive), zed.parent/'webrtc-input', pin['nativeBuildArtifact'])
         report['webrtcArtifact'] = artifact_receipt
         scratch = zed.parent/'build-tmp'
         scratch.mkdir(mode=0o700)
@@ -145,7 +148,7 @@ def main():
         args = isolated+[rustup,'run',toolchain,'cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json']
         # Persist bounded build intent before launch. No automatic retry.
         with (out/'build-intent.json').open('x') as f:
-            json.dump({'ecc':expected,'zed':PIN['zedECC'],'cargoLockSha256':lock,'toolchain':toolchain,'argv':['cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json'],'timeoutSeconds':14400,'isolationBackend':'bubblewrap','webrtcArtifact':artifact_receipt,'storage':report['storage']},f)
+            json.dump({'ecc':expected,'zed':pin['zedECC'],'cargoLockSha256':lock,'toolchain':toolchain,'argv':['cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json'],'timeoutSeconds':14400,'isolationBackend':'bubblewrap','webrtcArtifact':artifact_receipt,'storage':report['storage']},f)
             f.flush();os.fsync(f.fileno())
         dfd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)
         try: os.fsync(dfd)
@@ -182,17 +185,17 @@ def main():
         need(code == 0, 'Offline native build failed; no fallback install or online retry')
         binary = zed/'target/debug/zed'
         artifact_from_log(log_path,binary)
-        source(zed,PIN['zedECC'],'zed-ecc')
+        source(zed,pin['zedECC'],'zed-ecc')
         need(digest(zed/'Cargo.lock') == lock, 'Lockfile changed')
         need(artifact_helpers['tree_digest'](webrtc) == artifact_receipt['treeSha256'], 'Staged WebRTC input changed')
         identity = safe_binary(binary)
         report['build'].update({'status':'passed','freshArtifact':True,'binary':identity})
         report['preflightStage'] = 'offline_bridge'
-        report['bridge'] = bridge_probe(zed,binary,out)
+        report['bridge'] = probe(zed,binary,out)
         need(safe_binary(binary) == identity, 'Executable changed after bridge probe')
         need(artifact_helpers['tree_digest'](webrtc) == artifact_receipt['treeSha256'], 'Staged WebRTC input changed after bridge probe')
         source(ROOT,expected,'ECC')
-        source(zed,PIN['zedECC'],'zed-ecc')
+        source(zed,pin['zedECC'],'zed-ecc')
         report['preflightStage'] = 'compiler_scratch_cleanup'
         storage['cleanup_compiler_scratch'](zed, home)
         report['compilerScratchCleanup'] = 'passed'
