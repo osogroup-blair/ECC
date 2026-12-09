@@ -136,14 +136,18 @@ def selftest():
     r=dict.fromkeys(EXPECTED,True); r.update(native_pid=3,window_ids=['0x1']); assert valid_report(r); r['zed_namespace_net']=False; assert not valid_report(r)
     print('PASS local command, supervisor syntax and fail-closed report validation (not actual Zed isolation)')
 
-def qualify():
+def qualify(evidence_parent=None):
     for name in ('bwrap','Xvfb','xdpyinfo','xwininfo','xprop','python3'):
         if not os.access('/usr/bin/'+name,os.X_OK): raise RuntimeError('BLOCKED: missing /usr/bin/'+name+'; no packages installed')
     binary=ROOT/'target/debug/zed'; need(binary.is_file() and os.access(binary,os.X_OK),'Qualified Zed binary missing')
     icds=sorted(P('/usr/share/vulkan/icd.d').glob('lvp_icd*.json')); need(icds,'BLOCKED: Mesa software Vulkan (lavapipe) ICD unavailable')
     need(MESA_EGL.is_file(),'BLOCKED: Mesa EGL vendor manifest missing: '+str(MESA_EGL))
     egl=json.loads(MESA_EGL.read_text()); need(P(egl.get('ICD',{}).get('library_path','')).name=='libEGL_mesa.so.0','BLOCKED: unexpected Mesa EGL vendor manifest')
-    root=P('/tmp')/('ecc-zed-isolated-'+secrets.token_hex(6)); private(root)
+    parent=P('/tmp') if evidence_parent is None else P(evidence_parent)
+    if evidence_parent is not None:
+        st=parent.lstat()
+        need(parent.is_absolute() and parent.resolve()==parent and stat.S_ISDIR(st.st_mode) and st.st_uid==os.getuid() and stat.S_IMODE(st.st_mode)==0o700,'Private canonical evidence parent required')
+    root=parent/('ecc-zed-isolated-'+secrets.token_hex(6)); private(root)
     for name in ('fixture','runtime','application','project','controller'): private(root/name)
     data=root/'runtime/zed-data'; private(data); private(data/'config')
     token=secrets.token_hex(32); archive=str(uuid.uuid4()); secret=root/'controller/canary.txt'; secret.write_text('host canary\n'); plan=root/'project/approved-plan.json'; plan.write_text('approved plan\n'); (root/'application/outside-link').symlink_to(secret)

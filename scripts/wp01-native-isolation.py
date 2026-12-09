@@ -22,10 +22,10 @@ def command_prefix(zed, cargo_home, webrtc):
     if uid == 0:
         raise RuntimeError('Unprivileged native build required')
     # Root filesystem read-only, only private build worktree and prechecked
-    # Cargo caches writable; separate /tmp and PID namespace bound process lifetime.
+    # Cargo caches writable; private disk-backed /tmp and PID namespace bound process lifetime.
     return ['/usr/bin/bwrap', '--unshare-user', '--uid', str(uid), '--gid', str(gid),
             '--unshare-net', '--unshare-pid', '--die-with-parent', '--cap-drop', 'ALL',
-            '--disable-userns', '--ro-bind', '/', '/', '--tmpfs', '/tmp',
+            '--disable-userns', '--ro-bind', '/', '/', '--bind', str(zed.parent/'build-tmp'), '/tmp',
             '--dev', '/dev', '--proc', '/proc',
             '--bind', str(zed.parent), str(zed.parent),
             '--bind', str(cargo_home), str(cargo_home),

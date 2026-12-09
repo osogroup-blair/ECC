@@ -5,6 +5,7 @@ import tempfile
 import unittest
 import hashlib
 import zipfile
+import types
 from unittest.mock import patch
 
 module=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native.py'))
@@ -12,6 +13,7 @@ artifact=module['artifact_from_log']
 origin=module['exact_origin']
 isolation=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native-isolation.py'))
 artifact_stage=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native-artifact.py'))
+storage=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native-storage.py'))
 
 class NativeProvenanceTest(unittest.TestCase):
     def test_exact_repository_identity(self):
@@ -21,10 +23,10 @@ class NativeProvenanceTest(unittest.TestCase):
         with patch('os.getuid', return_value=1000), patch('os.getgid', return_value=1000), patch('os.readlink', return_value='net:[1]'):
             command=isolation['command_prefix'](Path('/tmp/build/source'),Path('/home/user/.cargo'),Path('/tmp/build/webrtc-input/linux-x64-release'))
         self.assertEqual(command[0], '/usr/bin/bwrap')
-        for flag in ('--unshare-net','--unshare-pid','--disable-userns','--die-with-parent','--cap-drop','--ro-bind','--tmpfs'):
+        for flag in ('--unshare-net','--unshare-pid','--disable-userns','--die-with-parent','--cap-drop','--ro-bind','--bind'):
             self.assertIn(flag,command)
         binds=[command[i+1:i+3] for i,x in enumerate(command) if x=='--bind']
-        self.assertEqual(binds,[['/tmp/build','/tmp/build'],['/home/user/.cargo','/home/user/.cargo']])
+        self.assertEqual(binds,[['/tmp/build/build-tmp','/tmp'],['/tmp/build','/tmp/build'],['/home/user/.cargo','/home/user/.cargo']])
         self.assertIn(['/tmp/build/webrtc-input/linux-x64-release']*2,[command[i+1:i+3] for i,x in enumerate(command) if x=='--ro-bind'])
         self.assertEqual(command[-2:],['net:[1]','1000'])
         compile(isolation['NETWORK_GUARD'],'<native isolation guard>','exec')
@@ -73,6 +75,45 @@ class NativeProvenanceTest(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     artifact_stage['stage'](archive,root/'input',pin)
                 self.assertFalse((root/'escape').exists())
+    def test_persistent_storage_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home=Path(tmp); base=home/'.local/share/ecc-wp01-native'
+            base.mkdir(parents=True,mode=0o700)
+            parent=base/'ecc-wp01-zed.fixture'; parent.mkdir(mode=0o700)
+            zed=parent/'source'; zed.mkdir()
+            validate=storage['storage_root']
+            with patch('os.getuid',return_value=1000), patch.dict(validate.__globals__,{'private_dir':lambda p:p.lstat()}):
+                self.assertEqual(validate(zed,home),base)
+                for wrong in (Path('/tmp/ecc-wp01-zed.fixture/source'),parent/'wrong',base/'source'):
+                    with self.assertRaises(RuntimeError):
+                        validate(wrong,home)
+            base.chmod(0o755)
+            with self.assertRaises(RuntimeError):
+                storage['private_dir'](base)
+    def test_storage_capacity_rejects_tmpfs_and_insufficient_space(self):
+        minimum=storage['MIN_FREE_BYTES']
+        for fs,free,ok in [('ext4',minimum,True),('tmpfs',minimum,False),('ext4',minimum-1,False)]:
+            with patch('subprocess.check_output',return_value=fs), patch('os.statvfs',return_value=types.SimpleNamespace(f_bavail=free,f_frsize=1)):
+                if ok:
+                    self.assertEqual(storage['capacity'](Path('/fixture'))['availableBytes'],minimum)
+                else:
+                    with self.assertRaises(RuntimeError):
+                        storage['capacity'](Path('/fixture'))
+    def test_compiler_cleanup_is_scoped_and_rejects_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            parent=Path(tmp); zed=parent/'source'; zed.mkdir()
+            scratch=parent/'build-tmp'; scratch.mkdir(mode=0o700)
+            (scratch/'temp').write_text('temporary')
+            (zed/'keep').write_text('evidence')
+            clean=storage['cleanup_compiler_scratch']
+            with patch.dict(clean.__globals__,{'storage_root':lambda z,h:parent}):
+                clean(zed,parent)
+                self.assertFalse(scratch.exists())
+                self.assertEqual((zed/'keep').read_text(),'evidence')
+                scratch.symlink_to(zed,target_is_directory=True)
+                with self.assertRaises(RuntimeError):
+                    clean(zed,parent)
+                self.assertTrue((zed/'keep').is_file())
     def test_fresh_artifact_and_complete_build_required(self):
         with tempfile.TemporaryDirectory() as tmp:
             log=Path(tmp)/'cargo.jsonl'

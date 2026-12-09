@@ -3,6 +3,7 @@
 Never replace the installed executable; no model calls, dependency downloads or sudo.
 """
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -23,6 +24,7 @@ PIN = json.loads((ROOT / 'docs/delivery/WP01-compatibility.json').read_text())
 DRIVER = ROOT / 'ecc/integrations/qualification/ecc-isolated-zed-preflight-v0.7.2a1.py'
 command_prefix = runpy.run_path(str(ROOT / 'scripts/wp01-native-isolation.py'))['command_prefix']
 artifact_helpers = runpy.run_path(str(ROOT / 'scripts/wp01-native-artifact.py'))
+storage = runpy.run_path(str(ROOT / 'scripts/wp01-native-storage.py'))
 
 def need(condition, reason):
     if not condition:
@@ -76,8 +78,8 @@ def bridge_probe(zed, binary, out):
     qualify.__globals__['ROOT'] = zed
     log_path = out / 'native-bridge.log'
     with log_path.open('x') as log, contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
-        qualify()
-    matches = re.findall(r'^Evidence retained: (/tmp/ecc-zed-isolated-[a-f0-9]{12})$', log_path.read_text(), re.M)
+        qualify(evidence_parent=out)
+    matches = re.findall(r'^Evidence retained: ('+re.escape(str(out))+r'/ecc-zed-isolated-[a-f0-9]{12})$', log_path.read_text(), re.M)
     need(len(matches) == 1, 'Native evidence location missing')
     evidence = Path(matches[0]) / 'qualification.json'
     result = json.loads(evidence.read_text())
@@ -94,12 +96,14 @@ def main():
     need(len(sys.argv) == 4, 'Usage: wp01-native.py <ECC SHA> <fresh detached Zed worktree> <verified WebRTC ZIP>')
     expected, raw, archive = sys.argv[1:]
     zed = Path(raw)
-    need(zed.is_absolute() and zed.resolve() == zed and zed.parent.parent == Path('/tmp') and zed.parent.name.startswith('ecc-wp01-zed.') and zed.name == 'source', 'Expected private disposable Zed worktree')
-    st = zed.parent.stat()
-    need(st.st_uid == os.getuid() and stat.S_IMODE(st.st_mode) == 0o700 and os.getuid() != 0, 'Private unprivileged build scope required')
-    out = Path(tempfile.mkdtemp(prefix='ecc-wp01-native-report-', dir='/tmp'))
-    report = {'schemaVersion':'1.0','workPackage':'WP01','runId':str(uuid.uuid4()),'startedAt':datetime.now(timezone.utc).isoformat(),'scope':'fresh_candidate_binary_only','ecc':expected,'zed':PIN['zedECC'],'status':'blocked','build':{'status':'not_run'},'bridge':{'status':'not_run'},'installedHistoricalBinaryVerified':False,'liveInference':False,'preflightStage':'source_and_cache_checks'}
+    home = Path.home().resolve()
+    base = storage['storage_root'](zed, home)
+    out = Path(tempfile.mkdtemp(prefix='ecc-wp01-native-report-', dir=base))
+    print('Private native evidence:', out, flush=True)
+    report = {'schemaVersion':'1.0','workPackage':'WP01','runId':str(uuid.uuid4()),'startedAt':datetime.now(timezone.utc).isoformat(),'scope':'fresh_candidate_binary_only','ecc':expected,'zed':PIN['zedECC'],'status':'blocked','build':{'status':'not_run'},'bridge':{'status':'not_run'},'installedHistoricalBinaryVerified':False,'liveInference':False,'preflightStage':'storage_preflight'}
     try:
+        report['storage'] = storage['capacity'](base)
+        report['preflightStage'] = 'source_and_cache_checks'
         source(ROOT, expected, 'ECC')
         source(zed, PIN['zedECC'], 'zed-ecc')
         need(git(zed, 'branch', '--show-current') == '', 'Detached worktree required')
@@ -107,7 +111,6 @@ def main():
         need(not (zed / 'target').exists() and not (zed / 'target').is_symlink(), 'Fresh build target required')
         need(git(zed, 'ls-files', '--others', '--ignored', '--exclude-standard') == '', 'Ignored input in fresh worktree')
         need(not any((p / '.cargo' / name).exists() for p in zed.parents for name in ('config','config.toml')), 'Ancestor Cargo config present')
-        home = Path.home().resolve()
         cargo_home = home / '.cargo'
         rustup_home = home / '.rustup'
         need(cargo_home.is_dir() and rustup_home.is_dir(), 'Existing Rust caches/toolchain required')
@@ -119,7 +122,9 @@ def main():
         need(os.uname().machine == 'x86_64' and sys.platform == 'linux', 'Pinned WebRTC artifact requires Linux x86_64')
         webrtc, artifact_receipt = artifact_helpers['stage'](Path(archive), zed.parent/'webrtc-input', PIN['nativeBuildArtifact'])
         report['webrtcArtifact'] = artifact_receipt
-        env = {'PATH':os.environ['PATH'],'HOME':str(zed.parent),'CARGO_HOME':str(cargo_home),'RUSTUP_HOME':str(rustup_home),'CARGO_NET_OFFLINE':'true','CARGO_TARGET_DIR':str(zed/'target'),'LANG':'C.UTF-8'}
+        scratch = zed.parent/'build-tmp'
+        scratch.mkdir(mode=0o700)
+        env = {'PATH':os.environ['PATH'],'HOME':str(zed.parent),'TMPDIR':'/tmp','TMP':'/tmp','TEMP':'/tmp','CARGO_HOME':str(cargo_home),'RUSTUP_HOME':str(rustup_home),'CARGO_NET_OFFLINE':'true','CARGO_TARGET_DIR':str(zed/'target'),'LANG':'C.UTF-8'}
         report['preflightStage'] = 'isolated_toolchain'
         env['LK_CUSTOM_WEBRTC'] = str(webrtc)
         isolated = command_prefix(zed, cargo_home, webrtc)
@@ -132,7 +137,7 @@ def main():
         args = isolated+[rustup,'run',toolchain,'cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json']
         # Persist bounded build intent before launch. No automatic retry.
         with (out/'build-intent.json').open('x') as f:
-            json.dump({'ecc':expected,'zed':PIN['zedECC'],'cargoLockSha256':lock,'toolchain':toolchain,'argv':['cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json'],'timeoutSeconds':14400,'isolationBackend':'bubblewrap','webrtcArtifact':artifact_receipt},f)
+            json.dump({'ecc':expected,'zed':PIN['zedECC'],'cargoLockSha256':lock,'toolchain':toolchain,'argv':['cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json'],'timeoutSeconds':14400,'isolationBackend':'bubblewrap','webrtcArtifact':artifact_receipt,'storage':report['storage']},f)
             f.flush();os.fsync(f.fileno())
         dfd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)
         try: os.fsync(dfd)
@@ -157,7 +162,15 @@ def main():
             else:
                 os.killpg(proc.pid,signal.SIGTERM)
                 raise RuntimeError('Residual build process; no replay')
-        report['build'].update({'status':'failed','exitCode':code,'logSha256':digest(log_path)})
+        # Record observed process completion before further artifact verification.
+        with (out/'build-outcome.json').open('x') as f:
+            json.dump({'runId':report['runId'],'intentSha256':report['build']['intentSha256'],'exitCode':code,'processGroupExited':True},f)
+            f.flush();os.fsync(f.fileno())
+        dfd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)
+        try: os.fsync(dfd)
+        finally: os.close(dfd)
+        report['build'].update({'status':'failed','exitCode':code,'outcomeSha256':digest(out/'build-outcome.json')})
+        report['build']['logSha256']=digest(log_path)
         need(code == 0, 'Offline native build failed; no fallback install or online retry')
         binary = zed/'target/debug/zed'
         artifact_from_log(log_path,binary)
@@ -172,24 +185,38 @@ def main():
         need(artifact_helpers['tree_digest'](webrtc) == artifact_receipt['treeSha256'], 'Staged WebRTC input changed after bridge probe')
         source(ROOT,expected,'ECC')
         source(zed,PIN['zedECC'],'zed-ecc')
+        report['preflightStage'] = 'compiler_scratch_cleanup'
+        storage['cleanup_compiler_scratch'](zed, home)
+        report['compilerScratchCleanup'] = 'passed'
         report['preflightStage'] = 'complete'
         report['status']='passed'
-    except Exception:
+    except Exception as exc:
+        report['failure']={'stage':report['preflightStage'],'kind':type(exc).__name__}
+        if isinstance(exc,OSError):
+            report['failure']['errno']=exc.errno
+            report['failure']['storageExhausted']=exc.errno in (errno.ENOSPC,errno.EDQUOT)
         # Details are deliberately local; never export raw Cargo/bridge logs.
         report['status']='uncertain' if report['build']['status']=='uncertain' else 'failed' if report['build']['status'] != 'not_run' else 'blocked'
         print('Native build or offline bridge qualification blocked/failed; inspect private logs.',file=sys.stderr)
     finally:
         report['finishedAt']=datetime.now(timezone.utc).isoformat()
         path=out/'report.json'
-        with path.open('x') as f:
-            json.dump(report,f,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
-        print('Sanitized native report:',path)
-        print('Status:',report['status'])
+        try:
+            with path.open('x') as f:
+                json.dump(report,f,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
+            dfd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)
+            try: os.fsync(dfd)
+            finally: os.close(dfd)
+        except OSError:
+            print('Native report persistence failed; reconcile retained evidence before retry.',file=sys.stderr,flush=True)
+            raise
+        print('Sanitized native report:',path,flush=True)
+        print('Status:',report['status'],flush=True)
     return 0 if report['status']=='passed' else 1
 
 if __name__ == '__main__':
     try:
         sys.exit(main())
     except Exception:
-        print('Native qualification preflight rejected; no build started.',file=sys.stderr)
+        print('Native qualification did not finish normally; reconcile retained evidence before retry.',file=sys.stderr)
         sys.exit(1)

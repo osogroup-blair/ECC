@@ -136,7 +136,7 @@ async function qualify(expected,zedDir,sourceOnly=false){
   const sandbox=isolation(zedDir);
   if(!Object.entries(sandbox).filter(([k])=>k!=='namespaceUid').every(([,v])=>v===true))pre.blockers.push('Full regression requires verified loopback-only network, PID and mount isolation; use npm run qualify:isolated');
   pre.environment.isolation=sandbox;
-  const out=mkdtempSync('/tmp/ecc-wp01-report-');chmodSync(out,0o700);
+  const out=mkdtempSync(join(tmpdir(),'ecc-wp01-report-'));chmodSync(out,0o700);
   const report={schemaVersion:'1.0',workPackage:'WP01',scope:sourceOnly?'source_test':'qualification',runId,startedAt,finishedAt:null,...pre,blockers:[...pre.blockers],build:{status:'not_run',commands:[]},deterministicTests:{status:'not_run',passed:null,failed:null,skipped:null,commands:[]},liveQualification:{required:false,status:'not_required',authorized:false,runIds:[],evidence:[],usage:null,rationale:'WP01 source and isolated boot only; historical acceptance separate'},exitCriteria:[],cleanup:{status:'not_run'},status:'blocked'};
   let scratch;
   try{
