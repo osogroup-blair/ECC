@@ -28,13 +28,13 @@
     {
       "id": "WP01",
       "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-03.md",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-04.md",
       "implementationCommits": {
-        "ECC": "3b234301332e72c8d11edc336a980337bf5bac66",
+        "ECC": "7ff670a58d9c316b4d09779992af5fa79d965697",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
       },
       "qualification": {
-        "status": "failed",
+        "status": "not_run",
         "previousOwnerReport": {
           "candidate": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
           "runId": "7cdd0e05-13d0-4082-883c-cd6137f3bb14",
@@ -57,14 +57,18 @@
         },
         "currentCandidateChecks": {
           "remoteDiff": "verified",
-          "pureFailureOrdinals": {
+          "runtimeGuardTests": {
             "passed": 2,
-            "total": 2
+            "failed": 0,
+            "exactBlobMatch": true
           },
-          "filesystemModeReproduction": "passed",
+          "unscopedStartStopRejection": "passed",
+          "sourceBuildFixture": "passed",
+          "sourceBuildInvalidPythonDetection": "passed",
+          "shellSyntax": "passed",
           "moduleNormalizedSyntax": "passed",
           "fullSuite": "not_run",
-          "ubuntuNamespace": "not_run"
+          "managedLifecycle": "not_run"
         },
         "installed": "not_run",
         "ownerAcceptance": false,
@@ -100,6 +104,40 @@
               "reason": "legacy pinned flag"
             }
           ]
+        },
+        "ownerRequalification": {
+          "candidate": "3b234301332e72c8d11edc336a980337bf5bac66",
+          "turnId": "ECC-WP01-QUAL-20261209T0049Z",
+          "runId": "068cb0ee-c6e8-46ce-b1dc-3296d26c0467",
+          "reportSha256": "41ddc5cc4533911d676cd24e25d8e1ae30ff810357777933cb65ea6945bc3ef4",
+          "evidenceSource": "Owner-provided sanitized summary; report file not provided this turn",
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "toolingPassed": 6,
+          "files": 60,
+          "passed": 354,
+          "failed": 0,
+          "skipped": 0,
+          "deterministicSuite": "passed",
+          "isolation": "passed",
+          "boot": "passed",
+          "cleanup": "passed",
+          "runtimeVersion": "1.0.0-alpha.7g.6c",
+          "status": "blocked"
+        },
+        "nativeInventory": {
+          "sourceExpectedVersion": "1.30.2",
+          "sourceExpectedBridgeProtocol": "0.7.0",
+          "rustToolchain": "1.98.1",
+          "forkAhead": 7,
+          "forkBehind": 0,
+          "localUpstreamTag": "v1.30.2",
+          "remoteTag": "not_found",
+          "binaryBytes": 1459411104,
+          "binarySha256": "4560eeafff53e29baddff7556696475a8586eb4ec0b72b1e8b5624a8f3a99db9",
+          "binaryVerified": null,
+          "bridgeProtocolVersion": null,
+          "evidenceSource": "Owner-reported binary inventory; source contract separately verified"
         }
       }
     },
@@ -167,7 +205,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-03.md",
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-04.md",
   "pendingDelivery": {
     "workPackage": "WP01",
     "status": "partial",
@@ -177,29 +215,29 @@
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
     "candidate": {
-      "ECC": "3b234301332e72c8d11edc336a980337bf5bac66",
+      "ECC": "7ff670a58d9c316b4d09779992af5fa79d965697",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-03.md",
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-04.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
-    "commands": "(\nset -e\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp01-reproducible-qualification\nSHA=3b234301332e72c8d11edc336a980337bf5bac66\nOLDLOG=/tmp/ecc-wp01-report-YeMzs1/project-promotion-preparation.test.mjs.log\nif [ -f \"$OLDLOG\" ]; then\n  printf 'Previous failed TAP ordinals (diagnostic only):\\n'\n  awk '/^not ok [0-9]+ / {print $3}' \"$OLDLOG\"\nfi\ngit -C \"$ECC\" fetch origin \"$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnode --check scripts/wp01.mjs\nbash -n scripts/wp01-isolated.sh\nnpm run test:wp01\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp /tmp/ecc-wp01-terminal.XXXXXX)\nset +e\nnpm run qualify:isolated -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=${PIPESTATUS[0]}\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-report-03.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf '\\nUpload: %s\\n' \"$DEST\"\nelse\n  printf '\\nNo report created; return terminal output.\\n'\nfi\nprintf 'Qualification exit: %s\\nWP01 worktree: %s\\n' \"$RC\" \"$WORK\"\nprintf '\\nRead-only Zed binary inventory (not build provenance):\\n'\nif [ -f \"$ZED/target/debug/zed\" ]; then\n  stat -c 'Bytes: %s; modified: %y' \"$ZED/target/debug/zed\"\n  sha256sum \"$ZED/target/debug/zed\"\nelse\n  echo 'Expected native binary absent'\nfi\nprintf '\\nLocal tags at upstream pin (empty means none found):\\n'\ngit -C \"$ZED\" tag --points-at 610ea4b8de1c6e887f03563f067278002f41256e\n)",
-    "requiredOwnerAction": "Run pinned isolated regression requalification; return terminal output and printed WP01-report-03 JSON.",
+    "commands": "(\nset -e\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp01-reproducible-qualification\nSHA=7ff670a58d9c316b4d09779992af5fa79d965697\ngit -C \"$ECC\" fetch origin \"$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnode --check scripts/wp01.mjs\nnode --check scripts/wp01-runtime.mjs\nnode --check scripts/wp01-build.mjs\nbash -n scripts/wp01-isolated.sh\nnpm run test:wp01\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp /tmp/ecc-wp01-terminal.XXXXXX)\nset +e\nnpm test -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=${PIPESTATUS[0]}\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\nif [ -n \"$REPORT\" ] && [ -f \"$REPORT\" ]; then\n  DEST=$(mktemp \"$HOME/Downloads/WP01-report-04.XXXXXX.json\")\n  cp -- \"$REPORT\" \"$DEST\"\n  printf '\\nUpload: %s\\n' \"$DEST\"\nelse\n  printf '\\nNo report created; return terminal output.\\n'\nfi\nprintf 'Source test exit: %s\\nWP01 worktree: %s\\n' \"$RC\" \"$WORK\"\nprintf '\\nRead-only runtime dependency inventory:\\n'\nPY=\"$HOME/.local/share/ecc-playwright-venv/bin/python\"\nCHROME=/opt/google/chrome/chrome\nif [ -x \"$PY\" ]; then\n  \"$PY\" -I -c 'import platform,importlib.metadata as m; print(\"Browser Python:\",platform.python_version()); print(\"Playwright:\",m.version(\"playwright\"))' || echo 'Playwright dependency not verified'\nelse\n  echo 'Expected browser Python absent'\nfi\nif [ -x \"$CHROME\" ]; then\n  \"$CHROME\" --version || echo 'Chromium version unavailable'\nelse\n  echo 'Expected Chromium executable absent'\nfi\nif command -v bwrap >/dev/null; then bwrap --version || true; else echo 'bwrap absent'; fi\nif command -v rustup >/dev/null; then rustup toolchain list || true; else echo 'rustup absent'; fi\n)",
+    "requiredOwnerAction": "Run pinned standard isolated npm test; return terminal output and sanitized WP01-report-04 JSON, plus prior report-03 if available.",
     "outstandingGates": [
-      "full deterministic suite requalification",
-      "isolated boot and cleanup requalification",
-      "managed lifecycle and build",
-      "native executable provenance",
+      "new candidate source build and complete deterministic suite",
+      "managed isolated lifecycle and receipt",
+      "native executable build provenance and browser dependencies",
       "historical Baseline 003 acceptance",
       "explicit integration approval and verified integration"
     ]
   },
   "blockers": [
-    "Prior full isolated suite executed 60 files, 350 passed/2 failed/1 skipped; corrected fixture and legacy skip require actual requalification.",
-    "Managed runtime lifecycle, native binary/build provenance and browser dependencies not yet qualified.",
+    "Previous candidate full deterministic source suite passed per owner summary (354/354); new executable tooling requires requalification.",
+    "Managed lifecycle and source build implemented but actual Ubuntu execution pending.",
+    "Native executable build provenance and browser dependency verification outstanding; source contract and owner binary inventory recorded.",
     "Baseline 003 verified in prior installed report but explicit local acceptance pending.",
-    "Zed upstream tag visibility not confirmed; commit comparison previously verified."
+    "Upstream tag owner verified locally; remote fork tag not found."
   ],
-  "nextAction": "Continue WP01 on pending branch. Owner runs corrected pinned isolated full suite and returns report; verify prior regression exceptions resolved without weakening protections, then close managed lifecycle, provenance and historical acceptance gates before integration approval.",
+  "nextAction": "Continue WP01. Owner runs pinned isolated npm test including source build and managed stop receipt, returns sanitized report and dependency inventory. Close remaining native provenance/browser and historical acceptance gates before integration approval.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
