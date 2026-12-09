@@ -1083,19 +1083,20 @@
     {
       "id": "WP03",
       "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP03-2026-12-09-02.md",
+      "handoff": "docs/delivery/handoffs/WP03-2026-12-09-03.md",
       "implementationCommits": {
         "ECC": [
           "fc657b5ea2c16b1fefc1e478df596c0582b3e2b4",
           "e11083a9230c5bbf19a513cbd74d7b58a9dc4942",
-          "fd8ba3280d1f0bc9efb41f330a35598d3c626b18"
+          "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+          "649f205519a9c34db3b482c5a88a419bef901d83"
         ],
         "zedECC": []
       },
       "qualification": {
-        "status": "awaiting_boundary_diagnosis",
+        "status": "awaiting_corrected_boundary_qualification",
         "candidate": {
-          "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+          "ECC": "649f205519a9c34db3b482c5a88a419bef901d83",
           "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
         },
         "focused": {
@@ -1116,10 +1117,10 @@
           },
           "remoteBlobMatch": true
         },
-        "fullSuite": "passed",
+        "fullSuite": "passed_on_previous_candidate_unchanged_suite_inputs",
         "expectedTotal": 392,
         "expectedFiles": 65,
-        "osBoundary": "blocked",
+        "osBoundary": "not_run_on_corrected_candidate",
         "liveNative": "not_run",
         "nativeBuild": "not_required_for_this_increment",
         "historical": "retained_not_requalified",
@@ -1163,7 +1164,11 @@
             "stopIntentSha256": "b17a299ca2e718f107b7d3551ba4074175e3b38dbbfaad8836740224a859cd3c"
           },
           "overallReportStatus": "blocked",
-          "scopeExclusions": "native binary provenance and historical Baseline 003 not repeated"
+          "scopeExclusions": "native binary provenance and historical Baseline 003 not repeated",
+          "candidate": {
+            "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+            "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+          }
         },
         "ownerBoundary": {
           "status": "blocked",
@@ -1189,7 +1194,23 @@
           "checks": "not_reported",
           "cause": "Unknown: Bubblewrap setup or in-sandbox verification; retained stderr required. Postcheck, replay rejection and abandonment not observed.",
           "liveInference": false,
-          "nativeSession": false
+          "nativeSession": false,
+          "candidate": {
+            "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+            "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+          }
+        },
+        "boundaryCorrection": {
+          "source": "owner returned retained stderr; reconstructed exact ASCII line plus newline independently hashed",
+          "stderr": "bwrap: --disable-userns requires --unshare-user",
+          "stderrSha256": "439cf3d5f5dfb2f4a7325bee00f3038ea12b6a3dfba7eb53f12c55963f8af731",
+          "bytes": 48,
+          "disposition": "known argument parsing rejection before child execution; retain previous staged run and evidence; new disposable run only",
+          "previousCandidate": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+          "correction": "649f205519a9c34db3b482c5a88a419bef901d83",
+          "scope": "one probe argument and explanatory comment; same controller and test bytes",
+          "syntax": "module-normalized V8 parse passed; actual Node syntax check pending",
+          "actualBoundary": "not_run"
         }
       },
       "readiness": {
@@ -1257,7 +1278,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-09-02.md",
+  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-09-03.md",
   "pendingDelivery": {
     "package": "WP03",
     "status": "partial",
@@ -1267,24 +1288,24 @@
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
     "candidate": {
-      "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+      "ECC": "649f205519a9c34db3b482c5a88a419bef901d83",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "candidateTree": "6c8f5d51b020a19ff9413483f16aa422ae911778",
+    "candidateTree": "05f4b8bb89cd887c379e7fdf6ae3cb288fd8c83d",
     "files": {
       "ecc/contracts/WP03.md": "32de93a46760e8a2435d2e81aa22a045f1bf56d9",
       "ecc/controller/native-workspace.mjs": "b206d2e5df9b34405316f672f8c5cdd934b7981e",
       "ecc/controller/project-domain.mjs": "316783eac7d048270563649cba891d11f35e48ad",
       "ecc/tests/native-workspace.test.mjs": "0d4d06a5c4e906c5dabbc606cd471f5079cb653e",
-      "scripts/wp03-boundary-probe.mjs": "dc1c1fe0e8fcb76130ed5633586978bb623bd199"
+      "scripts/wp03-boundary-probe.mjs": "d4c351d87672ea45e41087b086ca9c5e4b562e93"
     },
     "compatibility": "Zed unchanged in preparation increment; legacy smoke mode not relaxed",
-    "handoff": "docs/delivery/handoffs/WP03-2026-12-09-02.md",
-    "qualificationCommand": "set -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nECC_BASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nECC_SHA=fd8ba3280d1f0bc9efb41f330a35598d3c626b18\nZED_SHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBRANCH=delivery/wp03-native-engine\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ntest \"$(git -C \"$ECC\" rev-parse HEAD)\" = \"$ECC_BASE\"\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_SHA\"\ngit -C \"$ECC\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\ntest -d \"$ROOT\" && test ! -L \"$ROOT\"\ntest \"$(stat -c '%u:%a' \"$ROOT\")\" = \"$(id -u):700\"\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nchmod 700 \"$Q\"\nOUT=\"$(mktemp -d \"$HOME/WP03-reports.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nset +e\nnpm run qualify:isolated -- test \"$ECC_SHA\" \"$ZED\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\ncat \"$Q/source-console.log\"\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE_REPORT=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE_REPORT\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo 'Source report missing or unexpected path'; exit 1;; esac\ninstall -m 600 \"$SOURCE_REPORT\" \"$OUT/WP03-source-report.json\"\ntest \"$rc\" -eq 0\nset +e\nnode scripts/wp03-boundary-probe.mjs \"$ECC_SHA\" \"$ZED\" \"$ZED_SHA\" \"$ROOT\" >\"$Q/boundary-console.log\" 2>&1\nrc=$?\nset -e\ncat \"$Q/boundary-console.log\"\nprintf 'Boundary exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nBOUNDARY_REPORT=\"$(sed -n 's/^Sanitized WP03 boundary report: //p' \"$Q/boundary-console.log\" | tail -n 1)\"\ncase \"$BOUNDARY_REPORT\" in \"$ROOT\"/ecc-wp03-boundary.*/report.json) ;; *) echo 'Boundary report missing or unexpected path'; exit 1;; esac\ninstall -m 600 \"$BOUNDARY_REPORT\" \"$OUT/WP03-boundary-report.json\"\nsha256sum \"$OUT\"/*.json\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0",
+    "handoff": "docs/delivery/handoffs/WP03-2026-12-09-03.md",
+    "qualificationCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nOLD=fd8ba3280d1f0bc9efb41f330a35598d3c626b18\nSHA=649f205519a9c34db3b482c5a88a419bef901d83\nZED_SHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nBRANCH=delivery/wp03-native-engine\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ngit -C \"$ECC\" merge-base --is-ancestor \"$BASE\" HEAD\ngit -C \"$ECC\" diff --quiet \"$BASE\" HEAD -- . ':(exclude)docs/delivery/**'\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_SHA\"\ngit -C \"$ECC\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$SHA\"\ntest \"$(git -C \"$ECC\" rev-parse \"$SHA^\")\" = \"$OLD\"\ntest \"$(git -C \"$ECC\" diff --name-only \"$OLD\" \"$SHA\")\" = scripts/wp03-boundary-probe.mjs\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\ntest -d \"$ROOT\" && test ! -L \"$ROOT\"\ntest \"$(stat -c '%u:%a' \"$ROOT\")\" = \"$(id -u):700\"\nQ=\"$(mktemp -d \"$ROOT/ecc-wp03-correction.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$HOME/WP03-correction-reports.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnode --check scripts/wp03-boundary-probe.mjs\necho \"Probe syntax: passed\" >\"$OUT/exit-codes.txt\"\nset +e\nnode scripts/wp03-boundary-probe.mjs \"$SHA\" \"$ZED\" \"$ZED_SHA\" \"$ROOT\" >\"$Q/boundary-console.log\" 2>&1\nrc=$?\nset -e\ncat \"$Q/boundary-console.log\"\nprintf 'Boundary exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nREPORT=\"$(sed -n 's/^Sanitized WP03 boundary report: //p' \"$Q/boundary-console.log\" | tail -n 1)\"\ncase \"$REPORT\" in \"$ROOT\"/ecc-wp03-boundary.*/report.json) ;; *) echo \"Missing or unexpected report path\"; exit 1;; esac\ninstall -m 600 \"$REPORT\" \"$OUT/WP03-boundary-report.json\"\nsha256sum \"$OUT/WP03-boundary-report.json\" | tee \"$OUT/report-hashes.txt\"\nif test \"$rc\" -ne 0; then\n  python3 - \"$REPORT\" <<'PY'\nfrom pathlib import Path\nimport hashlib, re, sys\np = Path(sys.argv[1]).parent / \"probe-stderr.log\"\nif p.is_file() and not p.is_symlink():\n    b = p.read_bytes()\n    print(\"Stderr SHA-256:\", hashlib.sha256(b).hexdigest())\n    print(\"Bytes:\", len(b))\n    print(re.sub(r\"/[^\\s\\\"'<>;,()]+\", \"<path>\", b.decode(\"utf-8\", errors=\"replace\"))[:8000])\nelse:\n    print(\"Retained stderr unavailable\")\nPY\nfi\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0\n)",
     "integrationApproval": false,
     "productionDeploymentAuthorized": false,
     "outstandingGates": [
-      "Retrieve sanitized retained probe stderr; reconcile failed boundary run, correct and qualify actual OS boundary. Exact-candidate full source regression passed.",
+      "Owner runs Node syntax check and actual corrected OS boundary probe in fresh isolated worktree; previous 392-test source suite inputs unchanged. Full final paired regression required for WP03.",
       "Actual versioned native task mode in Zed and durable session/event/cancel/restore bindings",
       "OS-isolated genuine Zed runtime with controlled Router proxy and command/tool scope enforcement",
       "Explicit native transport configuration with actual OSO request/cost accounting and budgets",
@@ -1332,7 +1353,11 @@
           "stopIntentSha256": "b17a299ca2e718f107b7d3551ba4074175e3b38dbbfaad8836740224a859cd3c"
         },
         "overallReportStatus": "blocked",
-        "scopeExclusions": "native binary provenance and historical Baseline 003 not repeated"
+        "scopeExclusions": "native binary provenance and historical Baseline 003 not repeated",
+        "candidate": {
+          "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+          "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+        }
       },
       "boundary": {
         "status": "blocked",
@@ -1358,20 +1383,39 @@
         "checks": "not_reported",
         "cause": "Unknown: Bubblewrap setup or in-sandbox verification; retained stderr required. Postcheck, replay rejection and abandonment not observed.",
         "liveInference": false,
-        "nativeSession": false
+        "nativeSession": false,
+        "candidate": {
+          "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+          "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+        }
+      },
+      "correction": {
+        "source": "owner returned retained stderr; reconstructed exact ASCII line plus newline independently hashed",
+        "stderr": "bwrap: --disable-userns requires --unshare-user",
+        "stderrSha256": "439cf3d5f5dfb2f4a7325bee00f3038ea12b6a3dfba7eb53f12c55963f8af731",
+        "bytes": 48,
+        "disposition": "known argument parsing rejection before child execution; retain previous staged run and evidence; new disposable run only",
+        "previousCandidate": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+        "correction": "649f205519a9c34db3b482c5a88a419bef901d83",
+        "scope": "one probe argument and explanatory comment; same controller and test bytes",
+        "syntax": "module-normalized V8 parse passed; actual Node syntax check pending",
+        "actualBoundary": "not_run"
       }
     },
-    "diagnosticCommand": "python3 - <<'PY'\nfrom pathlib import Path\nimport hashlib, json, re\nroot = Path.home().resolve() / \".local/share/ecc-wp01-native\"\nwant = \"1335f38e9df850a9a88ba1c5720b31bf42fc1fd6442ec49e47844d54a19c497e\"\nmatches = [p for p in root.glob(\"ecc-wp03-boundary.*/report.json\")\n           if not p.is_symlink() and p.is_file() and not p.parent.is_symlink()\n           and hashlib.sha256(p.read_bytes()).hexdigest() == want]\nassert len(matches) == 1, \"Expected exactly one matching retained report\"\np = matches[0]\nr = json.loads(p.read_bytes())\nassert r[\"runId\"] == \"a35b4729-cabb-4fbb-b9d4-0a8e92952d3d\"\nprint(\"Run:\", r[\"runId\"], \"Report SHA-256:\", want)\nlog = p.parent / \"probe-stderr.log\"\nif not log.is_file() or log.is_symlink():\n    print(\"Retained stderr unavailable\")\nelse:\n    data = log.read_bytes()\n    print(\"Stderr SHA-256:\", hashlib.sha256(data).hexdigest(), \"Bytes:\", len(data))\n    msg = data.decode(\"utf-8\", errors=\"replace\")\n    msg = re.sub(r\"/[^\\s\\\"'<>;,()]+\", \"<path>\", msg)\n    print(\"Sanitized stderr:\")\n    print(msg[:8000])\n    if len(msg) > 8000:\n        print(\"[truncated]\")\nPY"
+    "diagnosticCommand": "python3 - <<'PY'\nfrom pathlib import Path\nimport hashlib, json, re\nroot = Path.home().resolve() / \".local/share/ecc-wp01-native\"\nwant = \"1335f38e9df850a9a88ba1c5720b31bf42fc1fd6442ec49e47844d54a19c497e\"\nmatches = [p for p in root.glob(\"ecc-wp03-boundary.*/report.json\")\n           if not p.is_symlink() and p.is_file() and not p.parent.is_symlink()\n           and hashlib.sha256(p.read_bytes()).hexdigest() == want]\nassert len(matches) == 1, \"Expected exactly one matching retained report\"\np = matches[0]\nr = json.loads(p.read_bytes())\nassert r[\"runId\"] == \"a35b4729-cabb-4fbb-b9d4-0a8e92952d3d\"\nprint(\"Run:\", r[\"runId\"], \"Report SHA-256:\", want)\nlog = p.parent / \"probe-stderr.log\"\nif not log.is_file() or log.is_symlink():\n    print(\"Retained stderr unavailable\")\nelse:\n    data = log.read_bytes()\n    print(\"Stderr SHA-256:\", hashlib.sha256(data).hexdigest(), \"Bytes:\", len(data))\n    msg = data.decode(\"utf-8\", errors=\"replace\")\n    msg = re.sub(r\"/[^\\s\\\"'<>;,()]+\", \"<path>\", msg)\n    print(\"Sanitized stderr:\")\n    print(msg[:8000])\n    if len(msg) > 8000:\n        print(\"[truncated]\")\nPY",
+    "previousCandidate": {
+      "ECC": "fd8ba3280d1f0bc9efb41f330a35598d3c626b18",
+      "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+    }
   },
   "blockers": [
     {
       "package": "WP03",
       "stage": "sandbox",
-      "runId": "a35b4729-cabb-4fbb-b9d4-0a8e92952d3d",
-      "reason": "Boundary child exited 1; no checks reported; retained stderr required before correction. Do not replay."
+      "reason": "Known argument parser failure corrected; actual corrected OS boundary not yet qualified."
     }
   ],
-  "nextAction": "Owner returns sanitized retained boundary stderr only; no rerun. Continue same branch after diagnosis. No integration approval.",
+  "nextAction": "Owner qualifies corrected boundary probe on exact candidate, returns sanitized JSON, exit codes, hash and sanitized stderr only if failed. No rerun of previous attempt; full final paired regression required. No integration approval.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
