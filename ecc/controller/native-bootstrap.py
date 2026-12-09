@@ -72,7 +72,11 @@ def supervisor():
                     prop=subprocess.check_output(['/usr/bin/xprop','-id',wid,'_NET_WM_PID','WM_CLASS'],text=True,stderr=subprocess.STDOUT,timeout=4)
                     if re.search(r'_NET_WM_PID[^\n]*=\s*'+str(z.pid)+r'\b',prop) or re.search(r'WM_CLASS[^\n]*"[^"\n]*zed[^"\n]*"',prop,re.I):
                         if 'Map State: IsViewable' in subprocess.check_output(['/usr/bin/xwininfo','-id',wid],text=True,stderr=subprocess.STDOUT,timeout=4):
-                            durable(run/'ready.json',{'pid':z.pid,'mappedWindow':True})
+                            durable(run/'ready.tmp',{'pid':z.pid,'mappedWindow':True})
+                            os.rename(run/'ready.tmp',run/'ready.json')
+                            fd=os.open(run,os.O_RDONLY|os.O_DIRECTORY)
+                            try: os.fsync(fd)
+                            finally: os.close(fd)
                             while z.poll() is None and x.poll() is None: time.sleep(.2)
                             raise RuntimeError('Native process exited')
             except subprocess.SubprocessError: pass
@@ -189,7 +193,7 @@ def qualify(binary,assets,candidate,root,task):
         durable(root/'create-receipt.json',created)
         inspect=ok('session.inspect',{'sessionId':sid});need(validate_snapshot(inspect,task)==sid,'Session inspection mismatch')
         status=ok('session.status',{'sessionId':sid})
-        need(status.get('sessionId')==sid and status.get('requestId') is None and status.get('outcome',{}).get('state')=='notSubmitted' and status.get('nativeStatus')=='Idle' and status.get('entryCount')==0 and status.get('toolCallCount')==0 and status.get('pendingPermissions')==[] and status.get('hadError') is False and status.get('waitingForConfirmation') is False,'Native session not empty idle')
+        need(status.get('sessionId')==sid and status.get('source')=='zed.native_agent' and status.get('taskMode')==MODE and status.get('taskHash')==task['taskHash'] and status.get('instanceId')==task['instanceId'] and status.get('requestId') is None and status.get('outcome',{}).get('state')=='notSubmitted' and status.get('nativeStatus')=='Idle' and status.get('entryCount')==0 and status.get('toolCallCount')==0 and status.get('pendingPermissions')==[] and status.get('hadError') is False and status.get('waitingForConfirmation') is False,'Native session not empty idle')
         pages=[];cursor=0
         while True:
             page=ok('events.read',{'sessionId':sid,'after':cursor});pages.append(page)
@@ -198,7 +202,7 @@ def qualify(binary,assets,candidate,root,task):
             cursor=page['nextCursor']
             if not page['hasMore']: break
             need(page['events'] and len(pages)<=32,'Nonadvancing event cursor')
-        deny('events.read',{'sessionId':sid,'after':cursor+1})
+        deny('events.read',{'sessionId':sid,'after':4097})
         deny('session.inspect',{'sessionId':'wrong'})
         deny('session.create',{'expectedRoot':WORK})
         for method in DENIED: deny(method,{'sessionId':sid,'requestId':'denied','prompt':'denied','expectedRoot':WORK})
