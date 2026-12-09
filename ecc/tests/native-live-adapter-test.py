@@ -29,7 +29,8 @@ class LiveContract(unittest.TestCase):
         for k,v in [('messages',req()['messages']),('tools',[tool('other_tool')]),('max_tokens',2048),('tool_choice','required'),('metadata',{'request_id':'not authorized here'}),('reasoning_effort','high')]:
             b=body();b[k]=v;self.assertRaises(ValueError,L['verify_continuation'],A,b,'approved system','approved prompt',S,P,CALL,json.dumps(R))
     def test_actual_pinned_payload_contract(self):
-        if '--pinned' not in sys.argv: self.skipTest('Actual installed driver fixture is tested by the installer')
+        # This reads exact repository-pinned driver companions and exercises payload construction only.
+        # Run in every deterministic suite; the legacy --pinned argument remains accepted by unittest argv handling.
         drivers=ROOT/'integrations/qualification';d=runpy.run_path(str(drivers/'ecc-alpha7d-project.py'));g=d['native_proposal'].__globals__;g['load'](drivers);g.update(SYSTEM='approved system',PROMPT='approved prompt',BRIDGE_PROMPT=C,SCHEMA=S)
         with tempfile.TemporaryDirectory() as tmp:
             root=pathlib.Path(tmp);ev=root/'ev';ev.mkdir();s=g['State'](root,ev);s.active=True

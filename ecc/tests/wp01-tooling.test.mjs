@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,symlinkSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
-import {plans,exportPlans,nodeCounts,isolatedNetwork} from '../../scripts/wp01.mjs';
+import {plans,exportPlans,nodeCounts,isolatedNetwork,failedNodeOrdinals} from '../../scripts/wp01.mjs';
 test('plan export preserves exact bytes, limits output to allowlist and refuses overwrite',()=>{
  const t=mkdtempSync(join(tmpdir(),'ecc-wp01-export-'));
  try{const src=join(t,'src'),dest=join(t,'dest');
@@ -47,4 +47,10 @@ test('all original qualification plans preserve recovered bytes and validate und
   assert.equal(createHash('sha256').update(b).digest('hex'),f.sha256);
   assert.doesNotThrow(()=>validatePlan(JSON.parse(b)));
  }
+});
+
+test('failed TAP ordinals expose no exception or private log text',()=>{
+ const raw='TAP version 13\nok 1 - passed\nnot ok 2 - private text\n  ---\n  message: private payload\n  ...\nnot ok 10 - another failure\n# fail 2\n';
+ assert.deepEqual(failedNodeOrdinals(raw),[2,10]);
+ assert.deepEqual(failedNodeOrdinals('ok 1 - passed\n  not ok 4 - indented diagnostic'),[]);
 });

@@ -37,6 +37,10 @@ export function nodeCounts(output) {
   const get=k=>{const m=output.match(new RegExp('^# '+k+' (\\d+)\\s*$','m'));return m?Number(m[1]):null;};
   return {total:get('tests'),passed:get('pass'),failed:get('fail'),skipped:get('skipped'),cancelled:get('cancelled'),todo:get('todo')};
 }
+// Project test ordinals only; never export exception messages, stack traces or raw logs.
+export function failedNodeOrdinals(output){
+  return [...output.matchAll(/^not ok (\d+)(?:\s|$)/gm)].map(m=>Number(m[1]));
+}
 function pythonCounts(output,status){
   const m=output.match(/Ran (\d+) tests? in /);
   if(!m)return {total:null,passed:null,failed:null,skipped:null};
@@ -151,7 +155,7 @@ async function qualify(expected,zedDir){
         const name=e.file.split('/').pop(),log=join(out,name+'.log');
         const r=logged(e.cmd,e.args,cwd,env,log,180000);
         const raw=readFileSync(log,'utf8');
-        entries.push({file:e.file,command:e.type==='node'?'node --test --test-reporter=tap '+e.file:'python3 '+e.file,...r,counts:e.type==='node'?nodeCounts(raw):pythonCounts(raw,r.exitCode)});
+        entries.push({file:e.file,command:e.type==='node'?'node --test --test-reporter=tap '+e.file:'python3 '+e.file,...r,counts:e.type==='node'?nodeCounts(raw):pythonCounts(raw,r.exitCode),...(e.type==='node'?{failedTestOrdinals:failedNodeOrdinals(raw)}:{})});
         if(r.exitCode===null){report.cleanup={status:'uncertain'};report.deterministicTests.status='uncertain';throw Error('Test process outcome uncertain');}
       }
       const total=k=>entries.every(e=>Number.isInteger(e.counts[k]))?entries.reduce((n,e)=>n+e.counts[k],0):null;
