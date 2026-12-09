@@ -29,14 +29,14 @@
   "packages": [
     {
       "id": "WP01",
-      "status": "blocked",
-      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-14.md",
+      "status": "awaiting_qualification",
+      "handoff": "docs/delivery/handoffs/WP01-2026-12-08-15.md",
       "implementationCommits": {
-        "ECC": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
+        "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
         "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
       },
       "qualification": {
-        "status": "blocked",
+        "status": "not_run",
         "previousOwnerReport": {
           "candidate": "d5827e67cf6b58a23d6a4af59755e1e99cfb7024",
           "runId": "7cdd0e05-13d0-4082-883c-cd6137f3bb14",
@@ -322,81 +322,28 @@
           "expectedTests": 363
         },
         "currentCandidateSourceQualification": {
-          "status": "passed",
-          "candidate": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
-          "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
-          "runId": "5c81374d-5164-41a3-a583-feb023181d1a",
-          "reportSha256": "3f4f490d390c6d61b1b9e8e01ce762db21ed2394855e8373f955ce686ad09044",
-          "reportBytes": 33515,
-          "remoteInventoryMatched": true,
-          "files": 63,
-          "jsFiles": 55,
-          "pythonFiles": 8,
-          "passed": 368,
-          "failed": 0,
-          "skipped": 0,
-          "cancelled": 0,
-          "todo": 0,
-          "node": "24.21.0",
-          "python": "3.14.4",
-          "sourceBuild": "passed",
-          "syntaxCounts": {
-            "javascript": 107,
-            "python": 80,
-            "shell": 3
-          },
-          "isolationChecksPassed": 6,
-          "managedLifecycle": "passed",
-          "cleanup": "passed",
-          "managedReceipt": {
-            "runId": "6c8ff2c9-9c2e-47e4-8a57-7eefab8e2e30",
-            "receiptSha256": "4b2d99b548ead4a2419869d4b4a2dffd7ee756eb12d2ff6302706e756a57e301",
-            "stopIntentSha256": "b62c79801603dfa1b3cb162285a6721d2ae4cbfe3aaccefaefdc90507f9b79e7"
-          }
+          "candidate": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+          "status": "not_run",
+          "expectedFiles": 63,
+          "expectedTests": 371
         },
         "currentCandidateNativeQualification": {
-          "status": "failed",
-          "candidate": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
+          "candidate": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
           "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
-          "runId": "a9a1a713-823e-4538-96f6-9f06a77fc5d7",
-          "reportSha256": "0039bb8be8715a20eba503cc52d826e69de1019859968d4227c94b070b2a071f",
-          "build": "passed",
-          "exitCode": 0,
-          "freshArtifact": true,
+          "status": "not_run",
+          "build": "retained_successful_prior_build_pending_reuse_verification",
+          "priorBuildEcc": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
+          "priorBuildRunId": "a9a1a713-823e-4538-96f6-9f06a77fc5d7",
+          "priorReportSha256": "0039bb8be8715a20eba503cc52d826e69de1019859968d4227c94b070b2a071f",
           "binary": {
             "sha256": "69403dd003594482a2047222a63ba55db1e4bea34be3e3c1dcc33e61640096c8",
             "bytes": 1456438096
           },
-          "rustc": "1.98.1",
-          "cargo": "1.98.1",
-          "cargoLockSha256": "9b9d5703b85431edeac3e7a217d2788b3de96cdce0985675272cca060c9dd395",
-          "intentSha256": "f6ba862ee255939ee00d4a6325a49b7a2c8df2383e2ab8967c9a001bcf1e49f8",
-          "outcomeSha256": "4fc1e2a02bfedecee87e994eaf313b39b74b311db6c4ecf3ffc8b97094a6e9e0",
-          "logSha256": "3db9187137e375d4cb7a8b4e83e75272e437d0013b20354d44c9fc093a1915ec",
-          "storage": {
-            "filesystem": "ext4",
-            "availableBytes": 175492964352,
-            "minimumBytes": 68719476736
-          },
-          "isolationBackend": "bubblewrap",
-          "toolchainNetworkVerified": true,
-          "artifact": {
-            "releaseAssetId": 375861964,
-            "bytes": 131801574,
-            "sha256": "23dd88d485b85e709b3fa37d7afed5ca7a3dd05febd3d9383ebeb793bcd1039e",
-            "treeSha256": "12dd6ae212c5642315e9e259eb1e23781f6ea922544999e9817d82726b2f32e2"
-          },
-          "bridge": "not_run_reported_stage_failed",
-          "failure": {
-            "stage": "offline_bridge",
-            "kind": "RuntimeError",
-            "rootCause": "unknown; retained private evidence needed"
-          },
-          "compilerScratchCleanup": "not_observed",
-          "postBridgeIntegrity": "not_observed",
-          "installedHistoricalBinaryVerified": false,
-          "liveInference": false,
-          "privateBinaryIndependentlyAccessed": false
+          "bridge": "not_run",
+          "postBridgeIntegrity": "not_run",
+          "compilerScratchCleanup": "not_run",
+          "recompileRequired": false,
+          "dependencyAcquisitionRequired": false
         },
         "previousQualifiedSource": {
           "status": "passed",
@@ -617,6 +564,119 @@
           "fullSuite": "not_run",
           "hostMount": "not_run",
           "nativeBuild": "not_run"
+        },
+        "previousPersistentCandidate": {
+          "source": {
+            "status": "passed",
+            "candidate": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
+            "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
+            "runId": "5c81374d-5164-41a3-a583-feb023181d1a",
+            "reportSha256": "3f4f490d390c6d61b1b9e8e01ce762db21ed2394855e8373f955ce686ad09044",
+            "reportBytes": 33515,
+            "remoteInventoryMatched": true,
+            "files": 63,
+            "jsFiles": 55,
+            "pythonFiles": 8,
+            "passed": 368,
+            "failed": 0,
+            "skipped": 0,
+            "cancelled": 0,
+            "todo": 0,
+            "node": "24.21.0",
+            "python": "3.14.4",
+            "sourceBuild": "passed",
+            "syntaxCounts": {
+              "javascript": 107,
+              "python": 80,
+              "shell": 3
+            },
+            "isolationChecksPassed": 6,
+            "managedLifecycle": "passed",
+            "cleanup": "passed",
+            "managedReceipt": {
+              "runId": "6c8ff2c9-9c2e-47e4-8a57-7eefab8e2e30",
+              "receiptSha256": "4b2d99b548ead4a2419869d4b4a2dffd7ee756eb12d2ff6302706e756a57e301",
+              "stopIntentSha256": "b62c79801603dfa1b3cb162285a6721d2ae4cbfe3aaccefaefdc90507f9b79e7"
+            }
+          },
+          "native": {
+            "status": "failed",
+            "candidate": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
+            "zed": "4390df9a23579a796848a7e5e8013bd9587f7262",
+            "runId": "a9a1a713-823e-4538-96f6-9f06a77fc5d7",
+            "reportSha256": "0039bb8be8715a20eba503cc52d826e69de1019859968d4227c94b070b2a071f",
+            "build": "passed",
+            "exitCode": 0,
+            "freshArtifact": true,
+            "binary": {
+              "sha256": "69403dd003594482a2047222a63ba55db1e4bea34be3e3c1dcc33e61640096c8",
+              "bytes": 1456438096
+            },
+            "rustc": "1.98.1",
+            "cargo": "1.98.1",
+            "cargoLockSha256": "9b9d5703b85431edeac3e7a217d2788b3de96cdce0985675272cca060c9dd395",
+            "intentSha256": "f6ba862ee255939ee00d4a6325a49b7a2c8df2383e2ab8967c9a001bcf1e49f8",
+            "outcomeSha256": "4fc1e2a02bfedecee87e994eaf313b39b74b311db6c4ecf3ffc8b97094a6e9e0",
+            "logSha256": "3db9187137e375d4cb7a8b4e83e75272e437d0013b20354d44c9fc093a1915ec",
+            "storage": {
+              "filesystem": "ext4",
+              "availableBytes": 175492964352,
+              "minimumBytes": 68719476736
+            },
+            "isolationBackend": "bubblewrap",
+            "toolchainNetworkVerified": true,
+            "artifact": {
+              "releaseAssetId": 375861964,
+              "bytes": 131801574,
+              "sha256": "23dd88d485b85e709b3fa37d7afed5ca7a3dd05febd3d9383ebeb793bcd1039e",
+              "treeSha256": "12dd6ae212c5642315e9e259eb1e23781f6ea922544999e9817d82726b2f32e2"
+            },
+            "bridge": "not_run_reported_stage_failed",
+            "failure": {
+              "stage": "offline_bridge",
+              "kind": "RuntimeError",
+              "rootCause": "Pinned debug executable requires checkout-relative assets; isolated binary mount has no ancestor .git marker, panic in util.rs:756:10"
+            },
+            "compilerScratchCleanup": "not_observed",
+            "postBridgeIntegrity": "not_observed",
+            "installedHistoricalBinaryVerified": false,
+            "liveInference": false,
+            "privateBinaryIndependentlyAccessed": false,
+            "diagnosis": {
+              "reportSha256": "01e961fc4fa99871766dd3fe538ae532761a3cf761b456e77cc65ffe40493d15",
+              "reportBytes": 2096,
+              "retainedBuildEvidenceVerifiedByOwner": true,
+              "binaryVerifiedByOwner": true,
+              "launcherSha256": "830082ac051c56f78d592b9aae48ef197857b1e169fb34e3b7c27113b480bc50",
+              "startupLogSha256": "adcf2a5667dfadf3e6b1b4240f71aa0f741592f41edfe392feddd4610805c6a5",
+              "panicLocation": "crates/util/src/util.rs:756:10",
+              "pinnedUtilBlob": "e8eae85710a21764b68644ec019d4b90b82cfb7f",
+              "kernelGuiReportPresent": false,
+              "qualificationEvidencePresent": false,
+              "noNewLaunch": true
+            }
+          }
+        },
+        "bridgeRemediationChecks": {
+          "candidate": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
+          "remoteDiffVerified": true,
+          "buildCodeOutsideBridgeByteIdentical": true,
+          "driverSha256": "97d4b75ed688f68b12e4791060092df3d5c749fe20bddbaacb4e206a92160130",
+          "helperBlob": "6d8bd5ea222b450fced3b688793f9df48bdbc2f0",
+          "localFocusedChecks": {
+            "passed": 4,
+            "failed": 0,
+            "python": "3.13.5",
+            "git": "2.47.3",
+            "scope": [
+              "exact helper tracked-only snapshot and contained symlink",
+              "exact helper external symlink rejected",
+              "extracted RPC function real long pathname and peer credentials",
+              "extracted AST build-equivalence function"
+            ]
+          },
+          "fullSuite": "not_run",
+          "genuineBridge": "not_run"
         }
       }
     },
@@ -684,38 +744,38 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-14.md",
+  "latestHandoff": "docs/delivery/handoffs/WP01-2026-12-08-15.md",
   "pendingDelivery": {
     "workPackage": "WP01",
-    "status": "blocked",
+    "status": "awaiting_qualification",
     "branch": "delivery/wp01-reproducible-qualification",
     "base": {
       "ECC": "11aefba1480d3c4eba4979c23bc0ae44ab3340f8",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
     "candidate": {
-      "ECC": "e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6",
+      "ECC": "d249612fb941e5fbbc4a9de24a75e432da4fa8a2",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-14.md",
+    "handoff": "docs/delivery/handoffs/WP01-2026-12-08-15.md",
     "compatibilityManifest": "docs/delivery/WP01-compatibility.json",
-    "commands": "(\nset -euo pipefail\numask 077\ncd \"$HOME\"\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,re,stat,tempfile\nP=pathlib.Path\nhome=P.home().resolve()\nbase=home/'.local/share/ecc-wp01-native'\nrun_id='a9a1a713-823e-4538-96f6-9f06a77fc5d7'\necc='e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6'\nzed='4390df9a23579a796848a7e5e8013bd9587f7262'\ndef digest(p):\n    with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()\ndef regular(p):\n    return p.is_file() and not p.is_symlink() and p.resolve()==p and p.stat().st_uid==os.getuid()\ndef load(p):\n    assert regular(p), 'Unsafe or missing evidence: '+p.name\n    return json.loads(p.read_text())\nassert os.getuid()!=0 and base.resolve()==base\nmatches=[]\nfor d in base.glob('ecc-wp01-native-report-*'):\n    p=d/'report.json'\n    if d.is_symlink() or not regular(p): continue\n    try: r=load(p)\n    except (ValueError,OSError): continue\n    if r.get('runId')==run_id: matches.append((d,r))\nassert len(matches)==1,'Exact native run missing or ambiguous'\nd,r=matches[0]\nassert r['ecc']==ecc and r['zed']==zed and r['build']['status']=='passed' and r['build']['exitCode']==0\nfor name,h in [('report.json','0039bb8be8715a20eba503cc52d826e69de1019859968d4227c94b070b2a071f'),('build-intent.json','f6ba862ee255939ee00d4a6325a49b7a2c8df2383e2ab8967c9a001bcf1e49f8'),('build-outcome.json','4fc1e2a02bfedecee87e994eaf313b39b74b311db6c4ecf3ffc8b97094a6e9e0'),('cargo.jsonl','3db9187137e375d4cb7a8b4e83e75272e437d0013b20354d44c9fc093a1915ec')]:\n    p=d/name\n    assert regular(p) and digest(p)==h,'Retained evidence mismatch: '+name\nintent=load(d/'build-intent.json')\noutcome=load(d/'build-outcome.json')\nassert intent['ecc']==ecc and intent['zed']==zed\nassert outcome['runId']==run_id and outcome['intentSha256']==r['build']['intentSha256'] and outcome['exitCode']==0 and outcome['processGroupExited'] is True\nartifacts=[]; finished=[]\nwith (d/'cargo.jsonl').open() as f:\n    for line in f:\n        try: x=json.loads(line)\n        except ValueError: continue\n        if x.get('reason')=='compiler-artifact' and x.get('target',{}).get('name')=='zed' and 'bin' in x.get('target',{}).get('kind',[]) and x.get('executable'):\n            artifacts.append(x)\n        if x.get('reason')=='build-finished': finished.append(x.get('success'))\nassert len(artifacts)==1 and artifacts[0]['fresh'] is False and finished==[True]\nbinary=P(artifacts[0]['executable'])\nassert binary.is_relative_to(base) and binary.parent.name=='debug' and binary.parent.parent.name=='target' and binary.name=='zed'\nassert regular(binary) and os.access(binary,os.X_OK)\nassert binary.stat().st_size==1456438096 and digest(binary)=='69403dd003594482a2047222a63ba55db1e4bea34be3e3c1dcc33e61640096c8','Native executable drift'\ndef redact(s):\n    s=s.replace(str(home),'<HOME>')\n    s=re.sub(r'https?://\\S+','<URL>',s)\n    s=re.sub(r'(?i)(token|password|secret|authorization|api[_-]?key)\\s*[:=]\\s*\\S+',r'\\1=<REDACTED>',s)\n    s=re.sub(r'\\b[a-f0-9]{32,}\\b','<HEX>',s,flags=re.I)\n    return s.strip()[:350]\ndef log_summary(p):\n    if not regular(p): return None\n    lines=p.read_text(errors='replace').splitlines()\n    pattern=r'(?i)(error|failed|failure|panic|traceback|runtimeerror|denied|timeout|timed out|not found|missing|unavailable|no mapped|too long|SIG[A-Z]+|fatal|cannot|could not|^PASS |^Fresh qualification evidence|^Evidence retained|^ISOLATED OFFLINE)'\n    selected=[redact(s) for s in lines if re.search(pattern,s)]\n    return {'bytes':p.stat().st_size,'sha256':digest(p),'selectedLines':selected[-35:],'matchingLineCount':len(selected)}\nattempts=[]\nfor root in sorted(d.glob('ecc-zed-isolated-*')):\n    if root.is_symlink() or root.resolve()!=root or not root.is_dir(): continue\n    runtime=root/'runtime'\n    entry={'scope':root.name,'launcher':log_summary(root/'launcher.log'),'zedStartup':log_summary(runtime/'zed-startup.log'),'xvfb':log_summary(runtime/'xvfb.log')}\n    p=runtime/'report.json'\n    if regular(p):\n        try:\n            x=load(p)\n            entry['kernelGuiChecks']={k:v for k,v in x.items() if type(v) is bool}\n            pid=x.get('native_pid')\n            if type(pid) is int:\n                sock=runtime/'zed-data'/f'ecc-bridge-{pid}.sock'\n                entry['hostSocketPathBytes']=len(os.fsencode(sock))\n                try: entry['socketPresentAfterShutdown']=stat.S_ISSOCK(sock.lstat().st_mode)\n                except OSError: entry['socketPresentAfterShutdown']=False\n        except ValueError: entry['kernelGuiReportInvalid']=True\n    else: entry['kernelGuiReportPresent']=False\n    q=root/'qualification.json'\n    entry['qualificationEvidencePresent']=regular(q)\n    if regular(q):\n        x=load(q)\n        entry['qualificationEvidenceSha256']=digest(q)\n        entry['version']=x.get('version')\n        entry['healthChecks']={k:x.get('health',{}).get(k) for k in ('status','scope','promptEnabled')}\n        entry['workspaceUniqueMatch']=x.get('workspace',{}).get('uniqueMatch')\n    attempts.append(entry)\nresult={'runId':run_id,'ecc':ecc,'zed':zed,'retainedBuildEvidenceVerified':True,'binaryVerified':True,'binarySha256':r['build']['binary']['sha256'],'nativeReportScope':d.name,'zedWorktreeScope':binary.parent.parent.parent.parent.name,'bridgeLog':log_summary(d/'native-bridge.log'),'bridgeAttempts':attempts,'noNewBuildOrBridgeExecuted':True}\nwith tempfile.NamedTemporaryFile(mode='w',dir=home/'Downloads',prefix='WP01-bridge-diagnosis-14.',suffix='.json',delete=False) as f:\n    json.dump(result,f,indent=2);f.write('\\n');print('Review before uploading:',f.name)\nprint('Retained native build and binary hashes verified. Bridge evidence directories:',len(attempts))\nPY\n)",
-    "requiredOwnerAction": "Read-only exact-run bridge diagnosis; verify retained successful build and binary hashes; return sanitized diagnostic. No rebuild or source rerun, no redownload, no acceptance replay.",
+    "commands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=d249612fb941e5fbbc4a9de24a75e432da4fa8a2\nPRIOR=e3be0da0dfadc1bf8fea6e325c55b4084d7b27d6\nZSHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBASE=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nZWORK=\"$BASE/ecc-wp01-zed.kNE0Yp/source\"\nPREV=\"$BASE/ecc-wp01-native-report-x84666er/report.json\"\nPREVHASH=0039bb8be8715a20eba503cc52d826e69de1019859968d4227c94b070b2a071f\ntest \"$(id -u)\" -ne 0\ntest \"$(stat -c '%u:%a' \"$BASE\")\" = \"$(id -u):700\"\ntest \"$(findmnt -n -o FSTYPE --target \"$BASE\")\" = ext4\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\nprintf '%s  %s\\n' \"$PREVHASH\" \"$PREV\" | sha256sum -c -\nprintf '%s  %s\\n' '69403dd003594482a2047222a63ba55db1e4bea34be3e3c1dcc33e61640096c8' \"$ZWORK/target/debug/zed\" | sha256sum -c -\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZSHA\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ZWORK\" rev-parse HEAD)\" = \"$ZSHA\"\ntest -z \"$(git -C \"$ZWORK\" status --porcelain --untracked-files=all)\"\nWORK=$(mktemp -d \"$BASE/ecc-wp01-source-worktree.XXXXXX\")/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nnpm run doctor -- \"$SHA\" \"$ZED\"\nLOG=$(mktemp \"$BASE/ecc-wp01-source-terminal.XXXXXX\")\nset +e\nnpm test -- \"$SHA\" \"$ZED\" \"$HIST\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized report: //p' \"$LOG\" | tail -n 1)\ntest -n \"$REPORT\" && test -s \"$REPORT\" || { echo 'STOP: missing source report'; exit 1; }\nDEST=$(mktemp \"$HOME/Downloads/WP01-source-15.XXXXXX.json\")\ncp -- \"$REPORT\" \"$DEST\"\nprintf 'Upload source report: %s\\n' \"$DEST\"\nsha256sum \"$DEST\"\ntest \"$RC\" -eq 0\npython3 - \"$DEST\" \"$SHA\" \"$ZSHA\" <<'PY'\nimport json,sys\nr=json.load(open(sys.argv[1]))\nassert r['repositories']['ecc']['commit']==sys.argv[2] and r['repositories']['zedEcc']['commit']==sys.argv[3]\nassert all(r[k]['status']=='passed' for k in ('build','deterministicTests','boot','cleanup'))\nassert r['deterministicTests']['passed']==371 and r['deterministicTests']['failed']==0 and r['deterministicTests']['skipped']==0\nPY\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\n# One new, explicitly invoked isolated bridge-only attempt; no Cargo or download.\nLOG=$(mktemp \"$BASE/ecc-wp01-bridge-terminal.XXXXXX\")\nset +e\npython3 scripts/wp01-native-resume.py \"$SHA\" \"$ZWORK\" \"$PRIOR\" \"$PREV\" \"$PREVHASH\" 2>&1 | tee \"$LOG\"\nRC=$?\nset -e\nREPORT=$(sed -n 's/^Sanitized bridge report: //p' \"$LOG\" | tail -n 1)\ntest -n \"$REPORT\" && test -s \"$REPORT\" || { echo 'STOP: missing bridge report; preserve private evidence'; exit 1; }\nDEST=$(mktemp \"$HOME/Downloads/WP01-bridge-15.XXXXXX.json\")\ncp -- \"$REPORT\" \"$DEST\"\nprintf 'Upload bridge report: %s\\nBridge exit: %s\\n' \"$DEST\" \"$RC\"\nsha256sum \"$DEST\"\ntest \"$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)\" = 1\ntest \"$RC\" -eq 0\ntest -z \"$(git status --porcelain)\"\ncd \"$HOME\"\ngit -C \"$ECC\" worktree remove \"$WORK\"\nrmdir \"$(dirname \"$WORK\")\"\nprintf 'Retain existing native worktree: %s\\n' \"$ZWORK\"\n)",
+    "requiredOwnerAction": "Qualify exact new ECC source, then run bridge-only qualification using retained successful Zed binary and reverified original build receipts. Return source and bridge-only reports. No recompilation/download/acceptance replay.",
     "outstandingGates": [
-      "Diagnose actual native GUI/bridge failure and verify genuine bridge on exact fresh executable",
-      "Post-bridge integrity and scoped compiler scratch cleanup",
+      "Exact changed ECC candidate regression",
+      "Retained build evidence and unchanged build logic verification; genuine native offline bridge and post-bridge integrity/cleanup",
       "Explicit integration approval and verified integration"
     ],
     "nativeCommands": null,
-    "nativeCommandsDeferred": true,
+    "nativeCommandsDeferred": false,
     "acceptanceCommands": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nSHA=7cbb45e24821b6be5cf4a32eb41b99448e8e16b1\nFP=2a7896e90e5dc8931a2513035432210de3a404024d621e8930bef7b18b805420\ntest \"$(id -u)\" -ne 0\ngit -C \"$ECC\" fetch origin delivery/wp01-reproducible-qualification\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$SHA\"\nWORK=$(mktemp -d /tmp/ecc-wp01.XXXXXX)/source\ngit -C \"$ECC\" worktree add --detach \"$WORK\" \"$SHA\"\ncd \"$WORK\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nif pgrep -f '[e]cc/controller/server\\.mjs' >/dev/null; then\n  echo 'ECC controller still present; stop through normal service/launch mechanism first.'; exit 1\nfi\nmkdir -p \"$HOME/Downloads\"\nREVIEW=$(mktemp \"$HOME/Downloads/WP01-baseline-preaccept.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$REVIEW\"\nnode -e 'const x=JSON.parse(require(\"fs\").readFileSync(process.argv[1])); if(x.status!==\"ready\"||x.fingerprint!==process.argv[2]||x.localBaselineAccepted!==false||x.productionAccepted!==false||x.dispatchAllowed!==false)process.exit(1)' \"$REVIEW\" \"$FP\"\nBACKUP=$(mktemp -d \"$HOME/WP01-baseline003-private.XXXXXX\")\nOUT=$(mktemp \"$HOME/Downloads/WP01-baseline-acceptance.XXXXXX.json\")\nprintf 'Private backup directory (retain locally): %s\\n' \"$BACKUP\"\nnode scripts/wp01-baseline.mjs accept \"$HIST\" \"$FP\" \"$FP\" \\\n  \"Owner explicitly approved exact reviewed Baseline 003 for local acceptance only; no production or source integration authorization.\" \"$BACKUP\" > \"$OUT\"\nPOST=$(mktemp \"$HOME/Downloads/WP01-baseline-verified.XXXXXX.json\")\nnode scripts/wp01-baseline.mjs review \"$HIST\" > \"$POST\"\nnode -e 'const fs=require(\"fs\"),c=require(\"crypto\"),a=JSON.parse(fs.readFileSync(process.argv[1])),b=JSON.parse(fs.readFileSync(process.argv[2])),fp=process.argv[3],backup=c.createHash(\"sha256\").update(fs.readFileSync(process.argv[4])).digest(\"hex\");if(![a,b].every(x=>x.status===\"accepted\"&&x.fingerprint===fp&&x.localBaselineAccepted===true&&x.productionAccepted===false&&x.dispatchAllowed===false&&x.stateBackupSha256===backup&&/^[a-f0-9]{64}$/.test(x.receiptHash))||a.receiptHash!==b.receiptHash)process.exit(1)' \"$OUT\" \"$POST\" \"$FP\" \"$BACKUP/state.sqlite\"\nprintf 'Upload acceptance: %s\\nUpload verification: %s\\n' \"$OUT\" \"$POST\"\nsha256sum \"$OUT\" \"$POST\"\nprintf 'Keep private backup, intent, and historical evidence intact.\\n'\n)",
     "acceptanceCommandsDeferred": true
   },
   "blockers": [
-    "Exact native build passed, offline_bridge RuntimeError, precise cause unavailable from sanitized report. Retained diagnostic needed before corrective action.",
-    "Bridge and post-bridge integrity/cleanup not qualified; WP02 ineligible."
+    "Prior native startup panic root cause confirmed; corrective checkout-relative asset mount and bridge-only runner implemented, actual native GUI/bridge not yet verified.",
+    "Exact changed ECC candidate full regression pending; WP02 ineligible."
   ],
-  "nextAction": "Read-only exact-run bridge diagnosis; verify retained successful build and binary hashes; return sanitized diagnostic. No rebuild or source rerun, no redownload, no acceptance replay.",
+  "nextAction": "Qualify exact new ECC source, then run bridge-only qualification using retained successful Zed binary and reverified original build receipts. Return source and bridge-only reports. No recompilation/download/acceptance replay.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
