@@ -54,7 +54,7 @@ assert all(checks.values())
 try{
  need(/^[a-f0-9]{40}$/.test(expected)&&/^[a-f0-9]{40}$/.test(expectedZed),'Exact candidate pins required');
  const ecc=resolve(fileURLToPath(new URL('..',import.meta.url))),zed=realpathSync(zedPath);
- need(git(ecc,'rev-parse','HEAD')===expected&&git(zed,'rev-parse','HEAD')===expectedZed&&git(ecc,'status','--porcelain')===''&&git(zed,'status','--porcelain')===''&&git(zed,'branch','--show-current')==='ecc/main','Candidate mismatch or dirty tree');
+ need(git(ecc,'rev-parse','HEAD')===expected&&git(zed,'rev-parse','HEAD')===expectedZed&&git(ecc,'status','--porcelain')===''&&git(zed,'status','--porcelain')===''&&(git(zed,'branch','--show-current')==='ecc/main'||git(zed,'branch','--show-current')===''&&JSON.parse(readFileSync(join(ecc,'docs/delivery/WP03-compatibility.json'),'utf8')).zedECC===expectedZed),'Candidate mismatch or dirty tree');
  report.repositories={ecc:expected,zed:expectedZed,clean:true};report.node=process.version;
  stage='prepare';
  const p=JSON.parse(readFileSync(join(ecc,'ecc/tests/fixtures/domain/garden-planner.json'),'utf8')),base=join(dir,'domain');

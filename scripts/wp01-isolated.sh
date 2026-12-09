@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
 mode=qualify
-if [ "${1:-}" = test ]; then mode=test; shift; fi
+case "${1:-}" in test|test-wp03) mode=$1; shift;; esac
 test "$#" -eq 3 || { echo 'Usage: npm run qualify:isolated -- <ECC SHA> <Zed checkout> <historical checkout>' >&2; exit 2; }
 sha=$1
 zed=$(realpath -e "$2")
@@ -16,7 +16,9 @@ hostmnt=$(readlink /proc/self/ns/mnt)
 hostpid=$(readlink /proc/self/ns/pid)
 common=$(git rev-parse --path-format=absolute --git-common-dir)
 case "$common" in "$protected"/*) ;; *) echo 'ECC Git directory outside protected root' >&2; exit 2;; esac
-case "$zed" in "$protected"/*) ;; *) echo 'Zed checkout outside protected root' >&2; exit 2;; esac
+if [ "$mode" != test-wp03 ]; then
+  case "$zed" in "$protected"/*) ;; *) echo 'Zed checkout outside protected root' >&2; exit 2;; esac
+fi
 base="$(realpath -e "$HOME")/.local/share/ecc-wp01-native"
 private_dir() {
   test -d "$1" && test ! -L "$1" && test "$(realpath -e "$1")" = "$1" &&
@@ -24,6 +26,13 @@ private_dir() {
 }
 test "$(id -u)" -ne 0
 private_dir "$base" || { echo 'Private persistent storage root required' >&2; exit 2; }
+if [ "$mode" = test-wp03 ]; then
+  test "$(dirname "$(dirname "$zed")")" = "$base" && test "$(basename "$zed")" = source && private_dir "$(dirname "$zed")" || { echo 'Expected private detached Zed worktree' >&2; exit 2; }
+  case "$(basename "$(dirname "$zed")")" in ecc-wp01-zed.*) ;; *) echo 'Unexpected Zed worktree directory' >&2; exit 2;; esac
+  test -z "$(git -C "$zed" branch --show-current)"
+  zcommon=$(git -C "$zed" rev-parse --path-format=absolute --git-common-dir)
+  case "$zcommon" in "$protected"/*) ;; *) echo 'Zed Git directory outside protected root' >&2; exit 2;; esac
+fi
 case "$(findmnt -n -o FSTYPE --target "$base")" in ext4|xfs|btrfs|f2fs|zfs) ;; *) echo 'Persistent storage required' >&2; exit 2;; esac
 case "$PWD" in "$protected"/*) echo 'Use detached qualification worktree outside protected root' >&2; exit 2;; esac
 test "$(dirname "$(dirname "$PWD")")" = "$base" && test "$(basename "$PWD")" = source &&

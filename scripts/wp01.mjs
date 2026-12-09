@@ -52,7 +52,7 @@ function repoInfo(dir){
   if(!dir||!isAbsolute(dir)||!existsSync(dir))return null;
   try{return {branch:git(dir,['branch','--show-current'])||null,commit:git(dir,['rev-parse','HEAD']),workingTreeClean:git(dir,['status','--porcelain','--untracked-files=all'])==='',originMatches:git(dir,['remote','get-url','origin']).replace(/\.git$/,'').replace(/^git@github\.com:/,'https://github.com/')==='https://github.com/osogroup-blair/'+(dir===root.replace(/\/$/,'')?'ECC':'zed-ecc')};}catch{return null;}
 }
-function inspect(expected,zedDir){
+function inspect(expected,zedDir,sourcePin=pin){
   const ecc=repoInfo(root.replace(/\/$/,'')),zed=repoInfo(zedDir);
   const missing=plans.filter(p=>!existsSync(join(root,p)));
   const untracked=plans.filter(p=>existsSync(join(root,p))&&run('git',['-C',root,'ls-files','--error-unmatch',p]).status!==0);
@@ -61,7 +61,7 @@ function inspect(expected,zedDir){
   const driver=run('bash',['scripts/selftest-driver.sh'],{cwd:root}).status===0;
   const blockers=[];
   if(!validSha(expected)||ecc?.commit!==expected||!ecc?.workingTreeClean||!ecc?.originMatches)blockers.push('ECC exact clean origin/commit not verified');
-  if(!zed?.workingTreeClean||!zed?.originMatches||zed?.commit!==pin.zedECC)blockers.push('Zed exact clean source pin not verified');
+  if(!zed?.workingTreeClean||!zed?.originMatches||zed?.commit!==sourcePin.zedECC)blockers.push('Zed exact clean source pin not verified');
   if(!nodeOK||python.status!==0||Object.values(toolChecks).some(v=>!v)||!driver)blockers.push('Dependency or driver integrity check failed');
   if(missing.length||untracked.length)blockers.push('Original tracked qualification plans missing; do not substitute guessed content');
   return {repositories:{ecc,zedEcc:zed?{...zed,binarySha256:null,binaryVerified:null,bridgeProtocolVersion:null}:null},environment:{node:process.versions.node,python:python.status===0?python.stdout.trim():null,browser:null,runtimeVersion:null,isolatedState:null},toolChecks,driverIntegrity:driver,missingPlans:missing,untrackedPlans:untracked,blockers};
@@ -70,7 +70,7 @@ function inspect(expected,zedDir){
 export function isolatedNetwork(host,current,devices,interfaces){
   return /^net:\[\d+\]$/.test(host||'')&&/^net:\[\d+\]$/.test(current||'')&&host!==current&&devices.length===1&&devices[0]==='lo'&&Object.keys(interfaces).every(n=>n==='lo')&&Array.isArray(interfaces.lo)&&interfaces.lo.every(i=>i.internal===true)&&interfaces.lo.some(i=>i.address==='127.0.0.1');
 }
-function isolation(zedDir){
+function isolation(zedDir,taskPair=false){
   const result={networkIsolated:false,mountNamespaceIsolated:false,pidNamespaceIsolated:false,sourceMountReadOnly:false,historicalRuntimeHidden:false,hostHomeReadOnly:false,namespaceUid:process.getuid?.()??null};
   try{
     const host=process.env.ECC_WP01_HOST_NETNS,current=readlinkSync('/proc/self/ns/net');
@@ -85,7 +85,8 @@ function isolation(zedDir){
     const ro=p=>{const r=run('findmnt',['-n','-o','OPTIONS','--target',p]);return r.status===0&&r.stdout.trim().split(',').includes('ro');};
     const within=(p,base)=>resolve(p).startsWith(resolve(base)+'/');
     const common=git(root,['rev-parse','--path-format=absolute','--git-common-dir']);
-    result.sourceMountReadOnly=within(common,protectedRoot)&&within(zedDir,protectedRoot)&&ro(protectedRoot)&&ro(common)&&ro(zedDir);
+    const zedScoped=taskPair?within(zedDir,join(process.env.HOME||'','.local/share/ecc-wp01-native'))&&within(git(zedDir,['rev-parse','--path-format=absolute','--git-common-dir']),protectedRoot):within(zedDir,protectedRoot);
+    result.sourceMountReadOnly=within(common,protectedRoot)&&zedScoped&&ro(protectedRoot)&&ro(common)&&ro(zedDir);
     const fs=run('findmnt',['-n','-o','FSTYPE','--target',hist]);
     result.historicalRuntimeHidden=within(hist,protectedRoot)&&fs.status===0&&fs.stdout.trim()==='tmpfs'&&ro(hist)&&readdirSync(hist).length===0;
     result.hostHomeReadOnly=!!process.env.HOME&&isAbsolute(process.env.HOME)&&ro(process.env.HOME);
@@ -131,13 +132,14 @@ async function smoke(cwd,env,logs,report){
   report.environment.runtimeVersion=version;
   return {status:healthy&&report.cleanup.status==='passed'?'passed':'failed',managedStart:healthy,managedStop:stopResult?.status==='stopped'};
 }
-async function qualify(expected,zedDir,sourceOnly=false){
-  const runId=randomUUID(),startedAt=new Date().toISOString(),pre=inspect(expected,zedDir);
-  const sandbox=isolation(zedDir);
+async function qualify(expected,zedDir,sourceOnly=false,taskPair=false){
+  const sourcePin=taskPair?JSON.parse(readFileSync(join(root,'docs/delivery/WP03-compatibility.json'),'utf8')):pin;
+  const runId=randomUUID(),startedAt=new Date().toISOString(),pre=inspect(expected,zedDir,sourcePin);
+  const sandbox=isolation(zedDir,taskPair);
   if(!Object.entries(sandbox).filter(([k])=>k!=='namespaceUid').every(([,v])=>v===true))pre.blockers.push('Full regression requires verified loopback-only network, PID and mount isolation; use npm run qualify:isolated');
   pre.environment.isolation=sandbox;
   const out=mkdtempSync(join(tmpdir(),'ecc-wp01-report-'));chmodSync(out,0o700);
-  const report={schemaVersion:'1.0',workPackage:'WP01',scope:sourceOnly?'source_test':'qualification',runId,startedAt,finishedAt:null,...pre,blockers:[...pre.blockers],build:{status:'not_run',commands:[]},deterministicTests:{status:'not_run',passed:null,failed:null,skipped:null,commands:[]},liveQualification:{required:false,status:'not_required',authorized:false,runIds:[],evidence:[],usage:null,rationale:'WP01 source and isolated boot only; historical acceptance separate'},exitCriteria:[],cleanup:{status:'not_run'},status:'blocked'};
+  const report={schemaVersion:'1.0',workPackage:taskPair?'WP03':'WP01',scope:sourceOnly?'source_test':'qualification',runId,startedAt,finishedAt:null,...pre,blockers:[...pre.blockers],build:{status:'not_run',commands:[]},deterministicTests:{status:'not_run',passed:null,failed:null,skipped:null,commands:[]},liveQualification:{required:false,status:'not_required',authorized:false,runIds:[],evidence:[],usage:null,rationale:taskPair?'WP03 deterministic source and isolated boot only; native task bootstrap separately qualified':'WP01 source and isolated boot only; historical acceptance separate'},exitCriteria:[],cleanup:{status:'not_run'},status:'blocked'};
   let scratch;
   try{
     if(!report.blockers.length){
@@ -199,6 +201,7 @@ async function main(){
   const [mode,a,b]=process.argv.slice(2);
   if(mode==='export-plans'){need(a&&b,'export-plans requires historical source and new private destination');const manifest=exportPlans(a,b);console.log(JSON.stringify(manifest,null,2));return 0;}
   if(['doctor','bootstrap','diagnostics'].includes(mode)){const info=inspect(a,b);console.log(JSON.stringify(info,null,2));return info.blockers.length?1:0;}
+  if(mode==='test-wp03')return qualify(a,b,true,true);
   if(mode==='qualify'||mode==='test')return qualify(a,b,mode==='test');
   throw Error('Expected doctor|bootstrap|diagnostics|qualify <ECC commit> <Zed checkout>, or export-plans <historical source> <new private destination>');
 }
