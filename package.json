@@ -15,7 +15,7 @@
     "doctor": "node scripts/wp01.mjs doctor",
     "diagnostics": "node scripts/wp01.mjs diagnostics",
     "qualify": "node scripts/wp01.mjs qualify",
-    "test:wp01": "node --test ecc/tests/wp01-tooling.test.mjs",
+    "test:wp01": "node --test ecc/tests/wp01-tooling.test.mjs ecc/tests/wp01-runtime.test.mjs",
     "export:wp01-plans": "node scripts/wp01.mjs export-plans",
     "qualify:isolated": "bash scripts/wp01-isolated.sh",
     "start:legacy": "bash scripts/start.sh",

@@ -2,8 +2,8 @@
 import {spawn} from 'node:child_process';
 import {createServer,createConnection} from 'node:net';
 import {once} from 'node:events';
-import {randomUUID,randomBytes} from 'node:crypto';
-import {mkdirSync,lstatSync,realpathSync,readFileSync,writeFileSync,readlinkSync} from 'node:fs';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
+import {mkdirSync,lstatSync,realpathSync,readFileSync,writeFileSync,readlinkSync,openSync,closeSync,fsyncSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {networkInterfaces} from 'node:os';
@@ -26,7 +26,11 @@ function scope(path){
 export function stopRequest(raw,token){
   return typeof raw==='string'&&/^[a-f0-9]{64}$/.test(token)&&raw==='stop '+token+'\n';
 }
-function write(path,value){writeFileSync(path,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});}
+function write(path,value){
+  const fd=openSync(path,'wx',0o600);
+  try{writeFileSync(fd,JSON.stringify(value,null,2)+'\n');fsyncSync(fd);}finally{closeSync(fd);}
+  const parent=openSync(dirname(path),'r');try{fsyncSync(parent);}finally{closeSync(parent);}
+}
 async function start(path){
   scope(path);
   mkdirSync(path,{mode:0o700}); // Never adopt or overwrite an existing runtime.
@@ -42,6 +46,7 @@ async function start(path){
       if(input.length>70){socket.destroy();return;}
       if(!input.includes('\n'))return;
       if(requested||!child||!stopRequest(input,intent.token)){socket.destroy();return;}
+      try{write(join(path,'stop-intent.json'),{schemaVersion:'1.0',runId:intent.runId,action:'stop'});}catch{socket.destroy();return;}
       requested=true;waiter=socket;socket.removeAllListeners('data');child.kill('SIGTERM');
     });
   });
@@ -76,9 +81,9 @@ async function stop(path){
     sock.on('end',()=>{try{ok(JSON.parse(raw))}catch(e){no(e)}});
   });
   need(result.runId===intent.runId&&result.status==='stopped'&&result.controllerExitCode===0&&result.signal===null,'Stop outcome uncertain');
-  const persisted=JSON.parse(readFileSync(join(path,'result.json'),'utf8'));
+  const bytes=readFileSync(join(path,'result.json')),persisted=JSON.parse(bytes);
   need(JSON.stringify(persisted)===JSON.stringify(result),'Stop receipt mismatch');
-  console.log(JSON.stringify({status:result.status,controllerExitCode:result.controllerExitCode,signal:result.signal}));
+  console.log(JSON.stringify({status:result.status,runId:result.runId,controllerExitCode:result.controllerExitCode,signal:result.signal,receiptSha256:createHash('sha256').update(bytes).digest('hex')}));
   return 0;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

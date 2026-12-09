@@ -113,15 +113,23 @@ async function smoke(cwd,env,logs,report){
   }catch{}finally{
     if(url&&child.exitCode===null&&child.signalCode===null){
       const r=run('npm',['--silent','run','stop','--',state],{cwd,env:managedEnv,timeout:50000});
-      try{const result=JSON.parse(r.stdout);if(r.status===0&&result.status==='stopped'&&result.controllerExitCode===0&&result.signal===null)stopResult=result;}catch{}
+      try{
+        const result=JSON.parse(r.stdout),receipt=regularFile(state,'result.json'),intent=regularFile(state,'stop-intent.json');
+        const saved=JSON.parse(receipt),stop=JSON.parse(intent);
+        if(r.status===0&&result.status==='stopped'&&result.controllerExitCode===0&&result.signal===null&&saved.runId===result.runId&&saved.status==='stopped'&&saved.controllerExitCode===0&&saved.signal===null&&stop.runId===saved.runId&&stop.action==='stop'&&sha(receipt)===result.receiptSha256){
+          writeFileSync(join(logs,'managed-runtime-receipt.json'),receipt,{flag:'wx',mode:0o600});
+          writeFileSync(join(logs,'managed-runtime-stop-intent.json'),intent,{flag:'wx',mode:0o600});
+          stopResult={...result,stopIntentSha256:sha(intent)};
+        }
+      }catch{}
     }
     if(!stopResult&&child.exitCode===null&&child.signalCode===null){forced=true;child.kill('SIGTERM');}
     const timer=setTimeout(()=>{forced=true;child.kill('SIGKILL');},10000);
     const [code,signal]=await closed;clearTimeout(timer);closeSync(fd);
-    report.cleanup={status:stopResult&&!forced&&code===0&&!signal?'passed':'uncertain',controllerExitCode:stopResult?.controllerExitCode??null,supervisorExitCode:code,signal};
+    report.cleanup={status:stopResult&&!forced&&code===0&&!signal?'passed':'uncertain',controllerExitCode:stopResult?.controllerExitCode??null,supervisorExitCode:code,signal,managedReceipt:stopResult?{runId:stopResult.runId,receiptSha256:stopResult.receiptSha256,stopIntentSha256:stopResult.stopIntentSha256}:null};
   }
   report.environment.runtimeVersion=version;
-  return {status:healthy&&report.cleanup.status==='passed'?'passed':'failed',managedStart:true,managedStop:stopResult?.status==='stopped'};
+  return {status:healthy&&report.cleanup.status==='passed'?'passed':'failed',managedStart:healthy,managedStop:stopResult?.status==='stopped'};
 }
 async function qualify(expected,zedDir,sourceOnly=false){
   const runId=randomUUID(),startedAt=new Date().toISOString(),pre=inspect(expected,zedDir);
@@ -177,7 +185,7 @@ async function qualify(expected,zedDir,sourceOnly=false){
   }catch{report.blockers.push('Qualification stage interrupted or failed; inspect private logs');}
   finally{
     if(scratch&&report.cleanup.status!=='uncertain')try{rmSync(scratch,{recursive:true,force:true});if(report.cleanup.status==='not_run')report.cleanup={status:'passed'};}catch{report.cleanup={status:'uncertain'};}
-    report.exitCriteria=[{id:'source-preflight',status:pre.blockers.length?'blocked':'passed'},{id:'deterministic-suite',status:report.deterministicTests.status},{id:'isolated-boot',status:report.boot?.status||'not_run'},{id:'zed-binary-provenance',status:'not_run'},{id:'baseline-003-acceptance',status:'not_run'}];
+    report.exitCriteria=[{id:'source-preflight',status:pre.blockers.length?'blocked':'passed'},{id:'source-build',status:report.build.status},{id:'deterministic-suite',status:report.deterministicTests.status},{id:'isolated-boot',status:report.boot?.status||'not_run'},{id:'managed-lifecycle',status:report.boot?.status==='passed'&&report.cleanup.status==='passed'?'passed':report.boot?'failed':'not_run'},{id:'zed-binary-provenance',status:'not_run'},{id:'baseline-003-acceptance',status:'not_run'}];
     report.blockers.push('Native binary provenance and historical Baseline 003 acceptance not demonstrated by this increment');
     report.status=report.cleanup.status==='uncertain'?'uncertain':report.build.status==='failed'||report.deterministicTests.status==='failed'||report.boot?.status==='failed'?'failed':'blocked';
     report.finishedAt=new Date().toISOString();
