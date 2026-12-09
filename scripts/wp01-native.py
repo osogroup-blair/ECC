@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 ROOT = Path(__file__).resolve().parents[1]
 PIN = json.loads((ROOT / 'docs/delivery/WP01-compatibility.json').read_text())
 DRIVER = ROOT / 'ecc/integrations/qualification/ecc-isolated-zed-preflight-v0.7.2a1.py'
+command_prefix = runpy.run_path(str(ROOT / 'scripts/wp01-native-isolation.py'))['command_prefix']
 
 def need(condition, reason):
     if not condition:
@@ -96,7 +97,7 @@ def main():
     st = zed.parent.stat()
     need(st.st_uid == os.getuid() and stat.S_IMODE(st.st_mode) == 0o700 and os.getuid() != 0, 'Private unprivileged build scope required')
     out = Path(tempfile.mkdtemp(prefix='ecc-wp01-native-report-', dir='/tmp'))
-    report = {'schemaVersion':'1.0','workPackage':'WP01','runId':str(uuid.uuid4()),'startedAt':datetime.now(timezone.utc).isoformat(),'scope':'fresh_candidate_binary_only','ecc':expected,'zed':PIN['zedECC'],'status':'blocked','build':{'status':'not_run'},'bridge':{'status':'not_run'},'installedHistoricalBinaryVerified':False,'liveInference':False}
+    report = {'schemaVersion':'1.0','workPackage':'WP01','runId':str(uuid.uuid4()),'startedAt':datetime.now(timezone.utc).isoformat(),'scope':'fresh_candidate_binary_only','ecc':expected,'zed':PIN['zedECC'],'status':'blocked','build':{'status':'not_run'},'bridge':{'status':'not_run'},'installedHistoricalBinaryVerified':False,'liveInference':False,'preflightStage':'source_and_cache_checks'}
     try:
         source(ROOT, expected, 'ECC')
         source(zed, PIN['zedECC'], 'zed-ecc')
@@ -111,18 +112,21 @@ def main():
         need(cargo_home.is_dir() and rustup_home.is_dir(), 'Existing Rust caches/toolchain required')
         need(not any((cargo_home / name).exists() for name in ('config','config.toml','credentials','credentials.toml')), 'External Cargo config or credentials present; inspect locally before build')
         rustup = shutil.which('rustup')
-        need(rustup and shutil.which('unshare'), 'Rustup or network isolation unavailable')
+        need(rustup and os.access('/usr/bin/bwrap', os.X_OK) and shutil.which('ip'), 'Rustup or Bubblewrap network isolation unavailable')
         toolchain = PIN['zedSourceContract']['rustToolchain']
         env = {'PATH':os.environ['PATH'],'HOME':str(zed.parent),'CARGO_HOME':str(cargo_home),'RUSTUP_HOME':str(rustup_home),'CARGO_NET_OFFLINE':'true','CARGO_TARGET_DIR':str(zed/'target'),'LANG':'C.UTF-8'}
-        isolated = ['unshare','--user','--map-current-user','--net','--']
+        report['preflightStage'] = 'isolated_toolchain'
+        isolated = command_prefix(zed, cargo_home)
         rust = run(isolated+[rustup,'run',toolchain,'rustc','--version','--verbose'],zed,env)
         cargo = run(isolated+[rustup,'run',toolchain,'cargo','--version'],zed,env)
         need(rust.splitlines()[0].startswith('rustc '+toolchain+' ') and cargo.startswith('cargo '+toolchain+' '), 'Pinned toolchain not installed')
+        report['isolation'] = {'backend':'bubblewrap','toolchainNetworkVerified':True}
+        report['preflightStage'] = 'build_intent'
         lock = digest(zed/'Cargo.lock')
         args = isolated+[rustup,'run',toolchain,'cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json']
         # Persist bounded build intent before launch. No automatic retry.
         with (out/'build-intent.json').open('x') as f:
-            json.dump({'ecc':expected,'zed':PIN['zedECC'],'cargoLockSha256':lock,'toolchain':toolchain,'argv':['cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json'],'timeoutSeconds':14400},f)
+            json.dump({'ecc':expected,'zed':PIN['zedECC'],'cargoLockSha256':lock,'toolchain':toolchain,'argv':['cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json'],'timeoutSeconds':14400,'isolationBackend':'bubblewrap'},f)
             f.flush();os.fsync(f.fileno())
         dfd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)
         try: os.fsync(dfd)
@@ -155,10 +159,12 @@ def main():
         need(digest(zed/'Cargo.lock') == lock, 'Lockfile changed')
         identity = safe_binary(binary)
         report['build'].update({'status':'passed','freshArtifact':True,'binary':identity})
+        report['preflightStage'] = 'offline_bridge'
         report['bridge'] = bridge_probe(zed,binary,out)
         need(safe_binary(binary) == identity, 'Executable changed after bridge probe')
         source(ROOT,expected,'ECC')
         source(zed,PIN['zedECC'],'zed-ecc')
+        report['preflightStage'] = 'complete'
         report['status']='passed'
     except Exception:
         # Details are deliberately local; never export raw Cargo/bridge logs.
