@@ -1,6 +1,7 @@
 // Actual non-inference OS boundary qualification. No arbitrary child argv, no provider.
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,lstatSync,realpathSync,existsSync,readlinkSync} from 'node:fs';
 import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {openDomain} from '../ecc/controller/project-domain.mjs';
@@ -52,7 +53,7 @@ assert all(checks.values())
 `;
 try{
  need(/^[a-f0-9]{40}$/.test(expected)&&/^[a-f0-9]{40}$/.test(expectedZed),'Exact candidate pins required');
- const ecc=resolve(new URL('..',import.meta.url).pathname),zed=realpathSync(zedPath);
+ const ecc=resolve(fileURLToPath(new URL('..',import.meta.url))),zed=realpathSync(zedPath);
  need(git(ecc,'rev-parse','HEAD')===expected&&git(zed,'rev-parse','HEAD')===expectedZed&&git(ecc,'status','--porcelain')===''&&git(zed,'status','--porcelain')===''&&git(zed,'branch','--show-current')==='ecc/main','Candidate mismatch or dirty tree');
  report.repositories={ecc:expected,zed:expectedZed,clean:true};report.node=process.version;
  stage='prepare';
@@ -80,7 +81,8 @@ try{
  // Durable one-shot probe intent; this is not native session or inference authorization.
  write(join(dir,'probe-intent.json'),{runId:report.runId,assignmentId:a.assignmentId,stagedReceiptHash:s.receiptHash,argvHash:hash(argv),kind:'deterministic_probe_intent'});
  const r=spawnSync(bwrap,argv,{encoding:'utf8',timeout:20000,maxBuffer:65536,env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'}});
- report.sandbox={exitCode:r.status,signal:r.signal,started:!r.error,timeout:r.error?.code==='ETIMEDOUT'};
+ report.sandbox={exitCode:r.status,signal:r.signal,launchStatus:r.error?.code==='ENOENT'?'not_started':r.error||r.signal?'uncertain':'exited',timeout:r.error?.code==='ETIMEDOUT'};
+ if(r.stderr)writeFileSync(join(dir,'probe-stderr.log'),r.stderr,{flag:'wx',mode:0o600,flush:true});
  if(r.stdout){try{report.sandbox.checks=JSON.parse(r.stdout)}catch{}}
  need(!r.error&&r.status===0&&r.signal===null&&Object.keys(report.sandbox.checks??{}).length===12&&Object.values(report.sandbox.checks).every(v=>v===true),'OS sandbox checks failed');
  stage='postcheck';
@@ -91,6 +93,6 @@ try{
  report.replayRejected=true;svc.abandon(p.projectId,a.assignmentId,'Deterministic probe complete; no native dispatch');
  report.disposition=svc.inspectNative(p.projectId,a.assignmentId).disposition;
  need(report.disposition==='abandoned','Disposition not persisted');report.status='passed';
-}catch(e){report.failedStage=stage;report.status=report.sandbox?.timeout?'uncertain':'blocked';report.failure=e?.code==='ENOENT'?'required file or tool missing':'boundary verification did not pass';}
+}catch(e){report.failedStage=stage;report.status=report.sandbox?.launchStatus==='uncertain'?'uncertain':'blocked';report.failure=e?.code==='ENOENT'?'required file or tool missing':'boundary verification did not pass';}
 finally{svc?.close();report.finishedAt=new Date().toISOString();write(join(dir,'report.json'),report);console.log('Sanitized WP03 boundary report: '+join(dir,'report.json'));console.log('Status: '+report.status);}
 process.exitCode=report.status==='passed'?0:1;
