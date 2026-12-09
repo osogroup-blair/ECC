@@ -63,3 +63,18 @@ test('Write scope requires edit tool; read-only validation cannot change files',
  const before=scopedSnapshot(x.source,x.scope),after=before.map(e=>e.path==='beds/seed.txt'?{...e,size:99}:e);
  assert.throws(()=>candidateDiff(before,after,{...x.scope,writePaths:[],tools:['read']}),/outside authorized/);
 });
+
+test('Native session intent is bound to staged assignment and durable across reopen',t=>{
+ const x=setup(t),a=x.assignment.assignmentId,p=x.p.projectId;
+ assert.throws(()=>x.svc.nativeTask(p,x.h,a),/No active staged/);
+ x.stage();const task=x.svc.nativeTask(p,x.h,a),ev={kind:'intent',expectedHead:null,operationId:'create-1',operation:'create',binding:{instanceId:'fixture-instance',taskHash:task.taskHash,mode:'authorized_task_v1'},evidenceHash:task.taskHash};
+ assert.equal(task.dispatchAllowed,false);
+ assert.throws(()=>x.svc.recordNativeSession(p,x.h,a,{...ev,binding:{...ev.binding,taskHash:'a'.repeat(64)}}),/task hash mismatch/);
+ const r=x.svc.recordNativeSession(p,x.h,a,ev);assert.equal(r.dispatchAllowed,false);
+ x.reopen();assert.equal(x.svc.nativeTask(p,x.h,a).session.head,r.session.head);
+ assert.equal(x.svc.nativeTask(p,x.h,a).session.pending.operationId,'create-1');
+ assert.throws(()=>x.svc.recordNativeSession(p,x.h,a,ev),/Stale/);
+ const n=x.svc.recordNativeSession(p,x.h,a,{kind:'interrupt',expectedHead:r.session.head,evidenceHash:task.taskHash});
+ assert.equal(n.session.state,'uncertain');x.reopen();assert.equal(x.inspect().session.state,'uncertain');
+ assert.throws(()=>x.svc.recordNativeSession(p,x.h,a,{...ev,expectedHead:n.session.head}),/replay/);
+});

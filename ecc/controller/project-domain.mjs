@@ -4,6 +4,7 @@ import {lstatSync,realpathSync,openSync,closeSync,fstatSync,readSync,writeFileSy
 import {join,resolve,dirname,basename} from 'node:path';
 import {VERSION,need,id,digest,sha,hash,canonical,pathOk,compilePlan,narrowScope} from '../contracts/engineering-domain.mjs';
 import {scopedSnapshot,materializeCandidate,candidatePath,fullSnapshot,candidateDiff} from './native-workspace.mjs';
+import {initialSession,taskEnvelope,applySession} from './native-session.mjs';
 const MAX=512*1024;
 const deny={dispatchAllowed:false,productionAccepted:false,promotionAuthorized:false,runtimePermissionsEnforced:false};
 function dir(p){need(resolve(p)===p&&realpathSync(p)===p&&lstatSync(p).isDirectory(),'Unsafe directory');return p}
@@ -44,11 +45,16 @@ function journal(db,projectId){
   }else if(e.kind==='native_reservation'){
    const a=assignments.get(x.assignmentId);
    need(a&&a.planHash===current?.planHash&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&!nativeRuns.has(x.assignmentId)&&hash(x.body)===x.intentHash&&x.body.assignmentId===x.assignmentId&&x.body.projectId===projectId&&x.body.planHash===x.planHash&&x.body.authorizationId===a.body.authorizationId&&x.body.scopeHash===hash(a.body.scope)&&x.body.manifestHash===hash(x.body.manifest),'Native reservation integrity mismatch');
-   nativeRuns.set(x.assignmentId,{reservation:x,staged:null});
+   nativeRuns.set(x.assignmentId,{reservation:x,staged:null,session:initialSession()});
   }else if(e.kind==='native_staged'){
    const r=nativeRuns.get(x.assignmentId);
    need(r&&!r.staged&&!outcomes.has(x.assignmentId)&&r.reservation.planHash===x.planHash&&hash(x.body)===x.receiptHash&&x.body.intentHash===r.reservation.intentHash&&x.body.assignmentId===x.assignmentId&&x.body.manifestHash===r.reservation.body.manifestHash,'Native staging receipt mismatch');
    r.staged=x;
+  }else if(e.kind==='native_session_transition'){
+   const r=nativeRuns.get(x.assignmentId),a=assignments.get(x.assignmentId);
+   need(r?.staged&&a&&a.planHash===current?.planHash&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&x.taskHash===taskEnvelope(a,r).taskHash,'Native transition assignment mismatch');
+   if(x.transition.kind==='intent'&&x.transition.operation==='create')need(x.transition.binding.taskHash===x.taskHash,'Native task hash mismatch');
+   r.session=applySession(r.session,x.transition);
   }else if(e.kind==='outcome'){
    const a=assignments.get(x.assignmentId);need(a&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&hash(x.body)===x.receiptHash&&x.body.assignmentId===x.assignmentId,'Outcome integrity mismatch');
    if(x.body.status==='deterministic_verified')need(a.body.role==='evidence_verification'&&x.body.path===a.body.check.path&&x.body.artifactHash===a.body.check.sha256&&sha(Buffer.from(x.body.bytes,'base64'))===x.body.artifactHash,'Archived artifact mismatch');
@@ -135,10 +141,26 @@ export function openDomain(managedRoot){
    return {assignmentId,intentHash:r.intentHash,receiptHash,candidate,manifestHash:body.manifestHash,...deny};
   });
  }
+ function nativeTask(projectId,planHash,assignmentId){
+  const j=journal(db,projectId);currentOnDisk(j,planHash);const a=j.assignments.get(assignmentId),r=j.nativeRuns.get(assignmentId);
+  need(a&&a.planHash===planHash&&r?.staged&&!j.outcomes.has(assignmentId),'No active staged native candidate');
+  return {...taskEnvelope(a,r),session:r.session,...deny};
+ }
+ // Record-only API; not an authorization to call a bridge. The future runtime must
+ // verify the native capability, sandbox and transport before making any RPC.
+ function recordNativeSession(projectId,planHash,assignmentId,transition){return tx(db,()=>{
+  const j=journal(db,projectId);currentOnDisk(j,planHash);const a=j.assignments.get(assignmentId),r=j.nativeRuns.get(assignmentId);
+  need(a&&a.planHash===planHash&&r?.staged&&!j.outcomes.has(assignmentId),'No active staged native candidate');
+  const {taskHash}=taskEnvelope(a,r);
+  if(transition.kind==='intent'&&transition.operation==='create')need(transition.binding.taskHash===taskHash,'Native task hash mismatch');
+  const session=applySession(r.session,transition);
+  append(db,j,projectId,'native_session_transition',{planHash,assignmentId,taskHash,transition});
+  return {taskHash,session,...deny};
+ })}
  function inspectNative(projectId,assignmentId){
   const j=journal(db,projectId),r=j.nativeRuns.get(assignmentId);need(r,'Unknown native reservation');
   const disposition=j.outcomes.get(assignmentId)?.body.status??null;
-  return {status:r.staged?'staged':'staging_uncertain',reservation:r.reservation,staged:r.staged,disposition,...deny};
+  return {status:r.staged?'staged':'staging_uncertain',reservation:r.reservation,staged:r.staged,session:r.session,disposition,...deny};
  }
  function inspectNativeCandidate(projectId,planHash,assignmentId){
   const j=journal(db,projectId),p=currentOnDisk(j,planHash);const a=j.assignments.get(assignmentId),r=j.nativeRuns.get(assignmentId);
@@ -168,7 +190,7 @@ export function openDomain(managedRoot){
   return {assignmentId,body:a.body,outcome:o?{receiptHash:o.receiptHash,body:o.body}:null,...deny};
  }
  function history(projectId){return journal(db,projectId).history.map(e=>({eventHash:e.eventHash,seq:e.seq,kind:e.kind,time:e.time,planHash:e.data.planHash,assignmentId:e.data.assignmentId??null,receiptHash:e.data.receiptHash??null}))}
- return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,prepareNative,inspectNative,inspectNativeCandidate,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
+ return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,prepareNative,nativeTask,recordNativeSession,inspectNative,inspectNativeCandidate,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
 }
 // Historical compatibility only. Baseline 003's legacy receipt lacks a project ID;
 // bind it to the requested project through the verified archived predecessor.
