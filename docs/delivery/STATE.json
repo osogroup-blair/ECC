@@ -1083,7 +1083,7 @@
     {
       "id": "WP03",
       "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP03-2026-12-09-05.md",
+      "handoff": "docs/delivery/handoffs/WP03-2026-12-09-06.md",
       "implementationCommits": {
         "ECC": [
           "fc657b5ea2c16b1fefc1e478df596c0582b3e2b4",
@@ -1096,7 +1096,7 @@
         "zedECC": []
       },
       "qualification": {
-        "status": "awaiting_session_journal_deterministic_qualification",
+        "status": "increment_2a_deterministic_qualification_passed",
         "candidate": {
           "ECC": "946da4196f259957998abb0bb5080400ee6f1636",
           "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
@@ -1119,10 +1119,10 @@
           },
           "remoteBlobMatch": true
         },
-        "fullSuite": "not_run_on_new_candidate",
+        "fullSuite": "passed",
         "expectedTotal": 404,
         "expectedFiles": 66,
-        "osBoundary": "passed_on_increment_1_regression_pending",
+        "osBoundary": "passed",
         "liveNative": "not_run",
         "nativeBuild": "not_required_for_this_increment",
         "historical": "retained_not_requalified",
@@ -1295,15 +1295,122 @@
             "syntax": "Node syntax check on exact session module; V8 module-normalized parses on four changed JS files",
             "liveInference": false
           },
-          "fullSuite": "not_run",
+          "fullSuite": "passed",
           "expectedTotal": 404,
           "expectedFiles": 66,
           "expectedJavaScriptFiles": 58,
           "expectedPythonFiles": 8,
-          "sqliteIntegration": "not_run",
-          "boundaryRegression": "not_run",
+          "sqliteIntegration": "passed",
+          "boundaryRegression": "passed",
           "nativeMode": "not_implemented",
-          "liveNative": "not_run"
+          "liveNative": "not_run",
+          "ownerSource": {
+            "status": "passed",
+            "scope": "source_test",
+            "candidate": {
+              "ECC": "946da4196f259957998abb0bb5080400ee6f1636",
+              "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+            },
+            "runId": "bac0dc10-42b5-4186-b298-e4e63b17e088",
+            "startedAt": "2026-12-09T19:10:21.122Z",
+            "finishedAt": "2026-12-09T19:10:46.316Z",
+            "reportSha256": "a3a4bce0f958460820793d7554fa004ba9e0d3379ca8538d3784ff4df52dea52",
+            "reportBytes": 34963,
+            "reportHashRecomputed": true,
+            "outerExitCode": 0,
+            "node": "24.21.0",
+            "python": "3.14.4",
+            "runtimeVersion": "1.0.0-alpha.7g.6c",
+            "cleanRepositories": true,
+            "originMatches": true,
+            "driverIntegrity": true,
+            "build": "passed",
+            "syntax": {
+              "javascript": 115,
+              "python": 82,
+              "shell": 3
+            },
+            "suite": {
+              "files": 66,
+              "javascriptFiles": 58,
+              "pythonFiles": 8,
+              "passed": 404,
+              "failed": 0,
+              "skipped": 0,
+              "cancelled": 0,
+              "todo": 0,
+              "allFileCommandsPassed": true,
+              "remoteInventoryMatched": true
+            },
+            "sessionTestsPassed": 11,
+            "workspaceTestsPassed": 11,
+            "domainTestsPassed": 11,
+            "sqliteIntegration": "passed",
+            "isolationChecksPassed": 6,
+            "managedLifecycle": "passed",
+            "cleanup": "passed",
+            "managedReceipt": {
+              "runId": "ae15cd9b-3d04-4895-a681-2b9c54c42061",
+              "receiptSha256": "88a0a19b1c269f74d4ed33055bd96574ea671c06a64df786dd17feaae78f4634",
+              "stopIntentSha256": "b70b9a71832f1831a2a31259614d2630b689110d0f37e7b913dce9f63088cf4b"
+            },
+            "overallReportStatus": "blocked",
+            "scopeExclusions": "Native binary provenance and historical Baseline 003 acceptance not demonstrated by this increment; live inference not required for record-only scope."
+          },
+          "ownerBoundary": {
+            "status": "passed",
+            "scope": "deterministic_os_boundary",
+            "candidate": {
+              "ECC": "946da4196f259957998abb0bb5080400ee6f1636",
+              "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+            },
+            "runId": "4ba22e49-aa04-46c3-924e-23ed780ccdce",
+            "startedAt": "2026-12-09T19:10:46.370Z",
+            "finishedAt": "2026-12-09T19:10:46.468Z",
+            "reportSha256": "d2095ef38cb60a23702b13f8cb89482aba4693a09b87eee155e1d598b9a0520d",
+            "reportBytes": 1643,
+            "reportHashRecomputed": true,
+            "outerExitCode": 0,
+            "node": "24.21.0",
+            "cleanRepositories": true,
+            "assignment": {
+              "id": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+              "intentHash": "ae924bc647b3f0a62c9eb746b7f276a94d939ba1695c87faef12f38efef61150",
+              "stagedReceiptHash": "ff1463dd97ab4873b0389535b9dd86e325d6d56403c9641520822a55aeeba380",
+              "manifestHash": "c9fad62a77097c6290bc6209cf3c776dae1a96a3c0174aca707f3d3ae8858afe"
+            },
+            "sandbox": {
+              "exitCode": 0,
+              "signal": null,
+              "launchStatus": "exited",
+              "timeout": false,
+              "checks": {
+                "authorizedRead": true,
+                "egressDenied": true,
+                "hostHomeHidden": true,
+                "loopbackOnly": true,
+                "mountNamespace": true,
+                "networkNamespace": true,
+                "outOfScopeReadDenied": true,
+                "pidNamespace": true,
+                "protectedWriteDenied": true,
+                "registeredSourceHidden": true,
+                "rootWriteDenied": true,
+                "twoAuthorizedWrites": true
+              }
+            },
+            "changedPaths": [
+              "beds/second.txt",
+              "beds/seed.txt"
+            ],
+            "finalManifestHash": "0db4dcf7a59c520490b944fd48ad2e27f5b83f3925fa61dd3ed9d5c557f4a38c",
+            "registeredSourceUnchanged": true,
+            "replayRejected": true,
+            "disposition": "abandoned",
+            "liveInference": false,
+            "nativeSession": false,
+            "qualificationOnly": true
+          }
         }
       },
       "readiness": {
@@ -1371,7 +1478,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-09-05.md",
+  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-09-06.md",
   "pendingDelivery": {
     "package": "WP03",
     "status": "partial",
@@ -1395,12 +1502,11 @@
       "ecc/tests/native-session.test.mjs": "551b8618cde93370eeb458f04a44a4e43c45866c"
     },
     "compatibility": "Zed unchanged in preparation increment; legacy smoke mode not relaxed",
-    "handoff": "docs/delivery/handoffs/WP03-2026-12-09-05.md",
+    "handoff": "docs/delivery/handoffs/WP03-2026-12-09-06.md",
     "qualificationCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nSHA=946da4196f259957998abb0bb5080400ee6f1636\nZED_SHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBRANCH=delivery/wp03-native-engine\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ngit -C \"$ECC\" merge-base --is-ancestor \"$BASE\" HEAD\ngit -C \"$ECC\" diff --quiet \"$BASE\" HEAD -- . ':(exclude)docs/delivery/**'\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_SHA\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_SHA\"\ngit -C \"$ECC\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nREPORTS=\"$(realpath -e \"$HOME\")/Downloads/ECC-Reports\"\nfor DIR in \"$ROOT\" \"$REPORTS\"; do\n    test -d \"$DIR\" && test ! -L \"$DIR\"\n    test \"$(realpath -e \"$DIR\")\" = \"$DIR\"\n    test \"$(stat -c '%u:%a' \"$DIR\")\" = \"$(id -u):700\"\ndone\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$REPORTS/WP03-session.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$SHA\"\ntest -z \"$(git status --porcelain)\"\nset +e\nnpm run qualify:isolated -- test \"$SHA\" \"$ZED\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo \"Missing or unexpected source report\"; exit 1;; esac\ninstall -m 600 \"$SOURCE\" \"$OUT/WP03-source-report.json\"\nsha256sum \"$OUT/WP03-source-report.json\" >\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\nset +e\nnode scripts/wp03-boundary-probe.mjs \"$SHA\" \"$ZED\" \"$ZED_SHA\" \"$ROOT\" >\"$Q/boundary-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Boundary exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nBOUNDARY=\"$(sed -n 's/^Sanitized WP03 boundary report: //p' \"$Q/boundary-console.log\" | tail -n 1)\"\ncase \"$BOUNDARY\" in \"$ROOT\"/ecc-wp03-boundary.*/report.json) ;; *) echo \"Missing or unexpected boundary report\"; exit 1;; esac\ninstall -m 600 \"$BOUNDARY\" \"$OUT/WP03-boundary-report.json\"\nsha256sum \"$OUT/WP03-boundary-report.json\" >>\"$OUT/report-hashes.txt\"\ncat \"$OUT/report-hashes.txt\"\nif test \"$rc\" -ne 0; then\n  python3 - \"$BOUNDARY\" <<'PY'\nfrom pathlib import Path\nimport hashlib, re, sys\np = Path(sys.argv[1]).parent / \"probe-stderr.log\"\nif p.is_file() and not p.is_symlink():\n    b = p.read_bytes()\n    print(\"Stderr SHA-256:\", hashlib.sha256(b).hexdigest())\n    print(re.sub(r\"/[^\\s\\\"'<>;,()]+\", \"<path>\", b.decode(\"utf-8\", errors=\"replace\"))[:8000])\nelse:\n    print(\"Retained stderr unavailable\")\nPY\nfi\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0\n)",
     "integrationApproval": false,
     "productionDeploymentAuthorized": false,
     "outstandingGates": [
-      "Owner deterministic full source regression (expected 404/66), SQLite native journal integration test and actual boundary regression against new candidate.",
       "Actual versioned native task mode in Zed, authenticated RPC/capability bindings, live session/event/cancel/restore and uncertainty reconciliation (ECC record-only journal implemented)",
       "OS-isolated genuine Zed runtime with controlled Router proxy and command/tool scope enforcement",
       "Explicit native transport configuration with actual OSO request/cost accounting and budgets",
@@ -1567,6 +1673,115 @@
         "dependency": "verbatim used hash/digest/need exports excerpt from engineering-domain.mjs with actual node:crypto; full dependency and SQLite integration not executed",
         "syntax": "Node syntax check on exact session module; V8 module-normalized parses on four changed JS files",
         "liveInference": false
+      },
+      "sessionJournalOwner": {
+        "source": {
+          "status": "passed",
+          "scope": "source_test",
+          "candidate": {
+            "ECC": "946da4196f259957998abb0bb5080400ee6f1636",
+            "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+          },
+          "runId": "bac0dc10-42b5-4186-b298-e4e63b17e088",
+          "startedAt": "2026-12-09T19:10:21.122Z",
+          "finishedAt": "2026-12-09T19:10:46.316Z",
+          "reportSha256": "a3a4bce0f958460820793d7554fa004ba9e0d3379ca8538d3784ff4df52dea52",
+          "reportBytes": 34963,
+          "reportHashRecomputed": true,
+          "outerExitCode": 0,
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "runtimeVersion": "1.0.0-alpha.7g.6c",
+          "cleanRepositories": true,
+          "originMatches": true,
+          "driverIntegrity": true,
+          "build": "passed",
+          "syntax": {
+            "javascript": 115,
+            "python": 82,
+            "shell": 3
+          },
+          "suite": {
+            "files": 66,
+            "javascriptFiles": 58,
+            "pythonFiles": 8,
+            "passed": 404,
+            "failed": 0,
+            "skipped": 0,
+            "cancelled": 0,
+            "todo": 0,
+            "allFileCommandsPassed": true,
+            "remoteInventoryMatched": true
+          },
+          "sessionTestsPassed": 11,
+          "workspaceTestsPassed": 11,
+          "domainTestsPassed": 11,
+          "sqliteIntegration": "passed",
+          "isolationChecksPassed": 6,
+          "managedLifecycle": "passed",
+          "cleanup": "passed",
+          "managedReceipt": {
+            "runId": "ae15cd9b-3d04-4895-a681-2b9c54c42061",
+            "receiptSha256": "88a0a19b1c269f74d4ed33055bd96574ea671c06a64df786dd17feaae78f4634",
+            "stopIntentSha256": "b70b9a71832f1831a2a31259614d2630b689110d0f37e7b913dce9f63088cf4b"
+          },
+          "overallReportStatus": "blocked",
+          "scopeExclusions": "Native binary provenance and historical Baseline 003 acceptance not demonstrated by this increment; live inference not required for record-only scope."
+        },
+        "boundary": {
+          "status": "passed",
+          "scope": "deterministic_os_boundary",
+          "candidate": {
+            "ECC": "946da4196f259957998abb0bb5080400ee6f1636",
+            "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
+          },
+          "runId": "4ba22e49-aa04-46c3-924e-23ed780ccdce",
+          "startedAt": "2026-12-09T19:10:46.370Z",
+          "finishedAt": "2026-12-09T19:10:46.468Z",
+          "reportSha256": "d2095ef38cb60a23702b13f8cb89482aba4693a09b87eee155e1d598b9a0520d",
+          "reportBytes": 1643,
+          "reportHashRecomputed": true,
+          "outerExitCode": 0,
+          "node": "24.21.0",
+          "cleanRepositories": true,
+          "assignment": {
+            "id": "3e8a12948ecc865a841dd4f88463e13844cd52c5c51b451d20eec0ba3527e24b",
+            "intentHash": "ae924bc647b3f0a62c9eb746b7f276a94d939ba1695c87faef12f38efef61150",
+            "stagedReceiptHash": "ff1463dd97ab4873b0389535b9dd86e325d6d56403c9641520822a55aeeba380",
+            "manifestHash": "c9fad62a77097c6290bc6209cf3c776dae1a96a3c0174aca707f3d3ae8858afe"
+          },
+          "sandbox": {
+            "exitCode": 0,
+            "signal": null,
+            "launchStatus": "exited",
+            "timeout": false,
+            "checks": {
+              "authorizedRead": true,
+              "egressDenied": true,
+              "hostHomeHidden": true,
+              "loopbackOnly": true,
+              "mountNamespace": true,
+              "networkNamespace": true,
+              "outOfScopeReadDenied": true,
+              "pidNamespace": true,
+              "protectedWriteDenied": true,
+              "registeredSourceHidden": true,
+              "rootWriteDenied": true,
+              "twoAuthorizedWrites": true
+            }
+          },
+          "changedPaths": [
+            "beds/second.txt",
+            "beds/seed.txt"
+          ],
+          "finalManifestHash": "0db4dcf7a59c520490b944fd48ad2e27f5b83f3925fa61dd3ed9d5c557f4a38c",
+          "registeredSourceUnchanged": true,
+          "replayRejected": true,
+          "disposition": "abandoned",
+          "liveInference": false,
+          "nativeSession": false,
+          "qualificationOnly": true
+        }
       }
     },
     "diagnosticCommand": "python3 - <<'PY'\nfrom pathlib import Path\nimport hashlib, json, re\nroot = Path.home().resolve() / \".local/share/ecc-wp01-native\"\nwant = \"1335f38e9df850a9a88ba1c5720b31bf42fc1fd6442ec49e47844d54a19c497e\"\nmatches = [p for p in root.glob(\"ecc-wp03-boundary.*/report.json\")\n           if not p.is_symlink() and p.is_file() and not p.parent.is_symlink()\n           and hashlib.sha256(p.read_bytes()).hexdigest() == want]\nassert len(matches) == 1, \"Expected exactly one matching retained report\"\np = matches[0]\nr = json.loads(p.read_bytes())\nassert r[\"runId\"] == \"a35b4729-cabb-4fbb-b9d4-0a8e92952d3d\"\nprint(\"Run:\", r[\"runId\"], \"Report SHA-256:\", want)\nlog = p.parent / \"probe-stderr.log\"\nif not log.is_file() or log.is_symlink():\n    print(\"Retained stderr unavailable\")\nelse:\n    data = log.read_bytes()\n    print(\"Stderr SHA-256:\", hashlib.sha256(data).hexdigest(), \"Bytes:\", len(data))\n    msg = data.decode(\"utf-8\", errors=\"replace\")\n    msg = re.sub(r\"/[^\\s\\\"'<>;,()]+\", \"<path>\", msg)\n    print(\"Sanitized stderr:\")\n    print(msg[:8000])\n    if len(msg) > 8000:\n        print(\"[truncated]\")\nPY",
@@ -1574,10 +1789,10 @@
       "ECC": "649f205519a9c34db3b482c5a88a419bef901d83",
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
-    "nextImplementation": "After successful deterministic review, actual native task mode and trusted runtime/transport binding; do not enable dispatch before scope enforcement."
+    "nextImplementation": "Implement actual versioned native Zed task mode with authenticated capability/session bindings, enforced runtime isolation and controlled Router transport. Keep legacy modes isolated; genuine inference only for live qualification."
   },
   "blockers": [],
-  "nextAction": "Owner qualifies new WP03 record-only native session journal with isolated source suite and real deterministic boundary regression; sanitized exports under $HOME/Downloads/ECC-Reports. No native inference for this increment. WP03 remains partial.",
+  "nextAction": "Continue WP03 on existing delivery branch with actual native Zed mode and runtime/transport binding. Increment 2a deterministic scope passed; no outstanding owner qualification action. No integration approval yet.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
