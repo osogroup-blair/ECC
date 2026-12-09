@@ -23,7 +23,7 @@ function safeScope(root,s){
 }
 function readPlan(root){
  const c=compilePlan(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(safeRead(root,'domain-plan.json')))),workspace=dir(join(root,c.plan.workspace));
- for(const ph of c.plan.phases){safeScope(workspace,ph.policy);for(const t of ph.tasks)safeScope(workspace,t.scope)}
+ for(const ph of c.plan.phases){safeScope(workspace,ph.policy);for(const t of ph.tasks){safeScope(workspace,t.scope);if(t.check)safeScope(workspace,{readPaths:[t.check.path],writePaths:[],protectedPaths:[]})}}
  return c;
 }
 function projectRoot(base,root){root=dir(resolve(root));need(dirname(root)===base&&pathOk(basename(root)),'Project root must be distinct direct child');return root}
