@@ -49,3 +49,6 @@ Proposed normal loop after WP01: `git pull --ff-only`, verify exact commit/pins,
 - Branch protection is desirable (review required, no force pushes, checks where available) but not assumed configured. If connector cannot merge, provide exact owner-side PR instructions and verify resulting commits.
 
 See [Qualification protocol](QUALIFICATION_PROTOCOL.md), [Work-package protocol](WORK_PACKAGE_PROTOCOL.md) and [Roadmap](ROADMAP.md).
+
+## Owner-facing report exports
+Owner-directed convention adopted 2026-12-09: future Ubuntu handoff commands export only sanitized upload-ready reports, exit-code summaries, hashes and explicitly allowlisted diagnostics into a unique per-run subdirectory under `$HOME/Downloads/ECC-Reports`. Create the root as the normal owner with mode 0700, reject symlinks and unexpected ownership/permissions, use a private `mktemp -d` subdirectory with a work-package prefix, and copy reviewed files with mode 0600. Print the exact return directory. Do not overwrite earlier reports or move raw/private evidence into Downloads. Retain original protected evidence in its existing runtime/qualification location. This is an owner-side export convention, not a runtime storage or controller dependency. Earlier handoff commands and historical evidence remain unchanged.
