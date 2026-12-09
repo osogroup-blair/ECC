@@ -1,7 +1,7 @@
 """Offline native session bootstrap for an exact staged ECC task.
 No prompt, Router connection, arbitrary commands, or permissions. Private evidence only.
 """
-import hashlib, json, os, pathlib, re, secrets, signal, socket, stat, struct, subprocess, sys, time, uuid
+import hashlib, json, os, pathlib, re, secrets, select, signal, socket, stat, struct, subprocess, sys, time, uuid
 
 P=pathlib.Path
 WORK='/workspace/task'
@@ -110,6 +110,8 @@ def check_peer(peer,binary,host,candidate,namespace_pid,prior):
     fields={row.split(':',1)[0]:row.split(':',1)[1].strip() for row in status if ':' in row}
     need(int(fields['CapEff'],16)==0 and int(fields['NSpid'].split()[-1])==namespace_pid,'Native process identity/capabilities mismatch')
     need(all(os.readlink(proc/'ns'/n)!=host[n] for n in NAMES),'Native namespace not isolated')
+    links=[l.split(':',1)[0].strip() for l in (proc/'net/dev').read_text().splitlines()[2:] if ':' in l]
+    need(links==['lo'],'Native network is not loopback only')
     env=dict(x.split(b'=',1) for x in (proc/'environ').read_bytes().split(b'\0') if b'=' in x)
     need(env.get(b'HOME')==b'/home/ecc' and env.get(b'DISPLAY')==b':77' and not any(k in env for k in (b'OSO_ROUTER_API_KEY',b'OPENAI_API_KEY',b'ANTHROPIC_API_KEY',b'SSH_AUTH_SOCK',b'DBUS_SESSION_BUS_ADDRESS',b'WAYLAND_DISPLAY')),'Unexpected native environment')
     need(os.path.samefile(proc/'root'/WORK.lstrip('/'),candidate),'Candidate mount identity mismatch')
@@ -142,7 +144,7 @@ def qualify(binary,assets,candidate,root,task):
     host={n:os.readlink('/proc/self/ns/'+n) for n in NAMES}
     before=sha(binary);argv=command(root,binary,assets,candidate,token,task,icds[0])
     durable(root/'runtime-intent.json',{'task':task,'binarySha256':before,'scope':'offline_bootstrap','automaticReplay':False})
-    proc=None; result=None
+    proc=None; result=None; peer_fd=None
     try:
         with (root/'launcher.log').open('x') as log:
             proc=subprocess.Popen(argv,cwd=root,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},stdout=log,stderr=log,stdin=subprocess.DEVNULL,start_new_session=True,close_fds=True)
@@ -156,8 +158,9 @@ def qualify(binary,assets,candidate,root,task):
         while not path.exists() and time.monotonic()<deadline: time.sleep(.25)
         peer_pid=None
         def verify(peer):
-            nonlocal peer_pid
+            nonlocal peer_pid, peer_fd
             peer_pid=check_peer(peer,binary,host,candidate,ns_pid,peer_pid)
+            if peer_fd is None: peer_fd=os.pidfd_open(peer_pid)
         params={'token':token,'taskHash':task['taskHash'],'instanceId':task['instanceId']}
         def call(method,extra=None,override=None):
             return rpc(path,method,{**params,**(extra or {}),**(override or {})},verify)
@@ -199,16 +202,30 @@ def qualify(binary,assets,candidate,root,task):
         deny('session.inspect',{'sessionId':'wrong'})
         deny('session.create',{'expectedRoot':WORK})
         for method in DENIED: deny(method,{'sessionId':sid,'requestId':'denied','prompt':'denied','expectedRoot':WORK})
-        result={'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'capabilitiesDropped':True,'candidateReadOnly':True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
+        result={'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'loopbackOnly':True,'capabilitiesDropped':True,'candidateReadOnly':True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
         durable(root/'observations.json',result)
     finally:
-        if proc is not None and proc.poll() is None:
-            proc.terminate()
-            try: proc.wait(timeout=8)
-            except subprocess.TimeoutExpired: proc.kill();proc.wait(timeout=5)
+        try:
+            if proc is not None and proc.poll() is None:
+                try: os.killpg(proc.pid,signal.SIGTERM)
+                except ProcessLookupError: pass
+                try: proc.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    try: os.killpg(proc.pid,signal.SIGKILL)
+                    except ProcessLookupError: pass
+                    proc.wait(timeout=5)
+            if peer_fd is not None:
+                poll=select.poll();poll.register(peer_fd,select.POLLIN)
+                need(bool(poll.poll(5000)),'Native peer shutdown not verified')
+            if proc is not None:
+                try: os.killpg(proc.pid,0)
+                except ProcessLookupError: pass
+                else: raise RuntimeError('Residual sandbox process group')
+        finally:
+            if peer_fd is not None: os.close(peer_fd)
     need(result is not None and sha(binary)==before,'Native bootstrap or binary integrity failed')
     need(proc is not None and proc.poll() is not None,'Sandbox exit not observed')
-    durable(root/'result.json',{'observationsSha256':sha(root/'observations.json'),'sessionId':result['sessionId'],'task':task,'checks':result['checks'],'eventCount':sum(len(p['events']) for p in result['pages']),'sandboxProcessExited':True,'binaryUnchanged':True,'liveInference':False})
+    durable(root/'result.json',{'observationsSha256':sha(root/'observations.json'),'sessionId':result['sessionId'],'task':task,'checks':result['checks'],'eventCount':sum(len(p['events']) for p in result['pages']),'sandboxProcessExited':True,'nativePeerExited':True,'binaryUnchanged':True,'liveInference':False})
 
 if __name__=='__main__':
     os.umask(0o077)

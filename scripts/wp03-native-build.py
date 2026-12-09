@@ -5,7 +5,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 native=runpy.run_path(str(ROOT/'scripts/wp01-native.py'))
 stage=runpy.run_path(str(ROOT/'scripts/wp01-native-bridge-input.py'))['stage']
-pin={**native['PIN'],'zedECC': '932e281008a1b9a889e686e481c36b001aac3440'}
+pair=json.loads((ROOT/'docs/delivery/WP03-compatibility.json').read_text())
+pin={**native['PIN'],'zedECC':pair['zedECC']}
 def probe(zed,binary,out):
     # Tracked dev assets only; no host repository metadata or existing user data.
     snapshot,archive=stage(zed,pin['zedECC'],out)

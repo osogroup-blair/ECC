@@ -31,7 +31,7 @@ try{
  writeFileSync(join(launch,'controller-runtime.stderr'),run.stderr??'',{flag:'wx',mode:0o600,flush:true});
  need(!run.error&&run.status===0&&run.signal===null,'Native bootstrap failed; retain local evidence');
  const result=JSON.parse(readFileSync(join(launch,'result.json'),'utf8')),raw=readFileSync(join(launch,'observations.json')),observed=JSON.parse(raw);
- need(result.observationsSha256===sha(raw)&&result.task.taskHash===task.taskHash&&result.task.instanceId===instanceId&&result.sessionId===observed.sessionId&&result.sandboxProcessExited===true&&result.binaryUnchanged===true&&result.liveInference===false&&Object.keys(result.checks).length===18&&Object.values(result.checks).every(v=>v===true),'Native bootstrap result mismatch');
+ need(result.observationsSha256===sha(raw)&&result.task.taskHash===task.taskHash&&result.task.instanceId===instanceId&&result.sessionId===observed.sessionId&&result.sandboxProcessExited===true&&result.nativePeerExited===true&&result.binaryUnchanged===true&&result.liveInference===false&&Object.keys(result.checks).length===19&&Object.values(result.checks).every(v=>v===true),'Native bootstrap result mismatch');
  session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,{kind:'receipt',expectedHead:session.head,operationId,disposition:'observed',evidenceHash:sha(raw),sessionId:result.sessionId,instanceId}).session;
  for(const page of observed.pages)if(page.events.length)session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,summarizeEvents(page,instanceId,result.sessionId,session.head,session.cursor)).session;
  need(session.cursor===result.eventCount,'Durable cursor mismatch');
@@ -41,7 +41,7 @@ try{
  svc.abandon(p.projectId,assignment.assignmentId,'Offline bootstrap qualification ended; no prompt or inference');
  const retained=svc.inspectNative(p.projectId,assignment.assignmentId);
  need(retained.session.state==='uncertain'&&retained.disposition==='abandoned','Disposed session state mismatch');
- const report={status:'passed',taskHash:task.taskHash,instanceId,assignmentId:assignment.assignmentId,sessionId:result.sessionId,observationsSha256:result.observationsSha256,checks:result.checks,eventCount:result.eventCount,sessionJournalHead:session.head,sessionState:retained.session.state,disposition:retained.disposition,candidateUnchanged:true,registeredSourceUnchanged:true,liveInference:false,promptEnabled:false};
+ const report={status:'passed',taskHash:task.taskHash,instanceId,assignmentId:assignment.assignmentId,sessionId:result.sessionId,observationsSha256:result.observationsSha256,checks:result.checks,eventCount:result.eventCount,sessionJournalHead:session.head,sessionState:retained.session.state,disposition:retained.disposition,candidateUnchanged:true,registeredSourceUnchanged:true,sandboxProcessExited:true,nativePeerExited:true,liveInference:false,promptEnabled:false};
  writeFileSync(join(out,'task-bootstrap-report.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600,flush:true});
 }catch(e){
  if(session&&assignment){try{const current=svc.inspectNative(p.projectId,assignment.assignmentId).session;if(current.pending||['idle','running','stopping'].includes(current.state))svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,{kind:'interrupt',expectedHead:current.head,evidenceHash:hash({kind:'bootstrap_unresolved',instanceId,operationId})})}catch{}}
