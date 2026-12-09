@@ -6,6 +6,10 @@ import unittest
 import hashlib
 import zipfile
 import types
+import socket
+import threading
+import subprocess
+import os
 from unittest.mock import patch
 
 module=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native.py'))
@@ -114,6 +118,49 @@ class NativeProvenanceTest(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     clean(zed,parent)
                 self.assertTrue((zed/'keep').is_file())
+    def test_debug_snapshot_contains_tracked_assets_only(self):
+        stage=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native-bridge-input.py'))['stage']
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); repo=root/'repo'; repo.mkdir(); out=root/'out';out.mkdir()
+            def git(*args):
+                return subprocess.check_output(['git','-C',str(repo),*args],stderr=subprocess.DEVNULL,text=True).strip()
+            git('init');(repo/'assets').mkdir();(repo/'assets/a').write_text('asset');(repo/'Cargo.toml').write_text('fixture')
+            git('add','.');git('-c','user.name=fixture','-c','user.email=fixture@example.invalid','commit','-m','fixture')
+            (repo/'private').write_text('not tracked')
+            snapshot,archive=stage(repo,git('rev-parse','HEAD'),out)
+            self.assertEqual((snapshot/'assets/a').read_text(),'asset')
+            self.assertFalse((snapshot/'private').exists())
+            self.assertEqual(list((snapshot/'.git').iterdir()),[])
+            self.assertEqual((snapshot/'target/debug/zed').stat().st_size,0)
+            self.assertTrue(archive.is_file())
+    def test_dev_mount_and_long_unix_socket_path(self):
+        driver=runpy.run_path(str(Path(__file__).resolve().parents[2]/'ecc/integrations/qualification/ecc-isolated-zed-preflight-v0.7.2a1.py'))
+        cmd=driver['cmd'](Path('/fixture'),Path('/binary'),'token','archive',Path('/icd'),Path('/snapshot'))
+        self.assertIn(['/snapshot','/opt/ecc/checkout'],[cmd[i+1:i+3] for i,x in enumerate(cmd) if x=='--ro-bind'])
+        self.assertIn(['/binary','/opt/ecc/checkout/target/debug/zed'],[cmd[i+1:i+3] for i,x in enumerate(cmd) if x=='--ro-bind'])
+        self.assertNotIn('--share-net',cmd)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)/('a'*100); directory.mkdir()
+            path=directory/'rpc.sock'
+            fd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY)
+            try:
+                with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as server:
+                    server.bind(f'/proc/self/fd/{fd}/rpc.sock');server.listen(1)
+                    def serve():
+                        with server.accept()[0] as c:
+                            c.recv(4096);c.sendall(b'{"jsonrpc":"2.0","id":1,"result":{}}\n')
+                    t=threading.Thread(target=serve);t.start()
+                    try:
+                        result,peer=driver['rpc'](path,'fixture')
+                        self.assertEqual(result['id'],1)
+                        self.assertEqual(peer[1],os.getuid())
+                    finally: t.join(5)
+            finally: os.close(fd)
+    def test_bridge_reuse_build_ast_only_allows_bridge_changes(self):
+        reuse=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/wp01-native-resume.py'))
+        ast=reuse['build_ast']
+        self.assertEqual(ast('def bridge_probe():\n    return 1\ndef main():\n    return 2'),ast('def bridge_probe():\n    return 9\ndef main():\n    return 2'))
+        self.assertNotEqual(ast('def main():\n    return 2'),ast('def main():\n    return 3'))
     def test_fresh_artifact_and_complete_build_required(self):
         with tempfile.TemporaryDirectory() as tmp:
             log=Path(tmp)/'cargo.jsonl'

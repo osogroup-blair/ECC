@@ -76,9 +76,17 @@ def bridge_probe(zed, binary, out):
     namespace = runpy.run_path(str(DRIVER))
     qualify = namespace['qualify']
     qualify.__globals__['ROOT'] = zed
+    stage = runpy.run_path(str(ROOT/'scripts/wp01-native-bridge-input.py'))['stage']
+    checkout, archive = stage(zed,PIN['zedECC'],out)
+    assets = {'sourceCommit':PIN['zedECC'],'archiveSha256':digest(archive),'treeSha256':artifact_helpers['tree_digest'](checkout)}
     log_path = out / 'native-bridge.log'
     with log_path.open('x') as log, contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
-        qualify(evidence_parent=out)
+        try:
+            qualify(evidence_parent=out,checkout=checkout)
+        except Exception as exc:
+            print(type(exc).__name__+': '+str(exc),file=sys.stderr)
+            raise
+    need(artifact_helpers['tree_digest'](checkout)==assets['treeSha256'] and digest(archive)==assets['archiveSha256'],'Debug asset snapshot drift')
     matches = re.findall(r'^Evidence retained: ('+re.escape(str(out))+r'/ecc-zed-isolated-[a-f0-9]{12})$', log_path.read_text(), re.M)
     need(len(matches) == 1, 'Native evidence location missing')
     evidence = Path(matches[0]) / 'qualification.json'
@@ -89,7 +97,7 @@ def bridge_probe(zed, binary, out):
     need(result['health']['status'] == 'ok' and result['health']['promptEnabled'] is False and result['workspace']['uniqueMatch'] is True, 'Native bridge scope or workspace mismatch')
     # Existing driver checks Unix peer /proc executable against this binary and denies execution RPCs.
     need(binary == zed / 'target/debug/zed', 'Unexpected native binary target')
-    return {'status': 'passed', 'version': result['version'], 'sandboxChecksPassed': len(namespace['EXPECTED']), 'evidenceSha256': digest(evidence), 'driverSha256': digest(DRIVER), 'liveInference': False}
+    return {'status': 'passed', 'version': result['version'], 'sandboxChecksPassed': len(namespace['EXPECTED']), 'evidenceSha256': digest(evidence), 'driverSha256': digest(DRIVER), 'debugAssets':assets, 'liveInference': False}
 
 def main():
     os.umask(0o077)

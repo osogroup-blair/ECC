@@ -45,7 +45,7 @@ try:
     (run/'xvfb-graphics-libraries.txt').write_text('\n'.join(sorted({line.split()[-1] for line in maps.splitlines() if re.search(r'libegl|libglx|libnvidia|swrast|gallium',line,re.I)}))+'\n')
     need(report['private_x11_socket'] and report['xvfb_no_nvidia_egl'],'Private X11 socket or Mesa-only Xvfb check failed')
     with (run/'zed-startup.log').open('w') as log:
-        z=subprocess.Popen(['/opt/ecc/zed','--user-data-dir','/runtime/zed-data','--ecc-bridge',str(work)],stdout=log,stderr=log,stdin=subprocess.DEVNULL)
+        z=subprocess.Popen([os.environ['ECC_NATIVE_EXECUTABLE'],'--user-data-dir','/runtime/zed-data','--ecc-bridge',str(work)],stdout=log,stderr=log,stdin=subprocess.DEVNULL)
     (run/'native-pid').write_text(str(z.pid))
     deadline=time.monotonic()+75
     while time.monotonic()<deadline:
@@ -99,9 +99,11 @@ def need(ok,msg):
 
 def private(path): path.mkdir(mode=0o700,parents=True,exist_ok=False)
 
-def cmd(root,binary,token,archive,icd):
+def cmd(root,binary,token,archive,icd,checkout=None):
     c=['/usr/bin/bwrap','--unshare-all','--unshare-user','--disable-userns','--cap-drop','ALL','--new-session','--die-with-parent','--clearenv']
     env={'HOME':'/home/ecc','USER':'ecc','LOGNAME':'ecc','PATH':'/usr/bin:/bin','LANG':'C.UTF-8','XDG_RUNTIME_DIR':'/run/ecc','XDG_CONFIG_HOME':'/home/ecc/.config','XDG_DATA_HOME':'/home/ecc/.local/share','ZED_ALLOW_EMULATED_GPU':'1','VK_DRIVER_FILES':str(icd),'LIBGL_ALWAYS_SOFTWARE':'1','__EGL_VENDOR_LIBRARY_FILENAMES':str(MESA_EGL),'__GLX_VENDOR_LIBRARY_NAME':'mesa','ECC_BRIDGE_ALLOWED_ROOT':WORK,'ECC_BRIDGE_TOKEN':token,'ECC_BRIDGE_ARCHIVE_SESSION':archive}
+    executable='/opt/ecc/zed' if checkout is None else '/opt/ecc/checkout/target/debug/zed'
+    env['ECC_NATIVE_EXECUTABLE']=executable
     for k,v in env.items(): c+=['--setenv',k,v]
     c+=['--ro-bind','/usr','/usr']
     for path in ('/bin','/sbin','/lib','/lib64','/lib32','/libx32'):
@@ -112,12 +114,21 @@ def cmd(root,binary,token,archive,icd):
         c+=['--ro-bind',str(root/'fixture'/name),'/etc/'+name]
     for path in ('/etc/fonts','/etc/ld.so.cache','/etc/localtime'):
         if P(path).exists(): c+=['--ro-bind',path,path]
-    c+=['--ro-bind',str(binary),'/opt/ecc/zed','--ro-bind',str(root/'fixture'),'/fixture','--bind',str(root/'runtime'),'/runtime','--dir','/workspace','--dir',WORK,'--bind',str(root/'application'),WORK+'/application','--ro-bind',str(root/'project'),WORK+'/project','--chdir',WORK,'--','/usr/bin/python3','-I','/fixture/supervisor.py']
+    if checkout is not None: c+=['--ro-bind',str(checkout),'/opt/ecc/checkout']
+    c+=['--ro-bind',str(binary),executable,'--ro-bind',str(root/'fixture'),'/fixture','--bind',str(root/'runtime'),'/runtime','--dir','/workspace','--dir',WORK,'--bind',str(root/'application'),WORK+'/application','--ro-bind',str(root/'project'),WORK+'/project','--chdir',WORK,'--','/usr/bin/python3','-I','/fixture/supervisor.py']
     return c
 
 def rpc(path,method,params=None):
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as s:
-        s.settimeout(18); s.connect(str(path)); peer=struct.unpack('3i',s.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,struct.calcsize('3i')))
+        # Linux sockaddr_un is limited to 108 bytes; persistent evidence roots can be longer.
+        # Use an open directory descriptor, not a mutable /tmp symlink or alternate socket.
+        fd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+        try:
+            need(stat.S_ISSOCK(os.stat(path.name,dir_fd=fd,follow_symlinks=False).st_mode),'Not a native socket')
+            s.settimeout(18); s.connect(f'/proc/self/fd/{fd}/{path.name}')
+        finally:
+            os.close(fd)
+        peer=struct.unpack('3i',s.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,struct.calcsize('3i')))
         s.sendall((json.dumps({'jsonrpc':'2.0','id':1,'method':method,'params':params or {}})+'\n').encode())
         with s.makefile('rb') as f: line=f.readline(1024*1024)
         obj=json.loads(line); need(obj.get('id')==1 and obj.get('jsonrpc')=='2.0','Invalid RPC response'); return obj,peer
@@ -136,7 +147,7 @@ def selftest():
     r=dict.fromkeys(EXPECTED,True); r.update(native_pid=3,window_ids=['0x1']); assert valid_report(r); r['zed_namespace_net']=False; assert not valid_report(r)
     print('PASS local command, supervisor syntax and fail-closed report validation (not actual Zed isolation)')
 
-def qualify(evidence_parent=None):
+def qualify(evidence_parent=None,checkout=None):
     for name in ('bwrap','Xvfb','xdpyinfo','xwininfo','xprop','python3'):
         if not os.access('/usr/bin/'+name,os.X_OK): raise RuntimeError('BLOCKED: missing /usr/bin/'+name+'; no packages installed')
     binary=ROOT/'target/debug/zed'; need(binary.is_file() and os.access(binary,os.X_OK),'Qualified Zed binary missing')
@@ -147,6 +158,10 @@ def qualify(evidence_parent=None):
     if evidence_parent is not None:
         st=parent.lstat()
         need(parent.is_absolute() and parent.resolve()==parent and stat.S_ISDIR(st.st_mode) and st.st_uid==os.getuid() and stat.S_IMODE(st.st_mode)==0o700,'Private canonical evidence parent required')
+    if checkout is not None:
+        checkout=P(checkout)
+        need(evidence_parent is not None and checkout.parent==parent and checkout.resolve()==checkout and checkout.is_dir() and not checkout.is_symlink(),'Private checkout snapshot required')
+        need((checkout/'.git').is_dir() and (checkout/'target/debug/zed').is_file(),'Incomplete dev asset layout')
     root=parent/('ecc-zed-isolated-'+secrets.token_hex(6)); private(root)
     for name in ('fixture','runtime','application','project','controller'): private(root/name)
     data=root/'runtime/zed-data'; private(data); private(data/'config')
@@ -164,7 +179,7 @@ def qualify(evidence_parent=None):
             host={'secret':str(secret),'home':str(P.home()),'port':listener.getsockname()[1],'namespaces':{n:os.readlink('/proc/self/ns/'+n) for n in NAMES}}
             (root/'fixture/host.json').write_text(json.dumps(host))
             with (root/'launcher.log').open('w') as log:
-                proc=subprocess.Popen(cmd(root,binary,token,archive,icds[0]),cwd=root,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8','ECC_HOST_CANARY':'synthetic only'},stdout=log,stderr=log,stdin=subprocess.DEVNULL,start_new_session=True,close_fds=True)
+                proc=subprocess.Popen(cmd(root,binary,token,archive,icds[0],checkout),cwd=root,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8','ECC_HOST_CANARY':'synthetic only'},stdout=log,stderr=log,stdin=subprocess.DEVNULL,start_new_session=True,close_fds=True)
             deadline=time.monotonic()+110; report_path=root/'runtime/report.json'
             while time.monotonic()<deadline and not report_path.exists():
                 need(proc.poll() is None,'Sandbox exited before reporting; see launcher.log and runtime logs'); time.sleep(.25)
