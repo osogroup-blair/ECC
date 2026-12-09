@@ -1,0 +1,160 @@
+// Additive local domain service. No HTTP, dispatch, inference, promotion or application writes.
+import {DatabaseSync} from 'node:sqlite';
+import {lstatSync,realpathSync,openSync,closeSync,fstatSync,readSync,writeFileSync,constants} from 'node:fs';
+import {join,resolve,dirname,basename} from 'node:path';
+import {VERSION,need,id,digest,sha,hash,canonical,pathOk,compilePlan,narrowScope} from '../contracts/engineering-domain.mjs';
+const MAX=512*1024;
+const deny={dispatchAllowed:false,productionAccepted:false,promotionAuthorized:false,runtimePermissionsEnforced:false};
+function dir(p){need(resolve(p)===p&&realpathSync(p)===p&&lstatSync(p).isDirectory(),'Unsafe directory');return p}
+function safeRead(root,rel){
+ need(pathOk(rel),'Unsafe read path');const p=join(dir(root),rel);need(realpathSync(p)===p,'Symlink or escaped path');
+ const fd=openSync(p,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+ try{const s=fstatSync(fd);need(s.isFile()&&s.nlink===1&&s.size<=MAX,'Unsafe or oversized file');const b=Buffer.alloc(s.size+1);let n=0,k;while(n<b.length&&(k=readSync(fd,b,n,b.length-n,null))>0)n+=k;const a=fstatSync(fd);need(n===s.size&&a.size===s.size&&a.mtimeMs===s.mtimeMs&&a.ctimeMs===s.ctimeMs,'File changed during read');return b.subarray(0,n)}finally{closeSync(fd)}
+}
+function safeScope(root,s){
+ for(const rel of [...s.readPaths,...s.writePaths,...s.protectedPaths]){
+  let p=root;
+  for(const segment of rel.split('/')){
+   p=join(p,segment);let st;try{st=lstatSync(p)}catch(e){if(e.code==='ENOENT')break;throw e}
+   need(!st.isSymbolicLink()&&(st.isDirectory()||st.isFile()&&st.nlink===1),'Unsafe scope path');
+   if(p!==join(root,rel))need(st.isDirectory(),'Scope ancestor is not a directory');
+  }
+ }
+}
+function readPlan(root){
+ const c=compilePlan(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(safeRead(root,'domain-plan.json')))),workspace=dir(join(root,c.plan.workspace));
+ for(const ph of c.plan.phases){safeScope(workspace,ph.policy);for(const t of ph.tasks){safeScope(workspace,t.scope);if(t.check)safeScope(workspace,{readPaths:[t.check.path],writePaths:[],protectedPaths:[]})}}
+ return c;
+}
+function projectRoot(base,root){root=dir(resolve(root));need(dirname(root)===base&&pathOk(basename(root)),'Project root must be distinct direct child');return root}
+function tx(db,fn){db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
+function journal(db,projectId){
+ need(id(projectId),'Invalid project ID');const project=db.prepare('SELECT * FROM domain_projects WHERE id=?').get(projectId);need(project,'Unknown project');
+ let prev=null,current=null;const revisions=[],auth=new Map(),assignments=new Map(),outcomes=new Map(),history=[];
+ for(const row of db.prepare('SELECT * FROM domain_events WHERE project_id=? ORDER BY seq').all(projectId)){
+  need(sha(row.body)===row.hash,'Event integrity mismatch');const e=JSON.parse(row.body),x=e.data;
+  need(canonical(e)===row.body&&e.schemaVersion===VERSION&&e.projectId===projectId&&e.seq===history.length+1&&e.seq===row.seq&&e.previous===prev,'Event chain mismatch');
+  if(e.kind==='revision'){
+   const c=compilePlan(x.plan);need(c.planHash===x.planHash&&x.plan.projectId===projectId&&x.root===project.root&&x.plan.revision===revisions.length+1&&x.plan.predecessor===(current?.planHash??null),'Revision lineage mismatch');current=c;revisions.push(c);
+  }else if(e.kind==='authorization'){
+   need(x.planHash===current?.planHash&&x.projectId===projectId&&hash(x.body)===x.authorizationId&&x.body.projectId===projectId&&x.body.planHash===x.planHash,'Authorization integrity mismatch');auth.set(x.authorizationId,x);
+  }else if(e.kind==='assignment'){
+   need(x.planHash===current?.planHash&&x.projectId===projectId&&hash(x.body)===x.assignmentId&&auth.has(x.body.authorizationId)&&!assignments.has(x.assignmentId),'Assignment integrity mismatch');assignments.set(x.assignmentId,x);
+  }else if(e.kind==='outcome'){
+   const a=assignments.get(x.assignmentId);need(a&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&hash(x.body)===x.receiptHash&&x.body.assignmentId===x.assignmentId,'Outcome integrity mismatch');
+   if(x.body.status==='deterministic_verified')need(a.body.role==='evidence_verification'&&x.body.path===a.body.check.path&&x.body.artifactHash===a.body.check.sha256&&sha(Buffer.from(x.body.bytes,'base64'))===x.body.artifactHash,'Archived artifact mismatch');
+   else need(x.body.status==='abandoned','Unknown outcome status');
+   outcomes.set(x.assignmentId,x);
+  }else throw Error('Unknown domain event');
+  prev=row.hash;history.push({eventHash:prev,...e});
+ }
+ need(current,'Missing registration');return {project,current,revisions,auth,assignments,outcomes,history,previous:prev};
+}
+function append(db,j,projectId,kind,data){
+ const e={schemaVersion:VERSION,projectId,seq:(j?.history.length??0)+1,previous:j?.previous??null,kind,time:new Date().toISOString(),data};
+ const body=canonical(e),h=sha(body);db.prepare('INSERT INTO domain_events VALUES(?,?,?,?)').run(projectId,e.seq,body,h);return h;
+}
+function currentOnDisk(j,h){need(j.current.planHash===h,'Stale plan revision');need(readPlan(j.project.root).planHash===h,'Project plan changed; register reviewed revision');return j.current.plan}
+function taskState(j,phaseId,taskId){
+ const a=[...j.assignments.values()].find(a=>a.planHash===j.current.planHash&&a.body.phaseId===phaseId&&a.body.taskId===taskId),o=a&&j.outcomes.get(a.assignmentId);
+ return !a?{status:'pending'}:{status:o?.body.status??'prepared',assignmentId:a.assignmentId,receiptHash:o?.receiptHash??null,artifactHash:o?.body.artifactHash??null};
+}
+function eligibility(j,phase,task){
+ const dependencies=task.dependencies.map(taskId=>({taskId,...taskState(j,phase.id,taskId)})),blockers=[];
+ if(phase.dependencies.length)blockers.push('Accepted predecessor baseline required; WP07 gate');
+ if(dependencies.some(d=>d.status!=='deterministic_verified'))blockers.push('Unverified task dependency');
+ if(task.role==='validation'&&!dependencies.some(d=>d.artifactHash))blockers.push('Exact dependency artifact required');
+ if(task.role==='correction')blockers.push('Verified finding and correction authorization required');
+ if(taskState(j,phase.id,task.id).status!=='pending')blockers.push('Task already assigned; automatic replay prohibited');
+ return {eligible:blockers.length===0,blockers,dependencies};
+}
+export function openDomain(managedRoot){
+ const base=dir(resolve(managedRoot)),st=lstatSync(base);need((st.mode&0o777)===0o700&&st.uid===process.getuid(),'Managed root must be owner-private (0700)');
+ const path=join(base,'.ecc-domain.sqlite');
+ try{writeFileSync(path,'',{flag:'wx',mode:0o600})}catch(e){if(e.code!=='EEXIST')throw e}
+ const ds=lstatSync(path);need(ds.isFile()&&ds.nlink===1&&ds.uid===st.uid&&(ds.mode&0o777)===0o600&&realpathSync(path)===path,'Unsafe domain database');
+ for(const suffix of ['-wal','-shm','-journal']){
+  const side=path+suffix;try{const s=lstatSync(side);need(s.isFile()&&s.nlink===1&&s.uid===st.uid&&(s.mode&0o077)===0&&realpathSync(side)===side,'Unsafe domain database sidecar')}catch(e){if(e.code!=='ENOENT')throw e}
+ }
+ const db=new DatabaseSync(path);
+ db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;
+ CREATE TABLE IF NOT EXISTS domain_projects(id TEXT PRIMARY KEY,root TEXT NOT NULL UNIQUE);
+ CREATE TABLE IF NOT EXISTS domain_events(project_id TEXT NOT NULL REFERENCES domain_projects(id),seq INTEGER NOT NULL,body TEXT NOT NULL,hash TEXT NOT NULL UNIQUE,PRIMARY KEY(project_id,seq));
+ CREATE TRIGGER IF NOT EXISTS domain_projects_no_update BEFORE UPDATE ON domain_projects BEGIN SELECT RAISE(ABORT,'Immutable project');END;
+ CREATE TRIGGER IF NOT EXISTS domain_projects_no_delete BEFORE DELETE ON domain_projects BEGIN SELECT RAISE(ABORT,'Immutable project');END;
+ CREATE TRIGGER IF NOT EXISTS domain_events_no_update BEFORE UPDATE ON domain_events BEGIN SELECT RAISE(ABORT,'Immutable event');END;
+ CREATE TRIGGER IF NOT EXISTS domain_events_no_delete BEFORE DELETE ON domain_events BEGIN SELECT RAISE(ABORT,'Immutable event');END;`);
+ function register(root,expectedHash){return tx(db,()=>{
+  root=projectRoot(base,root);const c=readPlan(root),p=c.plan;need(digest(expectedHash)&&c.planHash===expectedHash,'Plan review fingerprint required');let j=null;
+  const old=db.prepare('SELECT * FROM domain_projects WHERE id=?').get(p.projectId);
+  if(old){j=journal(db,p.projectId);need(old.root===root&&p.workspace===j.current.plan.workspace&&p.predecessor===j.current.planHash&&p.revision===j.current.plan.revision+1,'Project or revision lineage mismatch');need([...j.assignments.keys()].every(k=>j.outcomes.has(k)),'Resolve prepared assignments before revision')}
+  else{need(p.revision===1,'Initial revision required');db.prepare('INSERT INTO domain_projects VALUES(?,?)').run(p.projectId,root)}
+  append(db,j,p.projectId,'revision',{root,planHash:c.planHash,plan:p});return {projectId:p.projectId,planHash:c.planHash,...deny};
+ })}
+ function authReview(j,planHash,phaseId,scope){
+  const p=currentOnDisk(j,planHash),ph=p.phases.find(x=>x.id===phaseId);need(ph,'Unknown phase');narrowScope(ph.policy,scope);
+  const body={schemaVersion:VERSION,kind:'phase_authorization',projectId:p.projectId,planHash,phaseId,policyHash:hash(ph.policy),scope,...deny};return {authorizationId:hash(body),body};
+ }
+ function authorize(projectId,planHash,phaseId,scope,confirmation){return tx(db,()=>{
+  const j=journal(db,projectId),a=authReview(j,planHash,phaseId,scope);need(confirmation===a.authorizationId&&!j.auth.has(a.authorizationId),'Explicit exact new phase authorization required');
+  append(db,j,projectId,'authorization',{projectId,planHash,...a});return a;
+ })}
+ function prepare(projectId,planHash,phaseId,taskId,authorizationId){return tx(db,()=>{
+  const j=journal(db,projectId),p=currentOnDisk(j,planHash),phase=p.phases.find(x=>x.id===phaseId),task=phase?.tasks.find(x=>x.id===taskId),a=j.auth.get(authorizationId);
+  need(task,'Unknown task');need(a&&a.planHash===planHash&&a.body.phaseId===phaseId&&a.body.policyHash===hash(phase.policy),'Current scoped phase authorization required');
+  const e=eligibility(j,phase,task);need(e.eligible,e.blockers.join('; '));narrowScope(a.body.scope,task.scope);
+  const body={schemaVersion:VERSION,kind:'prepared_assignment',projectId,planHash,phaseId,taskId,role:task.role,authorizationId,objective:task.objective,phaseObjective:phase.objective,acceptance:phase.acceptance,documents:p.documents,requirements:p.requirements.filter(r=>task.requirementIds.includes(r.id)),scope:task.scope,dependencies:e.dependencies,check:task.check,workspace:p.workspace,freshSessionRequired:task.role!=='evidence_verification',independentReviewRequired:task.role==='validation',...deny};
+  const assignmentId=hash(body);append(db,j,projectId,'assignment',{projectId,planHash,assignmentId,body});return {assignmentId,body};
+ })}
+ function check(projectId,planHash,assignmentId){return tx(db,()=>{
+  const j=journal(db,projectId),p=currentOnDisk(j,planHash),a=j.assignments.get(assignmentId);need(a&&a.planHash===planHash&&a.body.role==='evidence_verification'&&!j.outcomes.has(assignmentId),'No unresolved deterministic assignment');
+  const b=safeRead(dir(join(j.project.root,p.workspace)),a.body.check.path),artifactHash=sha(b);need(artifactHash===a.body.check.sha256,'Deterministic artifact check failed');
+  const body={schemaVersion:VERSION,kind:'deterministic_outcome',status:'deterministic_verified',assignmentId,artifactHash,path:a.body.check.path,bytes:b.toString('base64'),inferenceRequests:0,...deny};
+  const receiptHash=hash(body);append(db,j,projectId,'outcome',{planHash,assignmentId,receiptHash,body});return {receiptHash,artifactHash,status:body.status};
+ })}
+ function abandon(projectId,assignmentId,note){return tx(db,()=>{
+  const j=journal(db,projectId),a=j.assignments.get(assignmentId);need(a&&!j.outcomes.has(assignmentId)&&typeof note==='string'&&note.trim()&&note.length<=1000,'Unresolved assignment and explicit disposition required');
+  const body={schemaVersion:VERSION,kind:'assignment_disposition',assignmentId,status:'abandoned',note,...deny};const receiptHash=hash(body);append(db,j,projectId,'outcome',{planHash:a.planHash,assignmentId,receiptHash,body});return {receiptHash,status:body.status};
+ })}
+ function project(projectId){
+  const j=journal(db,projectId),p=j.current.plan;return {projectId,planHash:j.current.planHash,revisions:j.revisions.map(r=>({revision:r.plan.revision,planHash:r.planHash,predecessor:r.plan.predecessor})),phases:p.phases.map(ph=>({phaseId:ph.id,dependencies:ph.dependencies,tasks:ph.tasks.map(t=>({taskId:t.id,role:t.role,...taskState(j,ph.id,t.id),...eligibility(j,ph,t)}))})),eventCount:j.history.length,head:j.previous,...deny};
+ }
+ function inspectRevision(projectId,planHash){
+  const r=journal(db,projectId).revisions.find(r=>r.planHash===planHash);need(r,'Unknown project plan revision');return r;
+ }
+ function inspectAssignment(projectId,assignmentId){
+  const j=journal(db,projectId),a=j.assignments.get(assignmentId);need(a,'Unknown project assignment');const o=j.outcomes.get(assignmentId);
+  return {assignmentId,body:a.body,outcome:o?{receiptHash:o.receiptHash,body:o.body}:null,...deny};
+ }
+ function history(projectId){return journal(db,projectId).history.map(e=>({eventHash:e.eventHash,seq:e.seq,kind:e.kind,time:e.time,planHash:e.data.planHash,assignmentId:e.data.assignmentId??null,receiptHash:e.data.receiptHash??null}))}
+ return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
+}
+// Historical compatibility only. Baseline 003's legacy receipt lacks a project ID;
+// bind it to the requested project through the verified archived predecessor.
+export function inspectLegacyBaseline(path,projectId,revision){
+ need(id(projectId)&&Number.isSafeInteger(revision)&&revision>0,'Invalid legacy identity');path=resolve(path);
+ const st=lstatSync(path);need(realpathSync(path)===path&&st.isFile()&&st.nlink===1&&st.uid===process.getuid(),'Unsafe legacy database');
+ const db=new DatabaseSync(path,{readOnly:true});
+ try{
+  const has=name=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  const standard=(rev)=>{
+   need(has('project_accepted_baselines'),'Missing legacy baseline table');
+   const row=db.prepare('SELECT * FROM project_accepted_baselines WHERE project_id=? AND revision=?').get(projectId,rev);
+   need(row&&sha(row.body)===row.sha256,'Missing or altered legacy receipt');
+   const body=JSON.parse(row.body);need(body.review?.projectId===projectId&&body.review?.revision===rev&&body.schemaVersion===VERSION&&body.kind==='accepted_local_baseline_receipt'&&body.reviewFingerprint===sha(JSON.stringify(body.review))&&body.review?.policy?.productionAccepted===false,'Legacy receipt binding mismatch');
+   return {row,body};
+  };
+  let receiptHash,predecessor,format;
+  if(revision===3&&has('legacy_phase02_acceptance')){
+   const row=db.prepare('SELECT * FROM legacy_phase02_acceptance WHERE revision=?').get(revision);
+   need(row&&sha(row.body)===row.sha256,'Missing or altered Phase 02 receipt');
+   const body=JSON.parse(row.body),r=body.review;
+   need(body.schemaVersion===VERSION&&body.kind==='legacy_phase02_acceptance_receipt'&&r?.kind==='legacy_phase02_acceptance_review'&&r.revision===revision&&body.reviewFingerprint===sha(JSON.stringify(r))&&row.promotion_id===r.promotionId&&r.policy?.productionAccepted===false&&r.policy?.dispatchAllowed===false&&r.predecessor?.revision===2,'Legacy Phase 02 receipt binding mismatch');
+   const prior=standard(r.predecessor.revision);need(prior.row.sha256===r.predecessor.receiptHash&&prior.body.review.treeHash===r.predecessor.treeHash,'Legacy predecessor binding mismatch');
+   receiptHash=row.sha256;predecessor=r.predecessor;format='legacy_phase02_acceptance';
+  }else{
+   const {row,body}=standard(revision);receiptHash=row.sha256;predecessor=body.review.predecessor??null;format='project_accepted_baselines';
+  }
+  return {schemaVersion:VERSION,kind:'baseline_reference',projectId,revision,receiptHash,predecessor,format,integrity:'stored_receipt_bytes_verified',historicalAcceptanceRequalified:false,...deny};
+ }finally{db.close()}
+}
