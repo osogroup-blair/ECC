@@ -72,6 +72,7 @@ test('Actual byte mismatch blocks receipt; archived successful bytes independent
  writeFileSync(x.file,'changed');assert.throws(()=>s.check(x.p.projectId,x.h,e.assignmentId),/check failed/);
  writeFileSync(x.file,'hello');s.check(x.p.projectId,x.h,e.assignmentId);rmSync(x.file);z.reopen();
  assert.equal(z.svc.project(x.p.projectId).phases[0].tasks.find(t=>t.taskId===x.check.id).status,'deterministic_verified');
+ const archived=z.svc.inspectAssignment(x.p.projectId,e.assignmentId);assert.equal(Buffer.from(archived.outcome.body.bytes,'base64').toString(),'hello');assert.equal(z.svc.inspectRevision(x.p.projectId,x.h).plan.projectId,x.p.projectId);assert.throws(()=>z.svc.inspectAssignment('other',e.assignmentId),/Unknown project/);
 });
 test('Immutable journal rejects mutation; altered receipt fails integrity on reopen',t=>{
  const z=setup(t),x=z.add(...variants[0]),a=authorize(z.svc,x),e=prepare(z.svc,x,x.check,a);z.svc.check(x.p.projectId,x.h,e.assignmentId);z.close();
@@ -83,6 +84,9 @@ test('Immutable journal rejects mutation; altered receipt fails integrity on reo
 test('Read-only legacy receipt adapter verifies bytes and preserves predecessor',t=>{
  const root=mkdtempSync(join(tmpdir(),'ecc-legacy-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
  const path=join(root,'legacy.sqlite'),db=new DatabaseSync(path);db.exec('CREATE TABLE project_accepted_baselines(project_id TEXT,revision INTEGER,body TEXT,sha256 TEXT)');
- const body=JSON.stringify({review:{projectId:'legacy',revision:3,predecessor:{revision:2}}});db.prepare('INSERT INTO project_accepted_baselines VALUES(?,?,?,?)').run('legacy',3,body,sha(body));db.close();
- const before=sha(readFileSync(path)),r=inspectLegacyBaseline(path,'legacy',3);assert.equal(r.predecessor.revision,2);assert.equal(r.historicalAcceptanceRequalified,false);assert.equal(sha(readFileSync(path)),before);assert.throws(()=>inspectLegacyBaseline(path,'other',3),/Missing/);
+ const treeHash=sha('accepted-tree'),review={projectId:'legacy',revision:2,predecessor:{revision:1},treeHash,policy:{productionAccepted:false}},body=JSON.stringify({schemaVersion:'1.0',kind:'accepted_local_baseline_receipt',reviewFingerprint:sha(JSON.stringify(review)),review});
+ db.prepare('INSERT INTO project_accepted_baselines VALUES(?,?,?,?)').run('legacy',2,body,sha(body));
+ const r3={kind:'legacy_phase02_acceptance_review',revision:3,promotionId:'promotion',predecessor:{revision:2,receiptHash:sha(body),treeHash},policy:{productionAccepted:false,dispatchAllowed:false}},b3=JSON.stringify({schemaVersion:'1.0',kind:'legacy_phase02_acceptance_receipt',reviewFingerprint:sha(JSON.stringify(r3)),review:r3});
+ db.exec('CREATE TABLE legacy_phase02_acceptance(revision INTEGER,promotion_id TEXT,body TEXT,sha256 TEXT)');db.prepare('INSERT INTO legacy_phase02_acceptance VALUES(?,?,?,?)').run(3,'promotion',b3,sha(b3));db.close();
+ const before=sha(readFileSync(path)),r=inspectLegacyBaseline(path,'legacy',3);assert.equal(r.predecessor.revision,2);assert.equal(r.predecessor.receiptHash,sha(body));assert.equal(r.format,'legacy_phase02_acceptance');assert.equal(inspectLegacyBaseline(path,'legacy',2).receiptHash,sha(body));assert.equal(r.historicalAcceptanceRequalified,false);assert.equal(sha(readFileSync(path)),before);assert.throws(()=>inspectLegacyBaseline(path,'other',3),/Missing/);
 });

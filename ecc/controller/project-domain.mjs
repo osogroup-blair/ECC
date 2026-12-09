@@ -73,6 +73,9 @@ export function openDomain(managedRoot){
  const path=join(base,'.ecc-domain.sqlite');
  try{writeFileSync(path,'',{flag:'wx',mode:0o600})}catch(e){if(e.code!=='EEXIST')throw e}
  const ds=lstatSync(path);need(ds.isFile()&&ds.nlink===1&&ds.uid===st.uid&&(ds.mode&0o777)===0o600&&realpathSync(path)===path,'Unsafe domain database');
+ for(const suffix of ['-wal','-shm','-journal']){
+  const side=path+suffix;try{const s=lstatSync(side);need(s.isFile()&&s.nlink===1&&s.uid===st.uid&&(s.mode&0o077)===0&&realpathSync(side)===side,'Unsafe domain database sidecar')}catch(e){if(e.code!=='ENOENT')throw e}
+ }
  const db=new DatabaseSync(path);
  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;
  CREATE TABLE IF NOT EXISTS domain_projects(id TEXT PRIMARY KEY,root TEXT NOT NULL UNIQUE);
@@ -116,15 +119,42 @@ export function openDomain(managedRoot){
  function project(projectId){
   const j=journal(db,projectId),p=j.current.plan;return {projectId,planHash:j.current.planHash,revisions:j.revisions.map(r=>({revision:r.plan.revision,planHash:r.planHash,predecessor:r.plan.predecessor})),phases:p.phases.map(ph=>({phaseId:ph.id,dependencies:ph.dependencies,tasks:ph.tasks.map(t=>({taskId:t.id,role:t.role,...taskState(j,ph.id,t.id),...eligibility(j,ph,t)}))})),eventCount:j.history.length,head:j.previous,...deny};
  }
+ function inspectRevision(projectId,planHash){
+  const r=journal(db,projectId).revisions.find(r=>r.planHash===planHash);need(r,'Unknown project plan revision');return r;
+ }
+ function inspectAssignment(projectId,assignmentId){
+  const j=journal(db,projectId),a=j.assignments.get(assignmentId);need(a,'Unknown project assignment');const o=j.outcomes.get(assignmentId);
+  return {assignmentId,body:a.body,outcome:o?{receiptHash:o.receiptHash,body:o.body}:null,...deny};
+ }
  function history(projectId){return journal(db,projectId).history.map(e=>({eventHash:e.eventHash,seq:e.seq,kind:e.kind,time:e.time,planHash:e.data.planHash,assignmentId:e.data.assignmentId??null,receiptHash:e.data.receiptHash??null}))}
- return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,check,abandon,project,history,close:()=>db.close()};
+ return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
 }
-// Read-only historical reference, not full acceptance requalification.
+// Historical compatibility only. Baseline 003's legacy receipt lacks a project ID;
+// bind it to the requested project through the verified archived predecessor.
 export function inspectLegacyBaseline(path,projectId,revision){
- need(id(projectId)&&Number.isSafeInteger(revision)&&revision>0,'Invalid legacy identity');path=resolve(path);need(realpathSync(path)===path&&lstatSync(path).isFile(),'Unsafe legacy database');
+ need(id(projectId)&&Number.isSafeInteger(revision)&&revision>0,'Invalid legacy identity');path=resolve(path);
+ const st=lstatSync(path);need(realpathSync(path)===path&&st.isFile()&&st.nlink===1&&st.uid===process.getuid(),'Unsafe legacy database');
  const db=new DatabaseSync(path,{readOnly:true});
- try{const row=db.prepare('SELECT project_id,revision,body,sha256 FROM project_accepted_baselines WHERE project_id=? AND revision=?').get(projectId,revision);
-  need(row&&sha(row.body)===row.sha256,'Missing or altered legacy receipt');const body=JSON.parse(row.body);need(body.review?.projectId===projectId&&body.review?.revision===revision,'Legacy receipt binding mismatch');
-  return {schemaVersion:VERSION,kind:'baseline_reference',projectId,revision,receiptHash:row.sha256,predecessor:body.review.predecessor??null,integrity:'stored_receipt_bytes_verified',historicalAcceptanceRequalified:false,...deny};
+ try{
+  const has=name=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  const standard=(rev)=>{
+   need(has('project_accepted_baselines'),'Missing legacy baseline table');
+   const row=db.prepare('SELECT * FROM project_accepted_baselines WHERE project_id=? AND revision=?').get(projectId,rev);
+   need(row&&sha(row.body)===row.sha256,'Missing or altered legacy receipt');
+   const body=JSON.parse(row.body);need(body.review?.projectId===projectId&&body.review?.revision===rev&&body.schemaVersion===VERSION&&body.kind==='accepted_local_baseline_receipt'&&body.reviewFingerprint===sha(JSON.stringify(body.review))&&body.review?.policy?.productionAccepted===false,'Legacy receipt binding mismatch');
+   return {row,body};
+  };
+  let receiptHash,predecessor,format;
+  if(revision===3&&has('legacy_phase02_acceptance')){
+   const row=db.prepare('SELECT * FROM legacy_phase02_acceptance WHERE revision=?').get(revision);
+   need(row&&sha(row.body)===row.sha256,'Missing or altered Phase 02 receipt');
+   const body=JSON.parse(row.body),r=body.review;
+   need(body.schemaVersion===VERSION&&body.kind==='legacy_phase02_acceptance_receipt'&&r?.kind==='legacy_phase02_acceptance_review'&&r.revision===revision&&body.reviewFingerprint===sha(JSON.stringify(r))&&row.promotion_id===r.promotionId&&r.policy?.productionAccepted===false&&r.policy?.dispatchAllowed===false&&r.predecessor?.revision===2,'Legacy Phase 02 receipt binding mismatch');
+   const prior=standard(r.predecessor.revision);need(prior.row.sha256===r.predecessor.receiptHash&&prior.body.review.treeHash===r.predecessor.treeHash,'Legacy predecessor binding mismatch');
+   receiptHash=row.sha256;predecessor=r.predecessor;format='legacy_phase02_acceptance';
+  }else{
+   const {row,body}=standard(revision);receiptHash=row.sha256;predecessor=body.review.predecessor??null;format='project_accepted_baselines';
+  }
+  return {schemaVersion:VERSION,kind:'baseline_reference',projectId,revision,receiptHash,predecessor,format,integrity:'stored_receipt_bytes_verified',historicalAcceptanceRequalified:false,...deny};
  }finally{db.close()}
 }
