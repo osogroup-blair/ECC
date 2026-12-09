@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""WP01 owner-invoked fresh offline Zed build and genuine offline bridge qualification.
+Never replace the installed executable; no model calls, dependency downloads or sudo.
+"""
+import contextlib
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import uuid
+from datetime import datetime, timezone
+
+ROOT = Path(__file__).resolve().parents[1]
+PIN = json.loads((ROOT / 'docs/delivery/WP01-compatibility.json').read_text())
+DRIVER = ROOT / 'ecc/integrations/qualification/ecc-isolated-zed-preflight-v0.7.2a1.py'
+
+def need(condition, reason):
+    if not condition:
+        raise RuntimeError(reason)
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+def exact_origin(value, repo):
+    return value.removesuffix('.git').replace('git@github.com:', 'https://github.com/') == 'https://github.com/osogroup-blair/' + repo
+
+def run(args, cwd, env=None):
+    return subprocess.check_output(args, cwd=cwd, env=env, text=True, stderr=subprocess.STDOUT, timeout=120).strip()
+
+def git(cwd, *args):
+    return run(['git', '-C', str(cwd), *args], cwd)
+
+def source(cwd, expected, repo):
+    need(re.fullmatch('[a-f0-9]{40}', expected) and git(cwd, 'rev-parse', 'HEAD') == expected, 'Wrong source commit')
+    need(git(cwd, 'status', '--porcelain', '--untracked-files=all') == '', 'Dirty source')
+    need(exact_origin(git(cwd, 'remote', 'get-url', 'origin'), repo), 'Wrong repository origin')
+    return expected
+
+def artifact_from_log(path, expected_binary):
+    result = []
+    finished = []
+    with path.open() as stream:
+        for line in stream:
+            try:
+                obj = json.loads(line)
+            except ValueError:
+                continue
+            if obj.get('reason') == 'compiler-artifact' and obj.get('target', {}).get('name') == 'zed' and 'bin' in obj.get('target', {}).get('kind', []) and obj.get('executable'):
+                result.append(obj)
+            if obj.get('reason') == 'build-finished':
+                finished.append(obj.get('success'))
+    need(len(result) == 1 and result[0].get('fresh') is False and Path(result[0]['executable']) == expected_binary and finished == [True], 'No unique fresh successful Zed compiler artifact')
+    return True
+
+def safe_binary(path):
+    st = path.lstat()
+    need(stat.S_ISREG(st.st_mode) and path.resolve() == path and st.st_nlink == 1 and st.st_uid == os.getuid() and os.access(path, os.X_OK), 'Unsafe executable')
+    return {'sha256': digest(path), 'bytes': st.st_size}
+
+def bridge_probe(zed, binary, out):
+    # Reuse the existing genuine offline sandbox driver without changing its pinned source.
+    driver_dir = DRIVER.parent
+    run(['bash', 'scripts/selftest-driver.sh'], ROOT)
+    namespace = runpy.run_path(str(DRIVER))
+    qualify = namespace['qualify']
+    qualify.__globals__['ROOT'] = zed
+    log_path = out / 'native-bridge.log'
+    with log_path.open('x') as log, contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
+        qualify()
+    matches = re.findall(r'^Evidence retained: (/tmp/ecc-zed-isolated-[a-f0-9]{12})$', log_path.read_text(), re.M)
+    need(len(matches) == 1, 'Native evidence location missing')
+    evidence = Path(matches[0]) / 'qualification.json'
+    result = json.loads(evidence.read_text())
+    need(namespace['valid_report'](result['sandbox']), 'Native sandbox verification failed')
+    expected = PIN['zedSourceContract']
+    need(result['version'] == {'protocolVersion': expected['expectedBridgeProtocol'], 'zedVersion': expected['expectedVersion']}, 'Native bridge version mismatch')
+    need(result['health']['status'] == 'ok' and result['health']['promptEnabled'] is False and result['workspace']['uniqueMatch'] is True, 'Native bridge scope or workspace mismatch')
+    # Existing driver checks Unix peer /proc executable against this binary and denies execution RPCs.
+    need(binary == zed / 'target/debug/zed', 'Unexpected native binary target')
+    return {'status': 'passed', 'version': result['version'], 'sandboxChecksPassed': len(namespace['EXPECTED']), 'evidenceSha256': digest(evidence), 'driverSha256': digest(DRIVER), 'liveInference': False}
+
+def main():
+    os.umask(0o077)
+    need(len(sys.argv) == 3, 'Usage: wp01-native.py <ECC SHA> <fresh detached Zed worktree>')
+    expected, raw = sys.argv[1:]
+    zed = Path(raw)
+    need(zed.is_absolute() and zed.resolve() == zed and zed.parent.parent == Path('/tmp') and zed.parent.name.startswith('ecc-wp01-zed.') and zed.name == 'source', 'Expected private disposable Zed worktree')
+    st = zed.parent.stat()
+    need(st.st_uid == os.getuid() and stat.S_IMODE(st.st_mode) == 0o700 and os.getuid() != 0, 'Private unprivileged build scope required')
+    out = Path(tempfile.mkdtemp(prefix='ecc-wp01-native-report-', dir='/tmp'))
+    report = {'schemaVersion':'1.0','workPackage':'WP01','runId':str(uuid.uuid4()),'startedAt':datetime.now(timezone.utc).isoformat(),'scope':'fresh_candidate_binary_only','ecc':expected,'zed':PIN['zedECC'],'status':'blocked','build':{'status':'not_run'},'bridge':{'status':'not_run'},'installedHistoricalBinaryVerified':False,'liveInference':False}
+    try:
+        source(ROOT, expected, 'ECC')
+        source(zed, PIN['zedECC'], 'zed-ecc')
+        need(git(zed, 'branch', '--show-current') == '', 'Detached worktree required')
+        need(git(zed, 'rev-parse', PIN['zedSourceContract']['upstreamTag']+'^{commit}') == PIN['zedUpstream'], 'Local upstream tag mismatch')
+        need(not (zed / 'target').exists() and not (zed / 'target').is_symlink(), 'Fresh build target required')
+        home = Path.home().resolve()
+        cargo_home = home / '.cargo'
+        rustup_home = home / '.rustup'
+        need(cargo_home.is_dir() and rustup_home.is_dir(), 'Existing Rust caches/toolchain required')
+        need(not any((cargo_home / name).exists() for name in ('config','config.toml','credentials','credentials.toml')), 'External Cargo config or credentials present; inspect locally before build')
+        rustup = shutil.which('rustup')
+        need(rustup and shutil.which('unshare'), 'Rustup or network isolation unavailable')
+        toolchain = PIN['zedSourceContract']['rustToolchain']
+        env = {'PATH':os.environ['PATH'],'HOME':str(zed.parent),'CARGO_HOME':str(cargo_home),'RUSTUP_HOME':str(rustup_home),'CARGO_NET_OFFLINE':'true','CARGO_TARGET_DIR':str(zed/'target'),'LANG':'C.UTF-8'}
+        isolated = ['unshare','--user','--map-current-user','--net','--']
+        rust = run(isolated+[rustup,'run',toolchain,'rustc','--version','--verbose'],zed,env)
+        cargo = run(isolated+[rustup,'run',toolchain,'cargo','--version'],zed,env)
+        need(rust.splitlines()[0].startswith('rustc '+toolchain+' ') and cargo.startswith('cargo '+toolchain+' '), 'Pinned toolchain not installed')
+        lock = digest(zed/'Cargo.lock')
+        args = isolated+[rustup,'run',toolchain,'cargo','build','--locked','--offline','--package','zed','--bin','zed','--message-format=json']
+        log_path = out/'cargo.jsonl'
+        with log_path.open('x') as log, (out/'cargo.stderr').open('x') as err:
+            result = subprocess.run(args,cwd=zed,env=env,stdout=log,stderr=err,stdin=subprocess.DEVNULL,check=False)
+        report['build'] = {'status':'failed','exitCode':result.returncode,'rustc':rust,'cargo':cargo,'cargoLockSha256':lock,'logSha256':digest(log_path)}
+        need(result.returncode == 0, 'Offline native build failed; no fallback install or online retry')
+        binary = zed/'target/debug/zed'
+        artifact_from_log(log_path,binary)
+        source(zed,PIN['zedECC'],'zed-ecc')
+        need(digest(zed/'Cargo.lock') == lock, 'Lockfile changed')
+        identity = safe_binary(binary)
+        report['build'].update({'status':'passed','freshArtifact':True,'binary':identity})
+        report['bridge'] = bridge_probe(zed,binary,out)
+        need(safe_binary(binary) == identity, 'Executable changed after bridge probe')
+        source(ROOT,expected,'ECC')
+        source(zed,PIN['zedECC'],'zed-ecc')
+        report['status']='passed'
+    except Exception:
+        # Details are deliberately local; never export raw Cargo/bridge logs.
+        report['status']='failed' if report['build']['status'] != 'not_run' else 'blocked'
+        print('Native build or offline bridge qualification blocked/failed; inspect private logs.',file=sys.stderr)
+    finally:
+        report['finishedAt']=datetime.now(timezone.utc).isoformat()
+        path=out/'report.json'
+        with path.open('x') as f:
+            json.dump(report,f,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
+        print('Sanitized native report:',path)
+        print('Status:',report['status'])
+    return 0 if report['status']=='passed' else 1
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except Exception:
+        print('Native qualification preflight rejected; no build started.',file=sys.stderr)
+        sys.exit(1)
