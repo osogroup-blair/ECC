@@ -852,7 +852,7 @@
     {
       "id": "WP02",
       "status": "awaiting_qualification",
-      "handoff": "docs/delivery/handoffs/WP02-2026-12-09-01.md",
+      "handoff": "docs/delivery/handoffs/WP02-2026-12-09-02.md",
       "implementationCommits": {
         "ECC": [
           "9c5feee1d2157688f6ac26eb5e7a002822bec90c",
@@ -862,7 +862,7 @@
         "zedECC": []
       },
       "qualification": {
-        "status": "awaiting_owner_source_regression",
+        "status": "source_report_passed_pending_owner_exit_confirmation_and_integration_approval",
         "candidate": {
           "ECC": "286be0d59c767e9ba42ca198d194c0effb2e4350",
           "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
@@ -879,11 +879,62 @@
           "exactBlobReadback": true,
           "syntaxChecks": 3
         },
-        "fullSuite": "not_run",
+        "fullSuite": "passed",
         "expectedTotal": 382,
         "expectedFiles": 64,
         "live": "not_required",
-        "historical": "retained_no_requalification"
+        "historical": "retained_no_requalification",
+        "ownerSourceReport": {
+          "status": "passed",
+          "scope": "source_test",
+          "reportWorkPackage": "WP01",
+          "reportStatus": "blocked",
+          "runId": "e11513bb-be34-4885-bf71-b71878c81471",
+          "reportSha256": "7b1cbceb8cc3f85df7a340530c0b7c850110cf77a0ca43b35903aca116f54cb7",
+          "hashSource": "computed from owner-uploaded report bytes",
+          "startedAt": "2026-12-09T07:34:06.316Z",
+          "finishedAt": "2026-12-09T07:34:30.973Z",
+          "node": "24.21.0",
+          "python": "3.14.4",
+          "runtimeVersion": "1.0.0-alpha.7g.6c",
+          "cleanRepositories": true,
+          "originMatches": true,
+          "driverIntegrity": true,
+          "build": "passed",
+          "syntax": {
+            "javascript": 110,
+            "python": 82,
+            "shell": 3
+          },
+          "suite": {
+            "files": 64,
+            "javascriptFiles": 56,
+            "pythonFiles": 8,
+            "passed": 382,
+            "failed": 0,
+            "skipped": 0,
+            "cancelled": 0,
+            "todo": 0
+          },
+          "domainTests": {
+            "passed": 11,
+            "failed": 0
+          },
+          "isolation": "network/mount/PID isolated; source and host home read-only; historical runtime hidden",
+          "boot": "passed",
+          "cleanup": "passed",
+          "managedReceipt": {
+            "runId": "ad42c6ce-f546-4e28-ae2b-29265b6df7c7",
+            "receiptSha256": "5619faa1656d77bf2de6ac77c46b5daba5ac7fc5304663477f2341358a9f3b01",
+            "stopIntentSha256": "6ccb9e437a932921758c9d7f45110cadc30d00ae93141635dbc02ee04326dd9f"
+          },
+          "nativeProvenance": "not_run; unchanged WP01 inputs",
+          "historicalAcceptance": "not_run; previously accepted Baseline 003 retained",
+          "liveInference": "not_required",
+          "outerCommandExitCode": null,
+          "expectedExitCode": 0,
+          "outerExitRationale": "Pinned driver returns zero for source mode when build, suite, boot and cleanup pass; report proves these predicates; actual outer shell exit not separately supplied."
+        }
       },
       "readiness": {
         "dependency": "WP01",
@@ -950,7 +1001,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP02-2026-12-09-01.md",
+  "latestHandoff": "docs/delivery/handoffs/WP02-2026-12-09-02.md",
   "pendingDelivery": {
     "package": "WP02",
     "status": "awaiting_qualification",
@@ -973,13 +1024,69 @@
       "ecc/tests/project-domain.test.mjs": "115905a62abe3330639b6b53c0db5ca57f823354"
     },
     "compatibility": "unchanged Zed; WP01 bridge and historical evidence retained",
-    "handoff": "docs/delivery/handoffs/WP02-2026-12-09-01.md",
+    "handoff": "docs/delivery/handoffs/WP02-2026-12-09-02.md",
     "qualificationCommand": "set -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nECC_SHA=286be0d59c767e9ba42ca198d194c0effb2e4350\nZED_SHA=4390df9a23579a796848a7e5e8013bd9587f7262\nBRANCH=delivery/wp02-reusable-domain\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_SHA\"\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ngit -C \"$ECC\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\ntest -d \"$ROOT\" && test ! -L \"$ROOT\"\ntest \"$(stat -c '%u:%a' \"$ROOT\")\" = \"$(id -u):700\"\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nchmod 700 \"$Q\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nset +e\nnpm run qualify:isolated -- test \"$ECC_SHA\" \"$ZED\" \"$HIST\"\nrc=$?\nset -e\nprintf 'Qualification exit: %s\\n' \"$rc\"\ntest \"$rc\" -eq 0",
     "integrationApproval": false,
-    "productionDeploymentAuthorized": false
+    "productionDeploymentAuthorized": false,
+    "qualificationReview": {
+      "status": "passed",
+      "scope": "source_test",
+      "reportWorkPackage": "WP01",
+      "reportStatus": "blocked",
+      "runId": "e11513bb-be34-4885-bf71-b71878c81471",
+      "reportSha256": "7b1cbceb8cc3f85df7a340530c0b7c850110cf77a0ca43b35903aca116f54cb7",
+      "hashSource": "computed from owner-uploaded report bytes",
+      "startedAt": "2026-12-09T07:34:06.316Z",
+      "finishedAt": "2026-12-09T07:34:30.973Z",
+      "node": "24.21.0",
+      "python": "3.14.4",
+      "runtimeVersion": "1.0.0-alpha.7g.6c",
+      "cleanRepositories": true,
+      "originMatches": true,
+      "driverIntegrity": true,
+      "build": "passed",
+      "syntax": {
+        "javascript": 110,
+        "python": 82,
+        "shell": 3
+      },
+      "suite": {
+        "files": 64,
+        "javascriptFiles": 56,
+        "pythonFiles": 8,
+        "passed": 382,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "domainTests": {
+        "passed": 11,
+        "failed": 0
+      },
+      "isolation": "network/mount/PID isolated; source and host home read-only; historical runtime hidden",
+      "boot": "passed",
+      "cleanup": "passed",
+      "managedReceipt": {
+        "runId": "ad42c6ce-f546-4e28-ae2b-29265b6df7c7",
+        "receiptSha256": "5619faa1656d77bf2de6ac77c46b5daba5ac7fc5304663477f2341358a9f3b01",
+        "stopIntentSha256": "6ccb9e437a932921758c9d7f45110cadc30d00ae93141635dbc02ee04326dd9f"
+      },
+      "nativeProvenance": "not_run; unchanged WP01 inputs",
+      "historicalAcceptance": "not_run; previously accepted Baseline 003 retained",
+      "liveInference": "not_required",
+      "outerCommandExitCode": null,
+      "expectedExitCode": 0,
+      "outerExitRationale": "Pinned driver returns zero for source mode when build, suite, boot and cleanup pass; report proves these predicates; actual outer shell exit not separately supplied."
+    },
+    "outstandingGates": [
+      "Confirm outer qualification exit 0 (not separately supplied)",
+      "Explicit owner source integration approval for exact pair",
+      "Create PR, verify current base/head and merge with expected head, verify qualified non-delivery tree, record completion"
+    ]
   },
   "blockers": [],
-  "nextAction": "Owner runs pinned isolated source regression; return sanitized report, SHA-256 and exit code. No integration pending explicit approval.",
+  "nextAction": "Owner confirms qualification exit 0 and explicitly approves exact WP02 source candidate integration; then create PR and verify merge. No production deployment.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
