@@ -43,7 +43,7 @@ export function inspectNativeRoundSse(raw,routerId,tools){
  need(Buffer.isBuffer(raw)&&raw.length>0&&raw.length<=2097152&&uuid(routerId)&&Array.isArray(tools),'Invalid serial response identity');
  const names=new Set(tools.map(t=>t.name));need(names.size===tools.length&&tools.every(t=>label(t.name)),'Invalid reviewed tools');
  const frames=new TextDecoder('utf-8',{fatal:true}).decode(raw).replace(/\r\n/g,'\n').split('\n\n');
- let done=false,role=false,finishReason=null,usage=null,assistant='',id='',name='',args='',hasCall=false,chunks=0;
+ let done=false,role=false,finishReason=null,usage=null,decision=false,assistant='',id='',name='',args='',hasCall=false,chunks=0;
  for(const frame of frames){
   if(!frame)continue;
   need(!done,'Data after serial completion');
@@ -54,11 +54,11 @@ export function inspectNativeRoundSse(raw,routerId,tools){
   const x=JSON.parse(data);
   need(plain(x)&&x.id===routerId&&x.object==='chat.completion.chunk'&&x.model==='oso/auto'&&Array.isArray(x.choices)&&!Object.hasOwn(x,'error')&&++chunks<=16384,'Invalid serial SSE identity');
   if(x.choices.length===0){
-   if(Object.hasOwn(x,'usage')){const u=x.usage;need(finishReason&&!usage&&u&&count(u.prompt_tokens)&&count(u.completion_tokens)&&u.total_tokens===u.prompt_tokens+u.completion_tokens,'Invalid serial usage');usage={inputTokens:u.prompt_tokens,outputTokens:u.completion_tokens}}
-   else need(Object.hasOwn(x,'routing_decision')&&!usage,'Unsupported serial metadata');
+   if(Object.hasOwn(x,'usage')){const u=x.usage;need(role&&!usage&&!decision&&!Object.hasOwn(x,'routing_decision')&&u&&count(u.prompt_tokens)&&count(u.completion_tokens)&&u.total_tokens===u.prompt_tokens+u.completion_tokens,'Invalid serial usage');usage={inputTokens:u.prompt_tokens,outputTokens:u.completion_tokens}}
+   else {need(Object.hasOwn(x,'routing_decision')&&finishReason&&!decision,'Unsupported serial metadata');decision=true}
    continue;
   }
-  need(x.choices.length===1&&!finishReason&&!usage&&!Object.hasOwn(x,'usage'),'Invalid serial choices');
+  need(x.choices.length===1&&!finishReason&&!decision&&!Object.hasOwn(x,'usage'),'Invalid serial choices');
   const c=x.choices[0],d=c.delta;
   need(c.index===0&&plain(d)&&Object.keys(d).every(k=>['role','content','reasoning_content','tool_calls'].includes(k))&&(d.content===undefined||text(d.content))&&(d.reasoning_content===undefined||text(d.reasoning_content)),'Unsupported serial delta');
   if(d.role!==undefined){need(!role&&d.role==='assistant','Invalid serial role');role=true}

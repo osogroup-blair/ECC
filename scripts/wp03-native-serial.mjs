@@ -8,7 +8,6 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {openDomain} from '../ecc/controller/project-domain.mjs';
 import {summarizeEvents} from '../ecc/controller/native-session.mjs';
 import {fullSnapshot} from '../ecc/controller/native-workspace.mjs';
-import {inspectCapturedWire} from '../ecc/controller/native-wire-inspection.mjs';
 import {hash,sha,need} from '../ecc/contracts/engineering-domain.mjs';
 import {dispatchPreparedNativeRouter} from '../ecc/controller/native-router-transport.mjs';
 import {createDiscovery} from '../packages/model-router/discovery.mjs';
@@ -23,7 +22,7 @@ const here=fileURLToPath(new URL('..',import.meta.url)).replace(/\/$/,'');
 const reviewed=live?JSON.parse(readFileSync(reviewFile,'utf8')):null;
 if(live){
  need(reviewFile===join(here,'ecc/tests/fixtures/domain/wp03-live-serial-review.json'),'Exact reviewed qualification input required');
- need(reviewed.scope==='synthetic_public_multi_file_serial_qualification'&&reviewed.ownerMonetarySemantics==='estimated_route_ceiling_observed_stop'&&reviewed.privacy==='closed_allowed'&&reviewed.dataClassification==='public'&&reviewed.fallback===false&&reviewed.budget.requests===8&&reviewed.budget.seconds===360&&reviewed.budget.outputTokens===1024&&reviewed.budget.costE8===25000000&&reviewed.budget.requestCostE8===10000000&&reviewed.budget.providerAttempts===1,'Live probe review mismatch');
+ need(reviewed.scope==='synthetic_public_multi_file_serial_qualification'&&reviewed.ownerMonetarySemantics==='estimated_route_ceiling_observed_stop'&&reviewed.privacy==='closed_allowed'&&reviewed.dataClassification==='public'&&reviewed.fallback===false&&reviewed.budget.requests===8&&reviewed.budget.seconds===360&&reviewed.budget.outputTokens===1024&&reviewed.budget.costE8===25000000&&reviewed.budget.requestCostE8===10000000&&reviewed.budget.providerAttempts===1,'Live serial review mismatch');
  const ms=lstatSync(marker);need(realpathSync(marker)===marker&&ms.isDirectory()&&ms.uid===process.getuid()&&(ms.mode&0o777)===0o700,'Private one-shot marker required');
  const ecc=execFileSync('git',['-C',here,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
  need(marker.endsWith('/ecc-wp03-live-serial-'+ecc),'Wrong qualification marker');
@@ -33,7 +32,7 @@ if(live){
 const base=mkdtempSync(join(out,'capture-domain.')),launch=mkdtempSync(join(out,'capture-runtime.'));
 const p=JSON.parse(readFileSync(join(here,'ecc/tests/fixtures/domain/garden-planner.json'),'utf8')),project=join(base,p.projectId),source=join(project,p.workspace);
 const ph=p.phases.find(x=>!x.dependencies.length),t=ph.tasks.find(x=>x.role==='implementation');
-// Hypothetical admission budget for compatibility analysis only; not a live grant.
+// Explicit reviewed disposable qualification budget; no general project grant.
 const proposed={mode:'host_mediated_router_v1',model:'oso/auto',privacy:reviewed.privacy,dataClassification:reviewed.dataClassification,maxOutputTokens:reviewed.budget.outputTokens,maxRequestBytes:1048576,maxCostE8:reviewed.budget.costE8,maxRequestCostE8:reviewed.budget.requestCostE8,costMode:'estimated_route_ceiling_observed_stop'};
 ph.policy.router=proposed;ph.policy.limits.maxRequests=reviewed.budget.requests;ph.policy.limits.maxSeconds=reviewed.budget.seconds;
 t.scope.router=proposed;t.scope.limits.maxRequests=reviewed.budget.requests;t.scope.limits.maxSeconds=reviewed.budget.seconds;
@@ -107,8 +106,8 @@ try{
     const prior=rounds.at(-1),call=prior.accounting.round.call;need(call&&prior.accounting.round.finishReason==='tool_calls','Continuation after terminal response');
     const candidates=completed.filter(e=>e.sequence>prior.eventCursor&&!usedNative.has(e.payload.observedTool.toolCallId));
     const matching=candidates.filter(e=>e.payload.observedTool.toolName===call.name&&(!prior.grant||e.payload.observedTool.toolCallId===prior.grant.toolCallId));
-    need(matching.length===1&&candidates.every(e=>e.payload.observedTool.toolCallId===matching[0].payload.observedTool.toolCallId),'Native tool completion missing or ambiguous');
-    const e=matching[0];usedNative.add(e.payload.observedTool.toolCallId);prior.toolCompletion={nativeToolCallId:e.payload.observedTool.toolCallId,eventSequence:e.sequence,eventHash:hash(e),sessionHead:session.head};
+    need(matching.length>0&&new Set(candidates.map(e=>e.payload.observedTool.toolCallId)).size===1&&candidates.every(e=>e.payload.observedTool.toolName===call.name),'Native tool completion missing or ambiguous');
+    const e=matching.at(-1);usedNative.add(e.payload.observedTool.toolCallId);prior.toolCompletion={nativeToolCallId:e.payload.observedTool.toolCallId,eventSequence:e.sequence,eventHash:hash(e),sessionHead:session.head};
    }
    const wire=privateBytes(join(launch,'native-request-'+b.round+'.raw'),1048576);
    need(b.requestSha256===sha(wire)&&b.bytes===wire.length,'Serial native wire evidence mismatch');
@@ -126,7 +125,7 @@ try{
    const permissionId=b.pendingPermissions[0].permissionRequestId;
    const result=svc.prepareNativePermission(p.projectId,planHash,assignment.assignmentId,b,permissionId);
    const grant=result.execution.permissions.at(-1);need(grant.roundClientId===q.clientId,'Permission round mismatch');
-   pendingGrant=grant;grants++;durable(join(launch,'permission-'+grants+'.json'),JSON.stringify(result.params));
+   pendingGrant=grant;grants++;durable(join(launch,'permission-'+grants+'.json'),JSON.stringify({params:result.params,expiresAt:lease.expiresAt}));
   }else if(msg.kind==='permission_receipt'){
    const q=rounds.at(-1),g=pendingGrant;
    need(g&&q&&b.source==='zed.native_agent'&&b.taskHash===task.taskHash&&b.instanceId===instanceId&&b.permissionRequestId===g.permissionId&&b.toolCallId===g.toolCallId&&b.optionId===g.optionId&&b.responded===true,'Native permission receipt mismatch');
