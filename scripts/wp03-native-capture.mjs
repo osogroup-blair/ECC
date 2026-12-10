@@ -49,7 +49,8 @@ try{
  const deadline=Date.now()+300000;
  while(!childExit){
   need(Date.now()<deadline,'Capture controller deadline');const n=controlSequence+1,path=join(control,n+'.json');
-  if(!existsSync(path)){await sleep(50);continue}
+  // Publication uses an exclusive link followed by unlink; wait for the single-link evidence state.
+  if(!existsSync(path)||lstatSync(path).nlink===2){await sleep(50);continue}
   const raw=privateBytes(path,2*1024*1024),msg=JSON.parse(raw);need(msg.sequence===n&&Object.keys(msg).length===3&&msg.body&&typeof msg.kind==='string','Uncorrelated capture control message');
   const b=msg.body;stage=msg.kind;
   if(n<=expected.length)need(msg.kind===expected[n-1],'Capture operation order mismatch');
