@@ -26,12 +26,12 @@ def exchange(root,sequence,kind,body,timeout=20):
         need(time.monotonic()<deadline,'Controller acknowledgement absent');time.sleep(.05)
     need(ack.resolve()==ack and ack.is_file() and ack.stat().st_size<=4096,'Unsafe capture acknowledgement')
     need(json.loads(ack.read_text())=={'sequence':sequence,'messageSha256':digest(raw)},'Controller acknowledgement mismatch')
-def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid,host,relay_token,ok,deny):
+def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid,host,relay_token,ok,deny,live_probe=False):
     relay=runpy.run_path(str(P(__file__).with_name('native-relay.py')))
     sid=created['sessionId'];rid=policy['requestId'];seq=0
-    def report(kind,body):
+    def report(kind,body,timeout=20):
         nonlocal seq
-        seq+=1;exchange(root,seq,kind,body)
+        seq+=1;exchange(root,seq,kind,body,timeout=timeout)
     need(policy['stage']=='execution' and policy['taskHash']==task['taskHash'] and policy['instanceId']==task['instanceId'],'Capture binding mismatch')
     models=ok('model.list',{'sessionId':sid});need(any(m['id']=='oso-router/oso/auto' for m in models['models']),'Local model unavailable')
     selected=ok('model.select',{'sessionId':sid,'modelId':'oso-router/oso/auto'})
@@ -49,12 +49,12 @@ def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid
     fd=os.pidfd_open(parent)
     server=None
     try:
-        server=relay['HostRelay'](root/'relay/inference.sock',identity,relay_token,1048576,90)
-        durable(root/'runtime/relay-go.json',b'{"captureOnly":true}')
+        server=relay['HostRelay'](root/'relay/inference.sock',identity,relay_token,1048576,120 if live_probe else 90)
+        durable(root/'runtime/relay-go.json',json.dumps({'captureOnly':not live_probe}).encode())
         ready=root/'runtime/capture-relay-ready.json';deadline=time.monotonic()+10
         while not ready.is_file():
             need(time.monotonic()<deadline,'Capture HTTP relay not ready');time.sleep(.05)
-        report('created',{'created':created,'inspected':inspected,'status':status,'profile':effective,'pages':pages})
+        report('created',{'created':created,'inspected':inspected,'status':status,'profile':effective,'pages':pages,**({'peerEvidenceHash':digest(json.dumps(identity,sort_keys=True).encode())} if live_probe else {})})
         # This ack proves durable native prompt intent in controller SQLite before RPC.
         report('prompt_intent',{'sessionId':sid,'requestId':rid,'promptHash':digest(policy['prompt'].encode())})
         ack=ok('session.prompt',{'sessionId':sid,'requestId':rid,'prompt':policy['prompt']})
@@ -66,13 +66,23 @@ def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid
             durable(root/'native-request.raw',raw)
             received.append(digest(raw))
             return 403,b'{"error":"WP03 capture only: upstream inference not authorized"}'
+        def live_once(raw):
+            need(not received,'Probe replay')
+            durable(root/'native-request.raw',raw);received.append(digest(raw))
+            report('wire_live',{'requestSha256':received[0],'bytes':len(raw)},timeout=100)
+            p=root/'router-response.raw'
+            need(p.resolve()==p and p.is_file() and p.stat().st_size<=2097152,'Missing or unsafe actual Router response')
+            response=p.read_bytes()
+            need(response,'Empty actual Router response')
+            return 200,response
         while True:
-            outcome=server.serve_one(deny_only)
-            if outcome=='denied':break
+            outcome=server.serve_one(live_once if live_probe else deny_only)
+            if outcome==('forwarded' if live_probe else 'denied'):break
             need(outcome=='idle','Invalid capture relay peer')
         server.close();server=None
         need(len(received)==1,'Expected one actual native request')
-        report('wire_denied',{'requestSha256':received[0],'bytes':(root/'native-request.raw').stat().st_size,'upstreamDispatch':False})
+        if not live_probe:report('wire_denied',{'requestSha256':received[0],'bytes':(root/'native-request.raw').stat().st_size,'upstreamDispatch':False})
+        else:report('wire_forwarded',{'requestSha256':received[0],'responseSha256':digest((root/'router-response.raw').read_bytes())})
         # Persist actual event pages while the authenticated native session is still alive.
         total=cursor;terminal=None;deadline=time.monotonic()+35
         while time.monotonic()<deadline:
@@ -89,14 +99,14 @@ def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid
             if status.get('outcome',{}).get('state') in ('failed','cancelled','ended') and status.get('nativeStatus')=='Idle':
                 terminal=status;break
             time.sleep(.2)
-        need(terminal is not None and terminal['outcome']['state']=='failed' and total>0,'No observed failed terminal native turn or nonempty events')
+        need(terminal is not None and terminal['outcome']['state']==('ended' if live_probe else 'failed') and total>0,'No expected terminal native turn or nonempty events')
         # One last page after observed terminal; native event cursor must be caught up.
         page=ok('events.read',{'sessionId':sid,'after':cursor})
         need(page.get('overflow') is False and page.get('sessionId')==sid and page.get('nextCursor')==cursor+len(page['events'])<=4096 and page.get('hasMore') is False,'Final capture page mismatch')
         if page['events']:report('events',page);pages.append(page);total=page['nextCursor']
         report('terminal',terminal)
         deny('session.prompt',{'sessionId':sid,'requestId':rid,'prompt':policy['prompt']})
-        return {'sessionId':sid,'task':task,'profile':effective,'requestSha256':received[0],'eventCount':total,'terminal':terminal,'pages':pages,'upstreamDispatch':False,'duplicatePromptDenied':True,'liveInference':False},fd
+        return {'sessionId':sid,'task':task,'profile':effective,'requestSha256':received[0],'eventCount':total,'terminal':terminal,'pages':pages,'upstreamDispatch':live_probe,'duplicatePromptDenied':True,'liveInference':live_probe},fd
     except BaseException:
         os.close(fd);raise
     finally:
