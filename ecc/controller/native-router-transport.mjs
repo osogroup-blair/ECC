@@ -5,13 +5,15 @@ import {readKey} from '../../packages/model-router/credential.mjs';
 import {routerIdentity,normalizeUsage} from '../../packages/model-router/contract.mjs';
 import {need,sha,hash} from '../contracts/engineering-domain.mjs';
 import {inspectNativeRoundSse} from './native-round.mjs';
-export async function dispatchPreparedNativeRouter(domain,binding,raw,credential,signal,retain){
+export async function dispatchPreparedNativeRouter(domain,binding,raw,credential,signal,retain,serialLeaseHash=null){
  const {projectId,planHash,assignmentId}=binding;
  const task=domain.nativeTask(projectId,planHash,assignmentId);
- need(task.dispatchAllowed===true&&task.runtimePermissionsEnforced===true,'Native dispatch not enabled');
+ const serial=serialLeaseHash!==null;
+ if(serial){const e=domain.inspectNativeExecution(projectId,assignmentId).execution,l=e.lease,s=task.session;need(e.policy?.serialOnly===true&&l?.serial===true&&hash(l)===serialLeaseHash&&Date.now()>=l.issuedAt&&Date.now()<l.expiresAt&&l.taskHash===task.taskHash&&s.state==='running'&&!s.pending&&s.sessionId===l.sessionId&&s.instanceId===l.instanceId&&s.requestId===l.requestId,'Native serial lease not active')}
+ else need(task.dispatchAllowed===true&&task.runtimePermissionsEnforced===true,'Native dispatch not enabled');
  need(typeof retain==='function','Private durable round evidence sink required');
  const prepared=domain.prepareNativeRouterRequest(projectId,planHash,assignmentId,raw);
- need(prepared.dispatchAllowed===true&&prepared.runtimePermissionsEnforced===true&&sha(prepared.wire)===prepared.intent.bodyHash,'No durable Router dispatch authority');
+ need((serial?prepared.serialLeaseHash===serialLeaseHash:prepared.dispatchAllowed===true&&prepared.runtimePermissionsEnforced===true)&&sha(prepared.wire)===prepared.intent.bodyHash,'No durable Router dispatch authority');
  const q=prepared.intent;let responseHash=null,routerId=null,usage=null,round=null;
  const remaining=()=>{const now=Date.now();need(Number.isSafeInteger(q.reservedAt)&&Number.isSafeInteger(q.expiresAt)&&now>=q.reservedAt&&now<q.expiresAt,'Router reservation expired');return Math.min(q.deadlineMs,q.expiresAt-now)};
  try{

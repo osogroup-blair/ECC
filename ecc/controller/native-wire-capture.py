@@ -26,7 +26,7 @@ def exchange(root,sequence,kind,body,timeout=20):
         need(time.monotonic()<deadline,'Controller acknowledgement absent');time.sleep(.05)
     need(ack.resolve()==ack and ack.is_file() and ack.stat().st_size<=4096,'Unsafe capture acknowledgement')
     need(json.loads(ack.read_text())=={'sequence':sequence,'messageSha256':digest(raw)},'Controller acknowledgement mismatch')
-def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid,host,relay_token,ok,deny,live_probe=False):
+def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid,host,relay_token,ok,deny,live_probe=False,live_serial=False):
     relay=runpy.run_path(str(P(__file__).with_name('native-relay.py')))
     sid=created['sessionId'];rid=policy['requestId'];seq=0
     def report(kind,body,timeout=20):
@@ -49,17 +49,22 @@ def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid
     fd=os.pidfd_open(parent)
     server=None
     try:
-        server=relay['HostRelay'](root/'relay/inference.sock',identity,relay_token,1048576,120 if live_probe else 90)
-        durable(root/'runtime/relay-go.json',json.dumps({'captureOnly':not live_probe}).encode())
+        server=relay['HostRelay'](root/'relay/inference.sock',identity,relay_token,1048576,600 if live_serial else 120 if live_probe else 90)
+        durable(root/'runtime/relay-go.json',json.dumps({'captureOnly':not (live_probe or live_serial)}).encode())
         ready=root/'runtime/capture-relay-ready.json';deadline=time.monotonic()+10
         while not ready.is_file():
             need(time.monotonic()<deadline,'Capture HTTP relay not ready');time.sleep(.05)
-        report('created',{'created':created,'inspected':inspected,'status':status,'profile':effective,'pages':pages,**({'peerEvidenceHash':digest(json.dumps(identity,sort_keys=True).encode())} if live_probe else {})})
+        report('created',{'created':created,'inspected':inspected,'status':status,'profile':effective,'pages':pages,**({'peerEvidenceHash':digest(json.dumps(identity,sort_keys=True).encode())} if live_probe or live_serial else {})})
         # This ack proves durable native prompt intent in controller SQLite before RPC.
         report('prompt_intent',{'sessionId':sid,'requestId':rid,'promptHash':digest(policy['prompt'].encode())})
         ack=ok('session.prompt',{'sessionId':sid,'requestId':rid,'prompt':policy['prompt']})
         need(ack.get('accepted') is True and ack.get('requestId')==rid and ack.get('duplicate') is False,'Native prompt not accepted')
         report('prompt_receipt',ack)
+        if live_serial:
+            driver=runpy.run_path(str(P(__file__).with_name('native-serial-turn.py')))
+            result=driver['serial_turn'](root,task,policy,sid,report,ok,deny,server,pages,cursor,effective)
+            server.close();server=None
+            return result,fd
         received=[]
         def deny_only(raw):
             need(not received,'Capture replay')

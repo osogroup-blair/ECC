@@ -67,7 +67,7 @@ export function budgetFor(a,auth,phase,r,related,at,lease=null){
  const deadline=Math.min(r.config.startedAt+a.body.scope.limits.maxSeconds*1000,first+Math.min(auth.body.scope.limits.maxSeconds,phase.policy.limits.maxSeconds)*1000);
  const remaining=Math.min(p.maxCostE8-(task.knownCostE8??0),ap.maxCostE8-(all.knownCostE8??0),pp.maxCostE8-(all.knownCostE8??0));
  need(at<deadline&&remaining>0,'Router time or observed spend budget exhausted');
- if(lease!==null)need(lease.issuedAt<=at&&at<lease.expiresAt&&task.requests===0&&a.body.scope.limits.maxRequests===1,'Native probe lease expired or consumed');
+ if(lease!==null)need(lease.issuedAt<=at&&at<lease.expiresAt&&(lease.serial===true||task.requests===0&&a.body.scope.limits.maxRequests===1),'Native probe lease expired or consumed');
  const deadlineMs=Math.min(lease===null?100000:60000,deadline-at,lease===null?100000:lease.expiresAt-at);
  return {reservedAt:at,expiresAt:at+deadlineMs,deadlineMs,routeCostE8:Math.min(remaining,p.maxRequestCostE8,ap.maxRequestCostE8,pp.maxRequestCostE8)};
 }
