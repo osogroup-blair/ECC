@@ -219,9 +219,9 @@ export function openDomain(managedRoot){
   return {router:r.router,totals:routerTotals([r.router]),...deny};
  }
  // Private host record APIs: policy preflight only until actual launch/relay authority is qualified.
- function configureNativeExecution(projectId,planHash,assignmentId,instanceId,requestId,prompt){return tx(db,()=>{
+ function configureNativeExecution(projectId,planHash,assignmentId,instanceId,requestId,prompt,stage='policy_preflight'){return tx(db,()=>{
   const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId);
-  const descriptor=executionDescriptor(a,task,instanceId,requestId,prompt),transition={kind:'configure',expectedHead:r.execution.head,policy:policyRecord(descriptor)};
+  const descriptor=executionDescriptor(a,task,instanceId,requestId,prompt,stage),transition={kind:'configure',expectedHead:r.execution.head,policy:policyRecord(descriptor)};
   const execution=applyExecution(r.execution,a,task,r.session,transition);
   append(db,j,projectId,'native_execution_transition',{assignmentId,planHash,taskHash:task.taskHash,transition});
   return {descriptor,execution,...deny};

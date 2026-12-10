@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0",
-  "zedECC": "aa309ad19c27e380f8755a9de3019f7fa3670db2",
+  "zedECC": "d0b4c538406a9eedaef1c2bd25fb6dc342ac2036",
   "zedBase": "4390df9a23579a796848a7e5e8013bd9587f7262",
   "expectedBridgeProtocol": "0.7.0",
   "taskMode": "authorized_task_v1",
-  "stage": "bootstrap_only_and_policy_preflight",
-  "notes": "Native execution capability source delivered; only bootstrap and policy preflight qualified/authorized by current controller. WP01 build pins retained."
+  "stage": "bootstrap_policy_and_runtime_preflight",
+  "notes": "Native runtime profile binding and writable mount preflight added; live activation remains disabled. WP01 build pins retained."
 }
