@@ -1,7 +1,7 @@
 """Offline native session bootstrap for an exact staged ECC task.
 No prompt, Router connection, arbitrary commands, or permissions. Private evidence only.
 """
-import hashlib, json, os, pathlib, re, secrets, select, signal, socket, stat, struct, subprocess, sys, time, uuid
+import hashlib, http.client, json, os, pathlib, re, runpy, secrets, select, signal, socket, stat, struct, subprocess, sys, threading, time, uuid
 
 P=pathlib.Path
 WORK='/workspace/task'
@@ -46,7 +46,32 @@ def command(root,binary,assets,candidate,token,task,icd,policy=False):
     for p in ('/etc/fonts','/etc/ld.so.cache','/etc/localtime'):
         if P(p).exists(): c+=['--ro-bind',p,p]
     c+=['--ro-bind',str(assets),'/opt/ecc/checkout','--ro-bind',str(binary),env['ECC_NATIVE_EXECUTABLE'],'--ro-bind',str(root/'fixture'),'/fixture','--bind',str(root/'runtime'),'/runtime','--dir','/workspace','--ro-bind',str(candidate),WORK,'--chdir',WORK,'--','/usr/bin/python3','-I','/fixture/supervisor.py']
+    if policy:
+        i=c.index('--');c[i:i]=['--ro-bind',str(root/'relay'),'/model-relay']
     return c
+
+RELAY_CANARY=b'{"qualificationOnly":true,"purpose":"transport boundary denial"}'
+RELAY_DENIAL=b'{"error":"offline relay qualification denied"}'
+
+def policy_relay_client():
+    # Runs in the same trusted sandbox supervisor process as the private display.
+    # No provider, credential or live native prompt; deterministic transport denial.
+    relay=runpy.run_path('/fixture/native-relay.py');cfg=json.loads(P('/fixture/relay-config.json').read_text())
+    deadline=time.monotonic()+90
+    while not P('/runtime/relay-go.json').is_file():
+        need(time.monotonic()<deadline,'Host relay not ready');time.sleep(.1)
+    server=relay['isolated_http'](P('/model-relay/inference.sock'),cfg['token'],cfg['port'],cfg['hostNetwork'],128,10)
+    worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
+    def ask(method,path,token):
+        c=http.client.HTTPConnection('127.0.0.1',cfg['port'],timeout=15)
+        try:
+            c.request(method,path,RELAY_CANARY if method=='POST' else None,{'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+            r=c.getresponse();return r.status,r.read(65536)
+        finally:c.close()
+    try:
+        checks={'wrongPathDenied':ask('POST','/other',cfg['token'])[0]==403,'wrongTokenDenied':ask('POST','/v1/chat/completions','0'*64)[0]==403,'wrongMethodDenied':ask('GET','/v1/chat/completions',cfg['token'])[0]==403,'hostDenied':ask('POST','/v1/chat/completions',cfg['token'])==(403,RELAY_DENIAL)}
+        need(all(checks.values()),'Local relay denial failed');durable(P('/runtime/relay-result.json'),checks)
+    finally:server.shutdown();worker.join(5);server.server_close()
 
 def supervisor():
     run=P('/runtime')
@@ -78,6 +103,8 @@ def supervisor():
                             fd=os.open(run,os.O_RDONLY|os.O_DIRECTORY)
                             try: os.fsync(fd)
                             finally: os.close(fd)
+                            if P('/fixture/task-execution.json').is_file():
+                                threading.Thread(target=policy_relay_client,daemon=True).start()
                             while z.poll() is None and x.poll() is None: time.sleep(.2)
                             raise RuntimeError('Native process exited')
             except subprocess.SubprocessError: pass
@@ -153,9 +180,15 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
         need(policy.get('stage')=='policy_preflight' and policy.get('taskHash')==task['taskHash'] and policy.get('instanceId')==task['instanceId'],'Only offline policy preflight authorized')
         durable(fixture/'task-execution.json',policy)
     host={n:os.readlink('/proc/self/ns/'+n) for n in NAMES}
+    relay_token=None
+    if policy:
+        (root/'relay').mkdir(mode=0o700)
+        (fixture/'native-relay.py').write_bytes(P(__file__).with_name('native-relay.py').read_bytes())
+        relay_token=secrets.token_hex(32)
+        durable(fixture/'relay-config.json',{'token':relay_token,'port':32123,'hostNetwork':host['net']})
     before=sha(binary);argv=command(root,binary,assets,candidate,token,task,icds[0],policy is not None)
     durable(root/'runtime-intent.json',{'task':task,'binarySha256':before,'scope':'offline_bootstrap','automaticReplay':False})
-    proc=None; result=None; peer_fd=None
+    proc=None; result=None; peer_fd=None; supervisor_fd=None
     try:
         with (root/'launcher.log').open('x') as log:
             proc=subprocess.Popen(argv,cwd=root,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},stdout=log,stderr=log,stdin=subprocess.DEVNULL,start_new_session=True,close_fds=True)
@@ -213,7 +246,7 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
         deny('session.inspect',{'sessionId':'wrong'})
         deny('session.create',{'expectedRoot':WORK})
         for method in DENIED: deny(method,{'sessionId':sid,'requestId':'denied','prompt':'denied','expectedRoot':WORK})
-        policy_checks=None
+        policy_checks=None;relay_checks=None
         if policy:
             for observed_policy in (health,caps,created,inspect,status):
                 need(observed_policy.get('executionPolicy')=={'stage':'policy_preflight','scopeHash':policy['scopeHash'],'requestId':policy['requestId'],'tools':policy['tools'],'promptEnabled':False},'Native descriptor observation mismatch')
@@ -225,9 +258,32 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
                 need(observed_case.get('allowedByPathPolicy') is case['allowed'] and observed_case.get('qualificationOnly') is True and observed_case.get('permissionGranted') is False,'Native policy mismatch: '+case['id'])
                 policy_checks[case['id']]=True
             deny('task.policy.check',{'tool':'read_file','input':{'path':'task'}},{'instanceId':'wrong'},-32003)
+            # Bind relay to the actual parent of the already authenticated native peer.
+            fields=dict(row.split(':',1) for row in (P('/proc')/str(peer_pid)/'status').read_text().splitlines() if ':' in row)
+            parent=int(fields['PPid']);parent_proc=P('/proc')/str(parent)
+            need(parent>1 and os.path.samefile(parent_proc/'exe','/usr/bin/python3') and (parent_proc/'cmdline').read_bytes().split(b'\0')[:-1]==[b'/usr/bin/python3',b'-I',b'/fixture/supervisor.py'],'Unexpected native supervisor process')
+            relay=runpy.run_path(str(P(__file__).with_name('native-relay.py')))
+            identity=relay['process_identity'](parent)
+            need(identity['namespaces']=={n:os.readlink(P('/proc')/str(peer_pid)/'ns'/n) for n in NAMES} and all(identity['namespaces'][n]!=host[n] for n in NAMES),'Supervisor namespace mismatch')
+            supervisor_fd=os.pidfd_open(parent);server=relay['HostRelay'](root/'relay/inference.sock',identity,relay_token,128,25)
+            seen=[]
+            def deny_only(raw):
+                need(raw==RELAY_CANARY and not seen,'Unexpected relay body or replay');seen.append(hashlib.sha256(raw).hexdigest());return 403,RELAY_DENIAL
+            try:
+                durable(root/'runtime/relay-go.json',{'qualificationOnly':True})
+                while True:
+                    outcome=server.serve_one(deny_only)
+                    if outcome=='denied':break
+                    need(outcome=='idle','Unexpected relay peer or frame')
+            finally:server.close()
+            deadline=time.monotonic()+15;rr=root/'runtime/relay-result.json'
+            while not rr.is_file() and time.monotonic()<deadline:time.sleep(.1)
+            need(rr.is_file(),'Local relay result unavailable');local=json.loads(rr.read_text())
+            need(set(local)=={'wrongPathDenied','wrongTokenDenied','wrongMethodDenied','hostDenied'} and all(v is True for v in local.values()) and len(seen)==1,'Relay denial evidence mismatch')
+            relay_checks={**local,'supervisorAuthenticated':True,'sameNativeNamespaces':True,'exactBodyOnce':True,'noRouterDispatch':True}
         else:
             deny('task.policy.check',{'tool':'read_file','input':{'path':'task'}})
-        result={'policyChecks':policy_checks,'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'loopbackOnly':True,'capabilitiesDropped':True,'candidateReadOnly':True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
+        result={'policyChecks':policy_checks,'relayChecks':relay_checks,'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'loopbackOnly':True,'capabilitiesDropped':True,'candidateReadOnly':True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
         durable(root/'observations.json',result)
     finally:
         try:
@@ -242,15 +298,19 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
             if peer_fd is not None:
                 poll=select.poll();poll.register(peer_fd,select.POLLIN)
                 need(bool(poll.poll(5000)),'Native peer shutdown not verified')
+            if supervisor_fd is not None:
+                poll=select.poll();poll.register(supervisor_fd,select.POLLIN)
+                need(bool(poll.poll(5000)),'Native supervisor shutdown not verified')
             if proc is not None:
                 try: os.killpg(proc.pid,0)
                 except ProcessLookupError: pass
                 else: raise RuntimeError('Residual sandbox process group')
         finally:
             if peer_fd is not None: os.close(peer_fd)
+            if supervisor_fd is not None: os.close(supervisor_fd)
     need(result is not None and sha(binary)==before,'Native bootstrap or binary integrity failed')
     need(proc is not None and proc.poll() is not None,'Sandbox exit not observed')
-    durable(root/'result.json',{'observationsSha256':sha(root/'observations.json'),'policyChecks':result['policyChecks'],'sessionId':result['sessionId'],'task':task,'checks':result['checks'],'eventCount':sum(len(p['events']) for p in result['pages']),'sandboxProcessExited':True,'nativePeerExited':True,'binaryUnchanged':True,'liveInference':False})
+    durable(root/'result.json',{'observationsSha256':sha(root/'observations.json'),'policyChecks':result['policyChecks'],'relayChecks':result['relayChecks'],'supervisorExited':supervisor_fd is not None,'sessionId':result['sessionId'],'task':task,'checks':result['checks'],'eventCount':sum(len(p['events']) for p in result['pages']),'sandboxProcessExited':True,'nativePeerExited':True,'binaryUnchanged':True,'liveInference':False})
 
 if __name__=='__main__':
     os.umask(0o077)

@@ -20,10 +20,11 @@ def process_identity(pid):
     need(type(pid) is int and pid>1,'Invalid relay process identity')
     p=P('/proc')/str(pid)
     start=(p/'stat').read_text().rsplit(')',1)[1].split()[19]
-    return {'pid':pid,'uid':p.stat().st_uid,'start':start,'exe':str((p/'exe').resolve(strict=True)),'namespaces':{n:os.readlink(p/'ns'/n) for n in NAMES}}
+    exe=(p/'exe').stat()
+    return {'pid':pid,'uid':p.stat().st_uid,'start':start,'exe':str((p/'exe').resolve(strict=True)),'exeDevice':exe.st_dev,'exeInode':exe.st_ino,'namespaces':{n:os.readlink(p/'ns'/n) for n in NAMES}}
 class PeerLease:
     def __init__(self,expected):
-        need(isinstance(expected,dict) and set(expected)=={'pid','uid','start','exe','namespaces'} and expected['uid']==os.getuid() and set(expected['namespaces'])==set(NAMES),'Invalid pinned relay peer')
+        need(isinstance(expected,dict) and set(expected)=={'pid','uid','start','exe','exeDevice','exeInode','namespaces'} and expected['uid']==os.getuid() and set(expected['namespaces'])==set(NAMES),'Invalid pinned relay peer')
         self.expected=expected
         self.fd=os.pidfd_open(expected['pid'])
         try: self.live()
@@ -129,14 +130,24 @@ def isolated_http(path,token,port,host_network,max_body,timeout):
         def do_GET(self):self.send_error(403)
         def do_CONNECT(self):self.send_error(403)
     return http.server.HTTPServer(('127.0.0.1',port),Handler)
-def read_control(limit):
-    line=sys.stdin.buffer.readline(limit+1)
-    need(line.endswith(b'\n') and len(line)<=limit,'Host controller frame unavailable')
-    return json.loads(line)
+def read_control(limit,deadline):
+    # A dead/stalled controller must not leave a pending request indefinitely.
+    data=bytearray()
+    while True:
+        remain=deadline-time.monotonic();need(remain>0,'Host controller deadline expired')
+        ready,_,_=select.select([sys.stdin.fileno()],[],[],remain)
+        need(bool(ready),'Host controller deadline expired')
+        chunk=os.read(sys.stdin.fileno(),min(65536,limit+1-len(data)))
+        need(bool(chunk),'Host controller disconnected')
+        data.extend(chunk);need(len(data)<=limit,'Oversized controller frame')
+        if b'\n' in data:
+            need(data.count(b'\n')==1 and data.endswith(b'\n'),'Multiple controller frames')
+            return json.loads(data)
+
 def emit(obj):
     sys.stdout.write(json.dumps(obj,separators=(',',':'))+'\n');sys.stdout.flush()
 def host():
-    cfg=read_control(16384)
+    cfg=read_control(16384,time.monotonic()+10)
     need(set(cfg)=={'path','peer','token','maxBody','seconds'},'Invalid relay configuration')
     # Unlike deterministic unit fixtures, production broker requires actual private
     # namespace IDs, an isolated peer, and no host namespace sharing.
@@ -150,7 +161,7 @@ def host():
             nonlocal seq
             seq+=1
             emit({'kind':'request','sequence':seq,'body':base64.b64encode(body).decode('ascii')})
-            obj=read_control(3*MAX_RESPONSE)
+            obj=read_control(3*MAX_RESPONSE,min(server.deadline,time.monotonic()+110))
             need(set(obj)=={'kind','sequence','status','body'} and obj['kind']=='response' and obj['sequence']==seq and obj['status'] in (200,403,502),'Uncorrelated host relay response')
             return obj['status'],base64.b64decode(obj['body'],validate=True)
         while time.monotonic()<server.deadline:

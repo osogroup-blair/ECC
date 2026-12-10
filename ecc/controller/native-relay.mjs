@@ -12,16 +12,17 @@ export function startNativeRelay(domain,binding,config,credential,signal){
  const controller=new AbortController(),child=spawn('/usr/bin/python3',['-I',fileURLToPath(new URL('./native-relay.py',import.meta.url))],{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','ignore']});
  let ready=false,closed=false,seq=0,busy=false,buffer='',resolveReady,rejectReady,resolveDone;
  const started=new Promise((res,rej)=>{resolveReady=res;rejectReady=rej}),done=new Promise(res=>{resolveDone=res});
+ const startup=setTimeout(()=>fail(),12000);startup.unref();
  function stop(){if(!closed){controller.abort();child.kill('SIGTERM')}}
  function fail(){rejectReady(Error('Native relay stopped or unresolved'));stop()}
  function send(obj){need(!closed&&!controller.signal.aborted,'Native relay closed');child.stdin.write(JSON.stringify(obj)+'\n')}
  signal?.addEventListener('abort',stop,{once:true});
  child.once('error',fail);child.stdin.on('error',fail);child.stdout.on('error',fail);
- child.once('close',(code,sig)=>{closed=true;controller.abort();signal?.removeEventListener('abort',stop);if(!ready)rejectReady(Error('Native relay never became ready'));resolveDone({code,signal:sig,requests:seq})});
+ child.once('close',(code,sig)=>{clearTimeout(startup);closed=true;controller.abort();signal?.removeEventListener('abort',stop);if(!ready)rejectReady(Error('Native relay never became ready'));resolveDone({code,signal:sig,requests:seq})});
  child.stdout.setEncoding('utf8');
  async function frame(line){
   const o=JSON.parse(line);
-  if(!ready){need(o.kind==='ready'&&Object.keys(o).length===1,'Invalid broker handshake');ready=true;resolveReady();return}
+  if(!ready){need(o.kind==='ready'&&Object.keys(o).length===1,'Invalid broker handshake');ready=true;clearTimeout(startup);resolveReady();return}
   need(o.kind==='request'&&Object.keys(o).length===3&&!busy&&o.sequence===seq+1&&typeof o.body==='string','Uncorrelated relay request');
   const raw=Buffer.from(o.body,'base64');need(raw.toString('base64')===o.body&&raw.length>0&&raw.length<=config.maxBody,'Invalid relay request bytes');
   seq=o.sequence;busy=true;let response;

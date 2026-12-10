@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "zedECC": "64b19418de26b389dafc42d1a63f8158b1cbce21",
+  "zedECC": "aa309ad19c27e380f8755a9de3019f7fa3670db2",
   "zedBase": "4390df9a23579a796848a7e5e8013bd9587f7262",
   "expectedBridgeProtocol": "0.7.0",
   "taskMode": "authorized_task_v1",

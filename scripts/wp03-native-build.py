@@ -17,9 +17,9 @@ def probe(zed,binary,out):
     with (out/'task-bootstrap-console.log').open('x') as log:
         subprocess.run(['node',str(ROOT/'scripts/wp03-native-bootstrap.mjs'),str(binary),str(snapshot),str(out)],cwd=ROOT,stdout=log,stderr=log,stdin=subprocess.DEVNULL,check=True,timeout=300)
     with (out/'task-policy-console.log').open('x') as log:
-        subprocess.run(['node',str(ROOT/'scripts/wp03-native-bootstrap.mjs'),str(binary),str(snapshot),str(out),'policy'],cwd=ROOT,stdout=log,stderr=log,stdin=subprocess.DEVNULL,check=True,timeout=300)
+        subprocess.run(['node',str(ROOT/'scripts/wp03-native-bootstrap.mjs'),str(binary),str(snapshot),str(out),'policy'],cwd=ROOT,stdout=log,stderr=log,stdin=subprocess.DEVNULL,check=True,timeout=360)
     policy=json.loads((out/'task-policy-report.json').read_text())
-    native['need'](policy['status']=='passed' and policy['liveInference'] is False and policy['policyJournalReopened'] is True and len(policy['policyChecks'])==18 and all(policy['policyChecks'].values()),'Task policy preflight failed')
+    native['need'](policy['status']=='passed' and policy['liveInference'] is False and policy['policyJournalReopened'] is True and len(policy['policyChecks'])==18 and all(policy['policyChecks'].values()) and len(policy['relayChecks'])==8 and all(policy['relayChecks'].values()) and policy['supervisorExited'] is True,'Task policy and relay preflight failed')
     native['need'](helpers['tree_digest'](snapshot)==before,'Debug assets changed')
     report=json.loads((out/'task-bootstrap-report.json').read_text())
     native['need'](report['status']=='passed' and report['liveInference'] is False,'Task bootstrap failed')
