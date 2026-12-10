@@ -36,7 +36,7 @@ try{
  }
  const intent={kind:'intent',expectedHead:null,operationId,operation:'create',binding:{instanceId,taskHash:task.taskHash,mode:task.body.mode},evidenceHash:hash({task:task.body,instanceId,scope:'offline_bootstrap'})};
  session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,intent).session;
- const run=spawnSync('/usr/bin/python3',[join(here,'ecc/controller/native-bootstrap.py'),binary,assets,staged.candidate,launch,task.taskHash,instanceId,...extra],{encoding:'utf8',timeout:300000,maxBuffer:1024*1024,env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8',HOME:process.env.HOME}});
+ const run=spawnSync('/usr/bin/python3',[join(here,'ecc/controller/native-bootstrap.py'),binary,assets,staged.candidate,launch,task.taskHash,instanceId,...extra],{encoding:'utf8',timeout:mode==='policy'?300000:240000,maxBuffer:1024*1024,env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8',HOME:process.env.HOME}});
  writeFileSync(join(launch,'controller-runtime.stderr'),run.stderr??'',{flag:'wx',mode:0o600,flush:true});
  need(!run.error&&run.status===0&&run.signal===null,'Native bootstrap failed; retain local evidence');
  const result=JSON.parse(readFileSync(join(launch,'result.json'),'utf8')),raw=readFileSync(join(launch,'observations.json')),observed=JSON.parse(raw);

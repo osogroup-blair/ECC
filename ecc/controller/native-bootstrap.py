@@ -70,7 +70,11 @@ def policy_relay_client():
         finally:c.close()
     try:
         checks={'wrongPathDenied':ask('POST','/other',cfg['token'])[0]==403,'wrongTokenDenied':ask('POST','/v1/chat/completions','0'*64)[0]==403,'wrongMethodDenied':ask('GET','/v1/chat/completions',cfg['token'])[0]==403,'hostDenied':ask('POST','/v1/chat/completions',cfg['token'])==(403,RELAY_DENIAL)}
-        need(all(checks.values()),'Local relay denial failed');durable(P('/runtime/relay-result.json'),checks)
+        need(all(checks.values()),'Local relay denial failed');durable(P('/runtime/relay-result.tmp'),checks)
+        os.rename('/runtime/relay-result.tmp','/runtime/relay-result.json')
+        fd=os.open('/runtime',os.O_RDONLY|os.O_DIRECTORY)
+        try:os.fsync(fd)
+        finally:os.close(fd)
     finally:server.shutdown();worker.join(5);server.server_close()
 
 def supervisor():
