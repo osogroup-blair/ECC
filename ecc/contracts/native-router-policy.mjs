@@ -22,3 +22,14 @@ export function costE8(v){
  const [w,f='']=v.split('.'),n=Number(w)*100000000+Number(f.padEnd(8,'0'));
  return Number.isSafeInteger(n)?n:null;
 }
+
+// OSO Router 1.2.0 privacy names are not provider-neutral synonyms:
+// cloud_allowed admits local/GCP hosting; closed_allowed permits third-party
+// hosting subject to the independent client ceiling and classification policy.
+// Do not select or widen disclosure based on model availability or cost.
+export function nativeRoutingEnvelope(p,budget,taskType){
+ validateRouterPolicy(p);
+ need(budget&&integer(budget.routeCostE8,1,p.maxRequestCostE8)&&integer(budget.deadlineMs,1,100000),'Invalid Router reservation limits');
+ need(['engineering_review','engineering_implementation','agent_continuation'].includes(taskType),'Invalid native Router task type');
+ return {privacy:p.privacy,data_classification:p.dataClassification,max_cost_usd:budget.routeCostE8/1e8,fallback:false,max_attempts:1,max_latency_ms:budget.deadlineMs,task_type:taskType};
+}

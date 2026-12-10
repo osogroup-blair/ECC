@@ -1,6 +1,6 @@
 // WP03 host-only Router admission and accounting. Record preparation is not dispatch authority.
 import {need,hash,sha,digest,canonical} from '../contracts/engineering-domain.mjs';
-import {validateRouterPolicy,costE8} from '../contracts/native-router-policy.mjs';
+import {validateRouterPolicy,costE8,nativeRoutingEnvelope} from '../contracts/native-router-policy.mjs';
 import {uuid,normalizeUsage} from '../../packages/model-router/contract.mjs';
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,k)=>need(plain(x)&&Object.keys(x).length===k.length&&k.every(a=>Object.hasOwn(x,a)),'Invalid Router record fields');
@@ -87,7 +87,7 @@ export function prepareRouterRequest(a,s,r,raw,clientId,budget,mode){
  for(const [k,l,h] of [['temperature',0,2],['top_p',0,1]])need(x[k]==null||typeof x[k]==='number'&&x[k]>=l&&x[k]<=h,'Invalid sampling control');
  need(x.reasoning_effort==null||['low','medium','high'].includes(x.reasoning_effort),'Invalid reasoning effort');
  const sequence=r.requests.length+1,taskType=sequence===1?(a.body.role==='validation'?'engineering_review':'engineering_implementation'):'agent_continuation';
- const body={model:p.model,messages:x.messages,tools:x.tools,stream:true,stream_options:{include_usage:true},max_tokens:max,tool_choice:probe?'none':'auto',parallel_tool_calls:false,...Object.fromEntries(['temperature','top_p','reasoning_effort'].filter(k=>x[k]!=null).map(k=>[k,x[k]])),routing:{privacy:p.privacy,data_classification:p.dataClassification,max_cost_usd:budget.routeCostE8/1e8,fallback:false,...(probe?{max_attempts:1,max_latency_ms:budget.deadlineMs}:{}),task_type:taskType},metadata:{request_id:clientId,project_id:a.body.projectId,execution_id:c.instanceId,phase_id:a.body.phaseId,task_id:a.body.taskId,assignment_id:a.assignmentId,agent:a.body.role,conversation_id:c.sessionId,task_type:taskType}};
+ const body={model:p.model,messages:x.messages,tools:x.tools,stream:true,stream_options:{include_usage:true},max_tokens:max,tool_choice:probe?'none':'auto',parallel_tool_calls:false,...Object.fromEntries(['temperature','top_p','reasoning_effort'].filter(k=>x[k]!=null).map(k=>[k,x[k]])),routing:nativeRoutingEnvelope(p,budget,taskType),metadata:{request_id:clientId,project_id:a.body.projectId,execution_id:c.instanceId,phase_id:a.body.phaseId,task_id:a.body.taskId,assignment_id:a.assignmentId,agent:a.body.role,conversation_id:c.sessionId,task_type:taskType}};
  const wire=Buffer.from(canonical(body));need(wire.length<=p.maxRequestBytes,'Router wire body limit');
  const semanticHash=hash({model:p.model,messages:x.messages,tools:x.tools});
  need(!r.requests.some(q=>q.semanticHash===semanticHash),'Native semantic request replay');
