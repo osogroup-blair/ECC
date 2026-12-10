@@ -83,6 +83,17 @@ def policy_relay_client():
         finally:os.close(fd)
     finally:server.shutdown();worker.join(5);server.server_close()
 
+def capture_relay_client():
+    # Actual native HTTP requests only; the host capture process has no upstream transport.
+    relay=runpy.run_path('/fixture/native-relay.py');cfg=json.loads(P('/fixture/relay-config.json').read_text())
+    deadline=time.monotonic()+90
+    while not P('/runtime/relay-go.json').is_file():
+        need(time.monotonic()<deadline,'Host capture relay not ready');time.sleep(.1)
+    server=relay['isolated_http'](P('/model-relay/inference.sock'),cfg['token'],cfg['port'],cfg['hostNetwork'],1048576,45)
+    durable(P('/runtime/capture-relay-ready.json'),{'ready':True})
+    try:server.serve_forever()
+    finally:server.server_close()
+
 def supervisor():
     run=P('/runtime')
     x=z=None
@@ -122,7 +133,7 @@ def supervisor():
                                     fd=os.open(run,os.O_RDONLY|os.O_DIRECTORY)
                                     try:os.fsync(fd)
                                     finally:os.close(fd)
-                                threading.Thread(target=policy_relay_client,daemon=True).start()
+                                threading.Thread(target=capture_relay_client if policy.get('stage')=='execution' else policy_relay_client,daemon=True).start()
                             while z.poll() is None and x.poll() is None: time.sleep(.2)
                             raise RuntimeError('Native process exited')
             except subprocess.SubprocessError: pass
@@ -176,11 +187,11 @@ def check_peer(peer,binary,host,candidate,namespace_pid,prior,runtime_policy=Non
     need(not (proc/'root'/str(P.home()).lstrip('/')).exists(),'Host home exposed')
     return pid
 
-def validate_snapshot(s,task):
-    need(s.get('source')=='zed.native_agent' and s.get('taskMode')==MODE and s.get('taskHash')==task['taskHash'] and s.get('instanceId')==task['instanceId'] and s.get('workspaceRoot')==WORK and s.get('actualProjectRoots')==[WORK] and s.get('nativeThreadPresent') is True and s.get('emptyThread') is True and s.get('promptEnabled') is False and isinstance(s.get('sessionId'),str) and 0<len(s['sessionId'])<=256,'Native session snapshot mismatch')
+def validate_snapshot(s,task,prompt_enabled=False):
+    need(s.get('source')=='zed.native_agent' and s.get('taskMode')==MODE and s.get('taskHash')==task['taskHash'] and s.get('instanceId')==task['instanceId'] and s.get('workspaceRoot')==WORK and s.get('actualProjectRoots')==[WORK] and s.get('nativeThreadPresent') is True and s.get('emptyThread') is True and s.get('promptEnabled') is prompt_enabled and isinstance(s.get('sessionId'),str) and 0<len(s['sessionId'])<=256,'Native session snapshot mismatch')
     return s['sessionId']
 
-def qualify(binary,assets,candidate,root,task,policy_path=None):
+def qualify(binary,assets,candidate,root,task,policy_path=None,capture=False):
     need(os.getuid()!=0,'Normal user required')
     private(root);private(candidate);private(assets)
     need(binary.resolve()==binary and binary.is_file() and os.access(binary,os.X_OK),'Verified executable required')
@@ -201,10 +212,11 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
     if policy_path is not None:
         need(policy_path.parent==root and policy_path.resolve()==policy_path and stat.S_IMODE(policy_path.stat().st_mode)==0o600,'Private policy descriptor required')
         policy=json.loads(policy_path.read_text())
-        need(policy.get('stage') in ('policy_preflight','runtime_preflight') and policy.get('taskHash')==task['taskHash'] and policy.get('instanceId')==task['instanceId'],'Only offline preflight authorized')
+        need(policy.get('stage') in (('execution',) if capture else ('policy_preflight','runtime_preflight')) and policy.get('taskHash')==task['taskHash'] and policy.get('instanceId')==task['instanceId'],'Only offline preflight authorized')
         durable(fixture/'task-execution.json',policy)
     host={n:os.readlink('/proc/self/ns/'+n) for n in NAMES}
-    runtime_policy=policy if policy and policy['stage']=='runtime_preflight' else None
+    need(not capture or policy is not None,'Exact capture descriptor required')
+    runtime_policy={**policy,'stage':'runtime_preflight'} if capture else policy if policy and policy['stage']=='runtime_preflight' else None
     if runtime_policy is not None:
         profile=runpy.run_path(str(P(__file__).with_name('native-runtime-profile.py')))
         (fixture/'native-runtime-profile.py').write_bytes(P(__file__).with_name('native-runtime-profile.py').read_bytes())
@@ -216,7 +228,7 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
         relay_token=secrets.token_hex(32)
         durable(fixture/'relay-config.json',{'token':relay_token,'port':32123,'hostNetwork':host['net']})
     before=sha(binary);argv=command(root,binary,assets,candidate,token,task,icds[0],policy is not None,runtime_policy,relay_token)
-    durable(root/'runtime-intent.json',{'task':task,'binarySha256':before,'scope':'runtime_preflight' if runtime_policy else 'offline_bootstrap','automaticReplay':False})
+    durable(root/'runtime-intent.json',{'task':task,'binarySha256':before,'scope':'native_wire_capture' if capture else 'runtime_preflight' if runtime_policy else 'offline_bootstrap','automaticReplay':False})
     proc=None; result=None; peer_fd=None; supervisor_fd=None
     try:
         with (root/'launcher.log').open('x') as log:
@@ -244,9 +256,9 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
         health=ok('bridge.health');caps=ok('capabilities.list');version=ok('bridge.version')
         for obj in (health,caps,version):
             need(obj.get('taskMode')==MODE and obj.get('taskHash')==task['taskHash'] and obj.get('instanceId')==task['instanceId'],'Task capability binding mismatch')
-        need(health.get('scope')==('task_execution_policy' if policy else 'task_session_bootstrap') and health.get('pid')==ns_pid and health.get('promptEnabled') is False and health.get('status')=='ok','Wrong task runtime')
-        methods=METHODS|({'task.policy.check'} if policy else set())|({'model.list','model.current','model.select','task.runtime.inspect'} if runtime_policy else set())
-        need(set(caps['methods'])==methods and caps['stage']==(policy['stage'] if policy else 'bootstrap_only') and caps['promptEnabled'] is False and caps['permissionResponse'] is False and caps['eventDurable'] is False,'Wrong task capability')
+        need(health.get('scope')==('task_execution_policy' if policy else 'task_session_bootstrap') and health.get('pid')==ns_pid and health.get('promptEnabled') is capture and health.get('status')=='ok','Wrong task runtime')
+        methods=METHODS|({'task.policy.check'} if policy and not capture else set())|({'model.list','model.current','model.select','task.runtime.inspect'} if runtime_policy else set())|({'session.prompt','permission.respond','session.cancel'} if capture else set())
+        need(set(caps['methods'])==methods and caps['stage']==(policy['stage'] if policy else 'bootstrap_only') and caps['promptEnabled'] is capture and caps['permissionResponse'] is capture and caps['eventDurable'] is False,'Wrong task capability')
         need(version['protocolVersion']=='0.7.0' and version['zedVersion']=='1.30.2','Unexpected bridge version')
         deadline=time.monotonic()+30
         while time.monotonic()<deadline:
@@ -259,9 +271,9 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
         deny('session.create',{'expectedRoot':WORK},{'instanceId':'wrong'},-32003)
         deny('session.create',{'expectedRoot':'/workspace/wrong'})
         durable(root/'create-intent.json',{'task':task,'root':WORK,'automaticReplay':False})
-        created=ok('session.create',{'expectedRoot':WORK});sid=validate_snapshot(created,task)
+        created=ok('session.create',{'expectedRoot':WORK});sid=validate_snapshot(created,task,capture)
         durable(root/'create-receipt.json',created)
-        inspect=ok('session.inspect',{'sessionId':sid});need(validate_snapshot(inspect,task)==sid,'Session inspection mismatch')
+        inspect=ok('session.inspect',{'sessionId':sid});need(validate_snapshot(inspect,task,capture)==sid,'Session inspection mismatch')
         status=ok('session.status',{'sessionId':sid})
         need(status.get('sessionId')==sid and status.get('source')=='zed.native_agent' and status.get('taskMode')==MODE and status.get('taskHash')==task['taskHash'] and status.get('instanceId')==task['instanceId'] and status.get('requestId') is None and status.get('outcome',{}).get('state')=='notSubmitted' and status.get('nativeStatus')=='Idle' and status.get('entryCount')==0 and status.get('toolCallCount')==0 and status.get('pendingPermissions')==[] and status.get('hadError') is False and status.get('waitingForConfirmation') is False,'Native session not empty idle')
         pages=[];cursor=0
@@ -276,9 +288,16 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
         deny('session.inspect',{'sessionId':'wrong'})
         deny('session.create',{'expectedRoot':WORK})
         for method in DENIED:
+            if capture and method in ('session.prompt','permission.respond','session.cancel'):continue
             if method!='model.select' or not runtime_policy: deny(method,{'sessionId':sid,'requestId':'denied','prompt':'denied','expectedRoot':WORK})
+        if capture:
+            driver=runpy.run_path(str(P(__file__).with_name('native-wire-capture.py')))
+            result,supervisor_fd=driver['capture_turn'](root,policy,task,created,inspect,status,pages,cursor,peer_pid,host,relay_token,ok,deny)
+            durable(root/'observations.json',result)
+        else:
+            result=None
         runtime_checks=None;runtime_observations=None
-        if runtime_policy:
+        if runtime_policy and not capture:
             model=ok('model.list',{'sessionId':sid})
             need(any(m['id']=='oso-router/oso/auto' for m in model['models']),'Local relay model unavailable')
             deny('model.select',{'sessionId':sid,'modelId':'unapproved-model'})
@@ -295,10 +314,10 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
             need(set(mount_checks)==expected and all(v is True for v in mount_checks.values()),'Actual scoped mount probe mismatch')
             runtime_checks={'effectiveProfileBound':True,'exactToolSet':True,'writeConfirmationRequired':True,'localRelayModelSelected':True,'modelSubstitutionDenied':True,'settingsReadOnly':True,'scopedMountsVerified':True,'actualMountChecks':mount_checks}
             runtime_observations={'models':model,'selected':selected,'current':current,'effective':effective,'settingsSha256':sha(fixture/'settings.json'),'actualMountChecks':mount_checks}
-        else:
+        elif not capture:
             deny('task.runtime.inspect',{'sessionId':sid})
         policy_checks=None;relay_checks=None
-        if policy:
+        if policy and not capture:
             for observed_policy in (health,caps,created,inspect,status):
                 need(observed_policy.get('executionPolicy')=={'stage':policy['stage'],'scopeHash':policy['scopeHash'],'requestId':policy['requestId'],'tools':policy['tools'],'promptEnabled':False},'Native descriptor observation mismatch')
             # Deterministic fixture cases, not native tool execution or inference.
@@ -332,9 +351,9 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
             need(rr.is_file(),'Local relay result unavailable');local=json.loads(rr.read_text())
             need(set(local)=={'wrongPathDenied','wrongTokenDenied','wrongMethodDenied','hostDenied'} and all(v is True for v in local.values()) and len(seen)==1,'Relay denial evidence mismatch')
             relay_checks={**local,'supervisorAuthenticated':True,'sameNativeNamespaces':True,'exactBodyOnce':True,'noRouterDispatch':True}
-        else:
+        elif not capture:
             deny('task.policy.check',{'tool':'read_file','input':{'path':'task'}})
-        if runtime_policy:
+        if runtime_policy and not capture:
             final_profile=ok('task.runtime.inspect',{'sessionId':sid});need(final_profile==runtime_observations['effective'],'Native profile changed during preflight')
             final_status=ok('session.status',{'sessionId':sid})
             need(final_status.get('requestId') is None and final_status.get('outcome',{}).get('state')=='notSubmitted' and final_status.get('nativeStatus')=='Idle' and final_status.get('entryCount')==0 and final_status.get('hadError') is False and final_status.get('pendingPermissions')==[],'Unexpected native execution during preflight')
@@ -348,8 +367,9 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
                 cursor=page['nextCursor']
                 if not page['hasMore']:break
                 need(page['events'] and len(pages)<=64,'Nonadvancing final event cursor')
-        result={'runtimeObservations':runtime_observations,'runtimeChecks':runtime_checks,'policyChecks':policy_checks,'relayChecks':relay_checks,'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'loopbackOnly':True,'capabilitiesDropped':True,('candidateScopedMounts' if runtime_policy else 'candidateReadOnly'):True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
-        durable(root/'observations.json',result)
+        if not capture:
+            result={'runtimeObservations':runtime_observations,'runtimeChecks':runtime_checks,'policyChecks':policy_checks,'relayChecks':relay_checks,'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'loopbackOnly':True,'capabilitiesDropped':True,('candidateScopedMounts' if runtime_policy else 'candidateReadOnly'):True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
+            durable(root/'observations.json',result)
     finally:
         try:
             if proc is not None and proc.poll() is None:
@@ -375,6 +395,9 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
             if supervisor_fd is not None: os.close(supervisor_fd)
     need(result is not None and sha(binary)==before,'Native bootstrap or binary integrity failed')
     need(proc is not None and proc.poll() is not None,'Sandbox exit not observed')
+    if capture:
+        durable(root/'result.json',{'status':'passed','observationsSha256':sha(root/'observations.json'),'sessionId':result['sessionId'],'task':task,'eventCount':result['eventCount'],'sandboxProcessExited':True,'nativePeerExited':True,'supervisorExited':supervisor_fd is not None,'binaryUnchanged':True,'liveInference':False})
+        return
     durable(root/'result.json',{'observationsSha256':sha(root/'observations.json'),'runtimeChecks':result['runtimeChecks'],'policyChecks':result['policyChecks'],'relayChecks':result['relayChecks'],'supervisorExited':supervisor_fd is not None,'sessionId':result['sessionId'],'task':task,'checks':result['checks'],'eventCount':sum(len(p['events']) for p in result['pages']),'sandboxProcessExited':True,'nativePeerExited':True,'binaryUnchanged':True,'liveInference':False})
 
 if __name__=='__main__':
@@ -382,5 +405,5 @@ if __name__=='__main__':
     if len(sys.argv)==1 and P(__file__)==P('/fixture/supervisor.py'):
         supervisor()
     else:
-        need(len(sys.argv) in (7,8),'Expected binary, assets, candidate, evidence root, task hash, instance identity, optional preflight descriptor')
-        qualify(*(P(x) for x in sys.argv[1:5]),binding(*sys.argv[5:7]),P(sys.argv[7]) if len(sys.argv)==8 else None)
+        need(len(sys.argv) in (7,8,9) and (len(sys.argv)!=9 or sys.argv[8]=='wire-capture'),'Expected exact offline qualification arguments')
+        qualify(*(P(x) for x in sys.argv[1:5]),binding(*sys.argv[5:7]),P(sys.argv[7]) if len(sys.argv)>=8 else None,capture=len(sys.argv)==9)

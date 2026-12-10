@@ -11,24 +11,24 @@ export const initialExecution=()=>({policy:null,permissions:[],head:null});
 export function executionDescriptor(a,task,instanceId,requestId,prompt,stage='policy_preflight'){
  const s=nativeScope(a.body.scope);
  need(task.body.scopeHash===hash(s)&&digest(task.taskHash)&&ident(instanceId)&&ident(requestId)&&typeof prompt==='string'&&prompt.trim()&&Buffer.byteLength(prompt)<=4096&&!prompt.includes('\0'),'Invalid task execution binding');
- need(['policy_preflight','runtime_preflight'].includes(stage),'Execution activation not authorized');
- const descriptor={stage,taskHash:task.taskHash,instanceId,scopeHash:task.body.scopeHash,requestId,prompt,readPaths:s.readPaths,writePaths:s.writePaths,protectedPaths:s.protectedPaths,tools:names.filter(n=>['read_file','list_directory'].includes(n)||s.tools.includes('edit')&&s.writePaths.length)};
+ need(['policy_preflight','runtime_preflight','wire_capture'].includes(stage),'Execution activation not authorized');
+ const descriptor={stage:stage==='wire_capture'?'execution':stage,taskHash:task.taskHash,instanceId,scopeHash:task.body.scopeHash,requestId,prompt,readPaths:s.readPaths,writePaths:s.writePaths,protectedPaths:s.protectedPaths,tools:names.filter(n=>['read_file','list_directory'].includes(n)||s.tools.includes('edit')&&s.writePaths.length)};
  need(Buffer.byteLength(canonical(descriptor))<=32768,'Native descriptor too large');
  return descriptor;
 }
 export function policyRecord(d){
- return {stage:d.stage,taskHash:d.taskHash,instanceId:d.instanceId,scopeHash:d.scopeHash,requestId:d.requestId,promptHash:sha(d.prompt),descriptorHash:hash(d),tools:d.tools};
+ return {stage:d.stage,...(d.stage==='execution'?{captureOnly:true}:{}),taskHash:d.taskHash,instanceId:d.instanceId,scopeHash:d.scopeHash,requestId:d.requestId,promptHash:sha(d.prompt),descriptorHash:hash(d),tools:d.tools};
 }
 export function applyExecution(e,a,task,s,x){
  need(x&&x.expectedHead===e.head,'Stale execution journal head');const n=structuredClone(e);
  if(x.kind==='configure'){
   exact(x,['kind','expectedHead','policy']);const p=x.policy,scope=nativeScope(a.body.scope);
-  exact(p,['stage','taskHash','instanceId','scopeHash','requestId','promptHash','descriptorHash','tools']);
-  need(!e.policy&&s.state==='unbound'&&!s.pending&&['policy_preflight','runtime_preflight'].includes(p.stage)&&p.taskHash===task.taskHash&&p.scopeHash===task.body.scopeHash&&ident(p.instanceId)&&ident(p.requestId)&&digest(p.promptHash)&&digest(p.descriptorHash)&&hash(p.tools)===hash(names.filter(n=>['read_file','list_directory'].includes(n)||scope.tools.includes('edit')&&scope.writePaths.length)),'Execution policy binding mismatch');n.policy=p;
+  exact(p,['stage','taskHash','instanceId','scopeHash','requestId','promptHash','descriptorHash','tools',...(p.stage==='execution'?['captureOnly']:[])]);
+  need(!e.policy&&s.state==='unbound'&&!s.pending&&(['policy_preflight','runtime_preflight'].includes(p.stage)||p.stage==='execution'&&p.captureOnly===true)&&p.taskHash===task.taskHash&&p.scopeHash===task.body.scopeHash&&ident(p.instanceId)&&ident(p.requestId)&&digest(p.promptHash)&&digest(p.descriptorHash)&&hash(p.tools)===hash(names.filter(n=>['read_file','list_directory'].includes(n)||scope.tools.includes('edit')&&scope.writePaths.length)),'Execution policy binding mismatch');n.policy=p;
  }else if(x.kind==='permission_intent'){
   exact(x,['kind','expectedHead','permission']);const p=x.permission,c=e.policy;
   exact(p,['permissionId','toolCallId','toolName','optionId','sessionId','instanceId','requestId','relativePath','inputHash','snapshotHash']);
-  need(c&&s.state==='running'&&!s.pending&&s.sessionId===p.sessionId&&s.instanceId===p.instanceId&&p.instanceId===c.instanceId&&s.requestId===p.requestId&&p.requestId===c.requestId&&s.promptHash===c.promptHash&&c.tools.includes(p.toolName)&&ident(p.permissionId)&&ident(p.toolCallId)&&ident(p.optionId)&&(p.relativePath===''||pathOk(p.relativePath))&&digest(p.inputHash)&&digest(p.snapshotHash)&&e.permissions.length<256&&e.permissions.every(q=>q.receipt?.disposition==='observed'&&q.permissionId!==p.permissionId&&q.toolCallId!==p.toolCallId),'Permission identity or replay rejected');
+  need(c&&c.captureOnly!==true&&s.state==='running'&&!s.pending&&s.sessionId===p.sessionId&&s.instanceId===p.instanceId&&p.instanceId===c.instanceId&&s.requestId===p.requestId&&p.requestId===c.requestId&&s.promptHash===c.promptHash&&c.tools.includes(p.toolName)&&ident(p.permissionId)&&ident(p.toolCallId)&&ident(p.optionId)&&(p.relativePath===''||pathOk(p.relativePath))&&digest(p.inputHash)&&digest(p.snapshotHash)&&e.permissions.length<256&&e.permissions.every(q=>q.receipt?.disposition==='observed'&&q.permissionId!==p.permissionId&&q.toolCallId!==p.toolCallId),'Permission identity or replay rejected');
   const w=['write_file','edit_file'].includes(p.toolName),scope=a.body.scope,rel=p.relativePath;
   need(w?scope.writePaths.some(root=>rel!==root&&within(root,rel))&&!scope.protectedPaths.some(root=>within(root,rel)||within(rel,root)):p.toolName==='list_directory'&&(rel===''||scope.readPaths.some(root=>within(root,rel)||within(rel,root)))||p.toolName==='read_file'&&scope.readPaths.some(root=>within(root,rel)),'Permission scope rejected');
   n.permissions.push({...p,receipt:null});
