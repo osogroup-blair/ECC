@@ -1,0 +1,51 @@
+{
+  "scope": "synthetic_public_multi_file_serial_qualification",
+  "ownerMonetarySemantics": "estimated_route_ceiling_observed_stop",
+  "privacy": "closed_allowed",
+  "dataClassification": "public",
+  "fallback": false,
+  "budget": {
+    "requests": 8,
+    "seconds": 360,
+    "outputTokens": 1024,
+    "costE8": 25000000,
+    "requestCostE8": 10000000,
+    "providerAttempts": 1
+  },
+  "deployment": {
+    "apiVersion": "1.2.0",
+    "buildCommit": "77f364e",
+    "sourceCommit": "77f364ecf87ad6fd705db02efa2b9fd83683f6a2"
+  },
+  "nativeSource": "0ee284959671cf255c13646dc049f305e9ea7595",
+  "binarySha256": "dc8e323d14426c545517a203c4882e912ae351dda2a3183f76742323c3d6e9fc",
+  "priorCaptureRun": "551c9136-5242-4999-a0a9-d40b451fcad2",
+  "priorCaptureReportSha256": "3c7f31e958683708ea76c200516cd1bdc5a11870f8af764466332749af2ad0ad",
+  "tools": [
+    {
+      "name": "list_directory",
+      "scopeTool": "read",
+      "definitionHash": "fc03124d7777583b59e3c11910cb2486e5aa532d7fdc7c75ced9ce1c7cd6e13a"
+    },
+    {
+      "name": "read_file",
+      "scopeTool": "read",
+      "definitionHash": "01b26ebd84076ed4c48f68d54ab18a8cffb0b12730a4685cee0da2b03926a33a"
+    },
+    {
+      "name": "write_file",
+      "scopeTool": "edit",
+      "definitionHash": "dc4610e185c73e7d4eb7a071d47ba10d66d678d8505d766d400ac8b8842562ec"
+    },
+    {
+      "name": "edit_file",
+      "scopeTool": "edit",
+      "definitionHash": "c9ba6a93074e4496e7461b11b0c35e2a5a371ad5d79f9c3ec62a61d1615e1eb2"
+    }
+  ],
+  "prompt": "Update the two existing files in the scoped garden workspace. Set task/beds/seed.txt to exactly basil followed by one newline, and task/beds/second.txt to exactly mint followed by one newline. Use native file tools, one tool call per response, and inspect the results before reporting completion. Do not change any other file. This is a disposable synthetic public engineering qualification.",
+  "expectedFiles": {
+    "beds/seed.txt": "basil\n",
+    "beds/second.txt": "mint\n"
+  }
+}
