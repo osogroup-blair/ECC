@@ -97,3 +97,14 @@ test('Router reservation persists in real SQLite domain and cannot replay after 
  const inspected=x.svc.inspectNativeRouter(p,a);assert.equal(inspected.router.head,q.routerHead);assert.equal(inspected.totals.requests,1);assert.equal(inspected.totals.knownCostE8,null);assert.ok(!JSON.stringify(inspected).includes(prompt));assert.throws(()=>x.svc.prepareNativeRouterRequest(p,x.h,a,raw),/unresolved/);
  x.svc.abandon(p,a,'Retain uncertain Router request');x.reopen();assert.equal(x.svc.inspectNativeRouter(p,a).totals.unresolved,1);
 });
+
+test('Native execution policy is durable, exact and remains non-dispatching',t=>{
+ const x=setup(t),a=x.assignment.assignmentId,p=x.p.projectId;x.stage();
+ const i='instance-1',r='request-1',prompt='private fixture prompt',q=x.svc.configureNativeExecution(p,x.h,a,i,r,prompt);
+ assert.equal(q.descriptor.stage,'policy_preflight');assert.equal(q.dispatchAllowed,false);assert.equal(q.runtimePermissionsEnforced,false);
+ assert.throws(()=>x.svc.configureNativeExecution(p,x.h,a,i,r,prompt),/binding mismatch/);
+ const task=x.svc.nativeTask(p,x.h,a),ev={kind:'intent',expectedHead:null,operationId:'create-1',operation:'create',binding:{instanceId:'wrong',taskHash:task.taskHash,mode:'authorized_task_v1'},evidenceHash:task.taskHash};
+ assert.throws(()=>x.svc.recordNativeSession(p,x.h,a,ev),/instance mismatch/);
+ x.svc.recordNativeSession(p,x.h,a,{...ev,binding:{...ev.binding,instanceId:i}});x.reopen();
+ const got=x.svc.inspectNativeExecution(p,a);assert.equal(got.execution.head,q.execution.head);assert.ok(!JSON.stringify(got).includes(prompt));assert.equal(got.dispatchAllowed,false);
+});

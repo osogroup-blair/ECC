@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0",
-  "zedECC": "932e281008a1b9a889e686e481c36b001aac3440",
+  "zedECC": "64b19418de26b389dafc42d1a63f8158b1cbce21",
   "zedBase": "4390df9a23579a796848a7e5e8013bd9587f7262",
   "expectedBridgeProtocol": "0.7.0",
   "taskMode": "authorized_task_v1",
-  "stage": "bootstrap_only",
-  "notes": "Source pair pin for WP03 task bootstrap; not installed binary attestation. WP01 native build artifact and toolchain pins retained."
+  "stage": "bootstrap_only_and_policy_preflight",
+  "notes": "Native execution capability source delivered; only bootstrap and policy preflight qualified/authorized by current controller. WP01 build pins retained."
 }

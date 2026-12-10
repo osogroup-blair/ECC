@@ -32,9 +32,10 @@ def binding(task_hash,instance):
     need(re.fullmatch('[a-f0-9]{64}',task_hash) and re.fullmatch('[A-Za-z0-9_-]{1,128}',instance),'Invalid task binding')
     return {'mode':MODE,'taskHash':task_hash,'instanceId':instance}
 
-def command(root,binary,assets,candidate,token,task,icd):
+def command(root,binary,assets,candidate,token,task,icd,policy=False):
     c=['/usr/bin/bwrap','--unshare-all','--unshare-user','--disable-userns','--cap-drop','ALL','--new-session','--die-with-parent','--clearenv']
     env={'HOME':'/home/ecc','USER':'ecc','LOGNAME':'ecc','PATH':'/usr/bin:/bin','LANG':'C.UTF-8','XDG_RUNTIME_DIR':'/run/ecc','XDG_CONFIG_HOME':'/home/ecc/.config','XDG_DATA_HOME':'/home/ecc/.local/share','ZED_ALLOW_EMULATED_GPU':'1','VK_DRIVER_FILES':str(icd),'LIBGL_ALWAYS_SOFTWARE':'1','__EGL_VENDOR_LIBRARY_FILENAMES':MESA,'__GLX_VENDOR_LIBRARY_NAME':'mesa','ECC_BRIDGE_ALLOWED_ROOT':WORK,'ECC_BRIDGE_TOKEN':token,'ECC_BRIDGE_TASK_BINDING':json.dumps(task,separators=(',',':')),'ECC_NATIVE_EXECUTABLE':'/opt/ecc/checkout/target/debug/zed'}
+    if policy: env['ECC_BRIDGE_TASK_EXECUTION']='/fixture/task-execution.json'
     for k,v in env.items(): c+=['--setenv',k,v]
     c+=['--ro-bind','/usr','/usr']
     for p in ('/bin','/sbin','/lib','/lib64','/lib32','/libx32'):
@@ -128,7 +129,7 @@ def validate_snapshot(s,task):
     need(s.get('source')=='zed.native_agent' and s.get('taskMode')==MODE and s.get('taskHash')==task['taskHash'] and s.get('instanceId')==task['instanceId'] and s.get('workspaceRoot')==WORK and s.get('actualProjectRoots')==[WORK] and s.get('nativeThreadPresent') is True and s.get('emptyThread') is True and s.get('promptEnabled') is False and isinstance(s.get('sessionId'),str) and 0<len(s['sessionId'])<=256,'Native session snapshot mismatch')
     return s['sessionId']
 
-def qualify(binary,assets,candidate,root,task):
+def qualify(binary,assets,candidate,root,task,policy_path=None):
     need(os.getuid()!=0,'Normal user required')
     private(root);private(candidate);private(assets)
     need(binary.resolve()==binary and binary.is_file() and os.access(binary,os.X_OK),'Verified executable required')
@@ -145,8 +146,14 @@ def qualify(binary,assets,candidate,root,task):
     (fixture/'machine-id').write_text(uuid.uuid4().hex+'\n')
     (fixture/'supervisor.py').write_bytes(P(__file__).read_bytes())
     (data/'config/settings.json').write_text(json.dumps({'telemetry':{'diagnostics':False,'metrics':False},'context_servers':{},'agent':{'tool_permissions':{'default':'deny'},'sandbox_permissions':{'allow_unsandboxed':False}}}))
+    policy=None
+    if policy_path is not None:
+        need(policy_path.parent==root and policy_path.resolve()==policy_path and stat.S_IMODE(policy_path.stat().st_mode)==0o600,'Private policy descriptor required')
+        policy=json.loads(policy_path.read_text())
+        need(policy.get('stage')=='policy_preflight' and policy.get('taskHash')==task['taskHash'] and policy.get('instanceId')==task['instanceId'],'Only offline policy preflight authorized')
+        durable(fixture/'task-execution.json',policy)
     host={n:os.readlink('/proc/self/ns/'+n) for n in NAMES}
-    before=sha(binary);argv=command(root,binary,assets,candidate,token,task,icds[0])
+    before=sha(binary);argv=command(root,binary,assets,candidate,token,task,icds[0],policy is not None)
     durable(root/'runtime-intent.json',{'task':task,'binarySha256':before,'scope':'offline_bootstrap','automaticReplay':False})
     proc=None; result=None; peer_fd=None
     try:
@@ -175,8 +182,8 @@ def qualify(binary,assets,candidate,root,task):
         health=ok('bridge.health');caps=ok('capabilities.list');version=ok('bridge.version')
         for obj in (health,caps,version):
             need(obj.get('taskMode')==MODE and obj.get('taskHash')==task['taskHash'] and obj.get('instanceId')==task['instanceId'],'Task capability binding mismatch')
-        need(health.get('scope')=='task_session_bootstrap' and health.get('pid')==ns_pid and health.get('promptEnabled') is False and health.get('status')=='ok','Wrong task runtime')
-        need(set(caps['methods'])==METHODS and caps['stage']=='bootstrap_only' and caps['promptEnabled'] is False and caps['permissionResponse'] is False and caps['eventDurable'] is False,'Wrong task capability')
+        need(health.get('scope')==('task_execution_policy' if policy else 'task_session_bootstrap') and health.get('pid')==ns_pid and health.get('promptEnabled') is False and health.get('status')=='ok','Wrong task runtime')
+        need(set(caps['methods'])==(METHODS|{'task.policy.check'} if policy else METHODS) and caps['stage']==('policy_preflight' if policy else 'bootstrap_only') and caps['promptEnabled'] is False and caps['permissionResponse'] is False and caps['eventDurable'] is False,'Wrong task capability')
         need(version['protocolVersion']=='0.7.0' and version['zedVersion']=='1.30.2','Unexpected bridge version')
         deadline=time.monotonic()+30
         while time.monotonic()<deadline:
@@ -206,7 +213,21 @@ def qualify(binary,assets,candidate,root,task):
         deny('session.inspect',{'sessionId':'wrong'})
         deny('session.create',{'expectedRoot':WORK})
         for method in DENIED: deny(method,{'sessionId':sid,'requestId':'denied','prompt':'denied','expectedRoot':WORK})
-        result={'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'loopbackOnly':True,'capabilitiesDropped':True,'candidateReadOnly':True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
+        policy_checks=None
+        if policy:
+            for observed_policy in (health,caps,created,inspect,status):
+                need(observed_policy.get('executionPolicy')=={'stage':'policy_preflight','scopeHash':policy['scopeHash'],'requestId':policy['requestId'],'tools':policy['tools'],'promptEnabled':False},'Native descriptor observation mismatch')
+            # Deterministic fixture cases, not native tool execution or inference.
+            cases=json.loads((root/'policy-cases.json').read_text());policy_checks={}
+            need(len(cases)>0 and len(cases)<=32,'Invalid policy qualification cases')
+            for case in cases:
+                observed_case=ok('task.policy.check',{'tool':case['tool'],'input':case['input']})
+                need(observed_case.get('allowedByPathPolicy') is case['allowed'] and observed_case.get('qualificationOnly') is True and observed_case.get('permissionGranted') is False,'Native policy mismatch: '+case['id'])
+                policy_checks[case['id']]=True
+            deny('task.policy.check',{'tool':'read_file','input':{'path':'task'}},{'instanceId':'wrong'},-32003)
+        else:
+            deny('task.policy.check',{'tool':'read_file','input':{'path':'task'}})
+        result={'policyChecks':policy_checks,'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'loopbackOnly':True,'capabilitiesDropped':True,'candidateReadOnly':True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
         durable(root/'observations.json',result)
     finally:
         try:
@@ -229,12 +250,12 @@ def qualify(binary,assets,candidate,root,task):
             if peer_fd is not None: os.close(peer_fd)
     need(result is not None and sha(binary)==before,'Native bootstrap or binary integrity failed')
     need(proc is not None and proc.poll() is not None,'Sandbox exit not observed')
-    durable(root/'result.json',{'observationsSha256':sha(root/'observations.json'),'sessionId':result['sessionId'],'task':task,'checks':result['checks'],'eventCount':sum(len(p['events']) for p in result['pages']),'sandboxProcessExited':True,'nativePeerExited':True,'binaryUnchanged':True,'liveInference':False})
+    durable(root/'result.json',{'observationsSha256':sha(root/'observations.json'),'policyChecks':result['policyChecks'],'sessionId':result['sessionId'],'task':task,'checks':result['checks'],'eventCount':sum(len(p['events']) for p in result['pages']),'sandboxProcessExited':True,'nativePeerExited':True,'binaryUnchanged':True,'liveInference':False})
 
 if __name__=='__main__':
     os.umask(0o077)
     if len(sys.argv)==1 and P(__file__)==P('/fixture/supervisor.py'):
         supervisor()
     else:
-        need(len(sys.argv)==7,'Expected binary, assets, candidate, evidence root, task hash, instance identity')
-        qualify(*(P(x) for x in sys.argv[1:5]),binding(*sys.argv[5:]))
+        need(len(sys.argv) in (7,8),'Expected binary, assets, candidate, evidence root, task hash, instance identity, optional preflight descriptor')
+        qualify(*(P(x) for x in sys.argv[1:5]),binding(*sys.argv[5:7]),P(sys.argv[7]) if len(sys.argv)==8 else None)

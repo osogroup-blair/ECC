@@ -5,6 +5,7 @@ import {join,resolve,dirname,basename} from 'node:path';
 import {VERSION,need,id,digest,sha,hash,canonical,pathOk,compilePlan,narrowScope} from '../contracts/engineering-domain.mjs';
 import {scopedSnapshot,materializeCandidate,candidatePath,fullSnapshot,candidateDiff} from './native-workspace.mjs';
 import {initialSession,taskEnvelope,applySession} from './native-session.mjs';
+import {initialExecution,executionDescriptor,policyRecord,applyExecution,permissionIntent} from './native-execution.mjs';
 import {initialRouter,routerConfig,budgetFor,prepareRouterRequest,applyRouter,routerObservation,routerTotals} from './native-router.mjs';
 import {randomUUID} from 'node:crypto';
 const MAX=512*1024;
@@ -47,7 +48,7 @@ function journal(db,projectId){
   }else if(e.kind==='native_reservation'){
    const a=assignments.get(x.assignmentId);
    need(a&&a.planHash===current?.planHash&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&!nativeRuns.has(x.assignmentId)&&hash(x.body)===x.intentHash&&x.body.assignmentId===x.assignmentId&&x.body.projectId===projectId&&x.body.planHash===x.planHash&&x.body.authorizationId===a.body.authorizationId&&x.body.scopeHash===hash(a.body.scope)&&x.body.manifestHash===hash(x.body.manifest),'Native reservation integrity mismatch');
-   nativeRuns.set(x.assignmentId,{reservation:x,staged:null,session:initialSession(),router:initialRouter()});
+   nativeRuns.set(x.assignmentId,{reservation:x,staged:null,session:initialSession(),router:initialRouter(),execution:initialExecution()});
   }else if(e.kind==='native_staged'){
    const r=nativeRuns.get(x.assignmentId);
    need(r&&!r.staged&&!outcomes.has(x.assignmentId)&&r.reservation.planHash===x.planHash&&hash(x.body)===x.receiptHash&&x.body.intentHash===r.reservation.intentHash&&x.body.assignmentId===x.assignmentId&&x.body.manifestHash===r.reservation.body.manifestHash,'Native staging receipt mismatch');
@@ -56,7 +57,15 @@ function journal(db,projectId){
    const r=nativeRuns.get(x.assignmentId),a=assignments.get(x.assignmentId);
    need(r?.staged&&a&&a.planHash===current?.planHash&&a.planHash===x.planHash&&!outcomes.has(x.assignmentId)&&x.taskHash===taskEnvelope(a,r).taskHash,'Native transition assignment mismatch');
    if(x.transition.kind==='intent'&&x.transition.operation==='create')need(x.transition.binding.taskHash===x.taskHash,'Native task hash mismatch');
-   r.session=applySession(r.session,x.transition);
+   const p=r.execution.policy,t=x.transition;
+   if(p&&t.kind==='intent'&&t.operation==='create')need(t.binding.instanceId===p.instanceId,'Execution instance mismatch');
+   if(p&&t.kind==='intent'&&t.operation==='prompt')need(t.binding.requestId===p.requestId&&t.binding.promptHash===p.promptHash,'Execution prompt mismatch');
+   r.session=applySession(r.session,t);
+  }else if(e.kind==='native_execution_transition'){
+   const r=nativeRuns.get(x.assignmentId),a=assignments.get(x.assignmentId);
+   need(r?.staged&&a&&a.planHash===x.planHash&&x.taskHash===taskEnvelope(a,r).taskHash,'Execution transition assignment mismatch');
+   if(x.transition.kind!=='permission_receipt')need(a.planHash===current?.planHash&&!outcomes.has(x.assignmentId),'Inactive native execution assignment');
+   r.execution=applyExecution(r.execution,a,taskEnvelope(a,r),r.session,x.transition);
   }else if(e.kind==='native_router_transition'){
    const r=nativeRuns.get(x.assignmentId),a=assignments.get(x.assignmentId);
    need(r?.staged&&a&&a.planHash===x.planHash&&x.taskHash===taskEnvelope(a,r).taskHash,'Router transition assignment mismatch');
@@ -167,6 +176,9 @@ export function openDomain(managedRoot){
   need(a&&a.planHash===planHash&&r?.staged&&!j.outcomes.has(assignmentId),'No active staged native candidate');
   const {taskHash}=taskEnvelope(a,r);
   if(transition.kind==='intent'&&transition.operation==='create')need(transition.binding.taskHash===taskHash,'Native task hash mismatch');
+  const p=r.execution.policy;
+  if(p&&transition.kind==='intent'&&transition.operation==='create')need(transition.binding.instanceId===p.instanceId,'Execution instance mismatch');
+  if(p&&transition.kind==='intent'&&transition.operation==='prompt')need(transition.binding.requestId===p.requestId&&transition.binding.promptHash===p.promptHash,'Execution prompt mismatch');
   const session=applySession(r.session,transition);
   append(db,j,projectId,'native_session_transition',{planHash,assignmentId,taskHash,transition});
   return {taskHash,session,...deny};
@@ -205,6 +217,30 @@ export function openDomain(managedRoot){
   const j=journal(db,projectId),r=j.nativeRuns.get(assignmentId);need(r,'Unknown native reservation');
   return {router:r.router,totals:routerTotals([r.router]),...deny};
  }
+ // Private host record APIs: policy preflight only until actual launch/relay authority is qualified.
+ function configureNativeExecution(projectId,planHash,assignmentId,instanceId,requestId,prompt){return tx(db,()=>{
+  const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId);
+  const descriptor=executionDescriptor(a,task,instanceId,requestId,prompt),transition={kind:'configure',expectedHead:r.execution.head,policy:policyRecord(descriptor)};
+  const execution=applyExecution(r.execution,a,task,r.session,transition);
+  append(db,j,projectId,'native_execution_transition',{assignmentId,planHash,taskHash:task.taskHash,transition});
+  return {descriptor,execution,...deny};
+ })}
+ function prepareNativePermission(projectId,planHash,assignmentId,status,permissionId){return tx(db,()=>{
+  const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId);
+  const {transition,params}=permissionIntent(a,task,r.execution,r.session,status,permissionId),execution=applyExecution(r.execution,a,task,r.session,transition);
+  append(db,j,projectId,'native_execution_transition',{assignmentId,planHash,taskHash:task.taskHash,transition});
+  return {params,execution,...deny};
+ })}
+ function recordNativePermissionReceipt(projectId,assignmentId,permissionId,disposition,evidenceHash){return tx(db,()=>{
+  const j=journal(db,projectId),a=j.assignments.get(assignmentId),r=j.nativeRuns.get(assignmentId);
+  need(a&&r?.staged,'No native execution assignment');const task=taskEnvelope(a,r),transition={kind:'permission_receipt',expectedHead:r.execution.head,permissionId,disposition,evidenceHash};
+  const execution=applyExecution(r.execution,a,task,r.session,transition);
+  append(db,j,projectId,'native_execution_transition',{assignmentId,planHash:a.planHash,taskHash:task.taskHash,transition});
+  return {execution,...deny};
+ })}
+ function inspectNativeExecution(projectId,assignmentId){
+  const j=journal(db,projectId),r=j.nativeRuns.get(assignmentId);need(r,'Unknown native reservation');return {execution:r.execution,...deny};
+ }
  function inspectNative(projectId,assignmentId){
   const j=journal(db,projectId),r=j.nativeRuns.get(assignmentId);need(r,'Unknown native reservation');
   const disposition=j.outcomes.get(assignmentId)?.body.status??null;
@@ -238,7 +274,7 @@ export function openDomain(managedRoot){
   return {assignmentId,body:a.body,outcome:o?{receiptHash:o.receiptHash,body:o.body}:null,...deny};
  }
  function history(projectId){return journal(db,projectId).history.map(e=>({eventHash:e.eventHash,seq:e.seq,kind:e.kind,time:e.time,planHash:e.data.planHash,assignmentId:e.data.assignmentId??null,receiptHash:e.data.receiptHash??null}))}
- return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,prepareNative,nativeTask,recordNativeSession,configureNativeRouter,prepareNativeRouterRequest,recordNativeRouterObservation,inspectNativeRouter,inspectNative,inspectNativeCandidate,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
+ return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,prepareNative,nativeTask,recordNativeSession,configureNativeRouter,prepareNativeRouterRequest,recordNativeRouterObservation,inspectNativeRouter,configureNativeExecution,prepareNativePermission,recordNativePermissionReceipt,inspectNativeExecution,inspectNative,inspectNativeCandidate,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
 }
 // Historical compatibility only. Baseline 003's legacy receipt lacks a project ID;
 // bind it to the requested project through the verified archived predecessor.

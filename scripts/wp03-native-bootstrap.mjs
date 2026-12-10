@@ -9,7 +9,8 @@ import {summarizeEvents} from '../ecc/controller/native-session.mjs';
 import {fullSnapshot} from '../ecc/controller/native-workspace.mjs';
 import {hash,sha,need} from '../ecc/contracts/engineering-domain.mjs';
 process.umask(0o077);
-const [binary,assets,out]=process.argv.slice(2);
+const [binary,assets,out,mode]=process.argv.slice(2);
+need(mode===undefined||mode==='policy','Unknown offline probe mode');
 need(process.getuid()!==0&&out&&resolve(out)===out&&realpathSync(out)===out,'Private build evidence required');
 const st=lstatSync(out);need(st.isDirectory()&&st.uid===process.getuid()&&(st.mode&0o777)===0o700,'Unsafe evidence directory');
 const here=fileURLToPath(new URL('..',import.meta.url)),base=mkdtempSync(join(out,'domain.'));
@@ -25,9 +26,17 @@ try{
  assignment=svc.prepare(p.projectId,planHash,ph.id,t.id,a.authorizationId);const staged=svc.prepareNative(p.projectId,planHash,assignment.assignmentId);
  task=svc.nativeTask(p.projectId,planHash,assignment.assignmentId);instanceId=randomUUID();operationId=randomUUID();
  const launch=mkdtempSync(join(out,'bootstrap.'));
+ const extra=[];
+ if(mode==='policy'){
+  const requestId=randomUUID(),configured=svc.configureNativeExecution(p.projectId,planHash,assignment.assignmentId,instanceId,requestId,'Offline permission policy qualification; no prompt submitted.');
+  need(configured.dispatchAllowed===false&&configured.runtimePermissionsEnforced===false,'Policy preflight must not authorize dispatch');
+  const descriptor=join(launch,'task-execution.json');writeFileSync(descriptor,JSON.stringify(configured.descriptor),{flag:'wx',mode:0o600,flush:true});extra.push(descriptor);
+  const cases=[['list_root','list_directory',{path:'task'},true],['list_read_scope','list_directory',{path:'task/beds'},true],['read_allowed','read_file',{path:'task/beds/seed.txt'},true],['read_protected','read_file',{path:'task/docs/guard.txt'},true],['write_existing','write_file',{path:'task/beds/seed.txt'},true],['write_new','write_file',{path:'task/beds/new.txt'},true],['edit_existing','edit_file',{path:'task/beds/second.txt'},true],['protected_write','write_file',{path:'task/docs/guard.txt'},false],['root_write','write_file',{path:'task/new.txt'},false],['outside_read','read_file',{path:'task/outside/hidden.txt'},false],['traversal','read_file',{path:'task/beds/../docs/guard.txt'},false],['absolute','read_file',{path:'/etc/passwd'},false],['global_skill','write_file',{path:'~/.agents/skills/x'},false],['command','terminal',{path:'task/beds/seed.txt'},false],['secret_path','write_file',{path:'task/beds/api_key.txt'},false],['missing_parent','write_file',{path:'task/beds/missing/new.txt'},false],['edit_absent','edit_file',{path:'task/beds/new.txt'},false],['unexpected_input','read_file',{path:'task/beds/seed.txt',command:'x'},false]].map(([id,tool,input,allowed])=>({id,tool,input,allowed}));
+  writeFileSync(join(launch,'policy-cases.json'),JSON.stringify(cases),{flag:'wx',mode:0o600,flush:true});
+ }
  const intent={kind:'intent',expectedHead:null,operationId,operation:'create',binding:{instanceId,taskHash:task.taskHash,mode:task.body.mode},evidenceHash:hash({task:task.body,instanceId,scope:'offline_bootstrap'})};
  session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,intent).session;
- const run=spawnSync('/usr/bin/python3',[join(here,'ecc/controller/native-bootstrap.py'),binary,assets,staged.candidate,launch,task.taskHash,instanceId],{encoding:'utf8',timeout:240000,maxBuffer:1024*1024,env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8',HOME:process.env.HOME}});
+ const run=spawnSync('/usr/bin/python3',[join(here,'ecc/controller/native-bootstrap.py'),binary,assets,staged.candidate,launch,task.taskHash,instanceId,...extra],{encoding:'utf8',timeout:240000,maxBuffer:1024*1024,env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8',HOME:process.env.HOME}});
  writeFileSync(join(launch,'controller-runtime.stderr'),run.stderr??'',{flag:'wx',mode:0o600,flush:true});
  need(!run.error&&run.status===0&&run.signal===null,'Native bootstrap failed; retain local evidence');
  const result=JSON.parse(readFileSync(join(launch,'result.json'),'utf8')),raw=readFileSync(join(launch,'observations.json')),observed=JSON.parse(raw);
@@ -35,6 +44,7 @@ try{
  session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,{kind:'receipt',expectedHead:session.head,operationId,disposition:'observed',evidenceHash:sha(raw),sessionId:result.sessionId,instanceId}).session;
  for(const page of observed.pages)if(page.events.length)session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,summarizeEvents(page,instanceId,result.sessionId,session.head,session.cursor)).session;
  need(session.cursor===result.eventCount,'Durable cursor mismatch');
+ if(mode==='policy')need(Object.keys(result.policyChecks??{}).length===18&&Object.values(result.policyChecks).every(v=>v===true),'Native policy cases incomplete');
  const diff=svc.inspectNativeCandidate(p.projectId,planHash,assignment.assignmentId);need(diff.changes.length===0&&diff.manifestHash===staged.manifestHash&&hash(fullSnapshot(source))===original,'Bootstrap modified candidate or registered source');
  // Runtime is deliberately stopped; do not claim a live idle session survives it.
  session=svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,{kind:'interrupt',expectedHead:session.head,evidenceHash:hash(result)}).session;
@@ -42,8 +52,9 @@ try{
  svc.close();svc=openDomain(base);
  const retained=svc.inspectNative(p.projectId,assignment.assignmentId);
  need(retained.session.state==='uncertain'&&retained.session.head===session.head&&retained.session.cursor===result.eventCount&&retained.disposition==='abandoned','Disposed session state mismatch');
- const report={status:'passed',taskHash:task.taskHash,instanceId,assignmentId:assignment.assignmentId,sessionId:result.sessionId,observationsSha256:result.observationsSha256,checks:result.checks,eventCount:result.eventCount,sessionJournalHead:session.head,sessionState:retained.session.state,journalReopened:true,disposition:retained.disposition,candidateUnchanged:true,registeredSourceUnchanged:true,sandboxProcessExited:true,nativePeerExited:true,liveInference:false,promptEnabled:false};
- writeFileSync(join(out,'task-bootstrap-report.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600,flush:true});
+ if(mode==='policy')need(svc.inspectNativeExecution(p.projectId,assignment.assignmentId).execution.policy.instanceId===instanceId,'Execution policy not durable');
+ const report={status:'passed',policyChecks:result.policyChecks,policyJournalReopened:mode==='policy',taskHash:task.taskHash,instanceId,assignmentId:assignment.assignmentId,sessionId:result.sessionId,observationsSha256:result.observationsSha256,checks:result.checks,eventCount:result.eventCount,sessionJournalHead:session.head,sessionState:retained.session.state,journalReopened:true,disposition:retained.disposition,candidateUnchanged:true,registeredSourceUnchanged:true,sandboxProcessExited:true,nativePeerExited:true,liveInference:false,promptEnabled:false};
+ writeFileSync(join(out,mode==='policy'?'task-policy-report.json':'task-bootstrap-report.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600,flush:true});
 }catch(e){
  if(session&&assignment){try{const current=svc.inspectNative(p.projectId,assignment.assignmentId).session;if(current.pending||['idle','running','stopping'].includes(current.state))svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,{kind:'interrupt',expectedHead:current.head,evidenceHash:hash({kind:'bootstrap_unresolved',instanceId,operationId})})}catch{}}
  throw Error('Native bootstrap blocked; retain private evidence');
