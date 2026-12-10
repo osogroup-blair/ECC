@@ -8,6 +8,7 @@ import {initialSession,taskEnvelope,applySession} from './native-session.mjs';
 import {initialExecution,executionDescriptor,policyRecord,applyExecution,permissionIntent} from './native-execution.mjs';
 import {initialRouter,routerConfig,budgetFor,prepareRouterRequest,applyRouter,routerObservation,routerTotals} from './native-router.mjs';
 import {randomUUID} from 'node:crypto';
+import {bindRoundPermission,requireRoundPermission} from './native-round.mjs';
 const MAX=512*1024;
 const deny={dispatchAllowed:false,productionAccepted:false,promotionAuthorized:false,runtimePermissionsEnforced:false};
 function dir(p){need(resolve(p)===p&&realpathSync(p)===p&&lstatSync(p).isDirectory(),'Unsafe directory');return p}
@@ -68,6 +69,7 @@ function journal(db,projectId){
    const r=nativeRuns.get(x.assignmentId),a=assignments.get(x.assignmentId);
    need(r?.staged&&a&&a.planHash===x.planHash&&x.taskHash===taskEnvelope(a,r).taskHash,'Execution transition assignment mismatch');
    if(x.transition.kind!=='permission_receipt')need(a.planHash===current?.planHash&&!outcomes.has(x.assignmentId),'Inactive native execution assignment');
+   if(x.transition.kind==='permission_intent'&&Object.hasOwn(x.transition.permission,'roundClientId'))need(bindRoundPermission(r.router,r.execution.permissions,x.transition.permission)===x.transition.permission.roundClientId,'Permission round journal mismatch');
    r.execution=applyExecution(r.execution,a,taskEnvelope(a,r),r.session,x.transition);
   }else if(e.kind==='native_router_transition'){
    const r=nativeRuns.get(x.assignmentId),a=assignments.get(x.assignmentId);
@@ -83,6 +85,7 @@ function journal(db,projectId){
     need(!routerTotals([...nativeRuns.values()].map(v=>v.router)).unresolved,'Unresolved project Router request');
     need([...nativeRuns.values()].every(v=>v.execution.permissions.every(q=>q.receipt?.disposition==='observed')),'Unresolved native permission request');
     if(r.execution.policy?.probeOnly===true)need(r.execution.lease&&r.execution.lease.sessionId===r.session.sessionId&&r.execution.lease.instanceId===r.session.instanceId&&r.execution.lease.requestId===r.session.requestId&&r.execution.lease.toolsHash===hash(r.router.config.tools),'Native probe lease missing or mismatched');
+    if(Object.hasOwn(x.transition.intent,'transcript'))requireRoundPermission(r.router,r.execution.permissions);
     const b=budgetFor(a,auth.get(a.body.authorizationId),phase,r.router,related,x.at,r.execution.policy?.probeOnly===true?r.execution.lease:null);
     need(x.transition.intent.routeCostE8===b.routeCostE8&&x.transition.intent.deadlineMs===b.deadlineMs&&x.transition.intent.reservedAt===b.reservedAt&&x.transition.intent.expiresAt===b.expiresAt&&!related.some(v=>v.requests.some(q=>q.clientId===x.transition.intent.clientId)),'Router phase budget or correlation mismatch');
    }
@@ -221,6 +224,7 @@ export function openDomain(managedRoot){
   const j=journal(db,projectId),{a,r,task,phase,auth,related}=nativeRouterContext(j,planHash,assignmentId),at=Date.now();
   need(r.execution.policy?.captureOnly!==true,'Wire capture cannot reserve a Router request');need(r.router.config,'Native Router not configured');need(!routerTotals([...j.nativeRuns.values()].map(v=>v.router)).unresolved,'Prior project Router request unresolved');need([...j.nativeRuns.values()].every(v=>v.execution.permissions.every(q=>q.receipt?.disposition==='observed')),'Unresolved native permission request');const probe=r.execution.policy?.probeOnly===true;const lease=probe?r.execution.lease:null;
   if(probe)need(lease&&lease.sessionId===r.session.sessionId&&lease.instanceId===r.session.instanceId&&lease.requestId===r.session.requestId&&lease.toolsHash===hash(r.router.config.tools),'Native probe lease missing or mismatched');
+  if(!probe)requireRoundPermission(r.router,r.execution.permissions);
   const budget=budgetFor(a,auth,phase,r.router,related,at,lease);
   const clientId=randomUUID(),{wire,intent}=prepareRouterRequest(a,r.session,r.router,raw,clientId,budget,probe?'read_only_probe':undefined);
   need(!related.some(v=>v.requests.some(q=>q.clientId===clientId)),'Duplicate Router identity');
@@ -254,7 +258,7 @@ export function openDomain(managedRoot){
  })}
  function prepareNativePermission(projectId,planHash,assignmentId,status,permissionId){return tx(db,()=>{
   const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId);
-  const {transition,params}=permissionIntent(a,task,r.execution,r.session,status,permissionId),execution=applyExecution(r.execution,a,task,r.session,transition);
+  const {transition,params}=permissionIntent(a,task,r.execution,r.session,status,permissionId,r.router),execution=applyExecution(r.execution,a,task,r.session,transition);
   append(db,j,projectId,'native_execution_transition',{assignmentId,planHash,taskHash:task.taskHash,transition});
   return {params,execution,...deny};
  })}

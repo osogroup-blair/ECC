@@ -5,22 +5,25 @@ import {readKey} from '../../packages/model-router/credential.mjs';
 import {routerIdentity,normalizeUsage} from '../../packages/model-router/contract.mjs';
 import {need,sha,hash} from '../contracts/engineering-domain.mjs';
 import {inspectNativeRoundSse} from './native-round.mjs';
-export async function dispatchPreparedNativeRouter(domain,binding,raw,credential,signal){
+export async function dispatchPreparedNativeRouter(domain,binding,raw,credential,signal,retain){
  const {projectId,planHash,assignmentId}=binding;
  const task=domain.nativeTask(projectId,planHash,assignmentId);
  need(task.dispatchAllowed===true&&task.runtimePermissionsEnforced===true,'Native dispatch not enabled');
+ need(typeof retain==='function','Private durable round evidence sink required');
  const prepared=domain.prepareNativeRouterRequest(projectId,planHash,assignmentId,raw);
  need(prepared.dispatchAllowed===true&&prepared.runtimePermissionsEnforced===true&&sha(prepared.wire)===prepared.intent.bodyHash,'No durable Router dispatch authority');
  const q=prepared.intent;let responseHash=null,routerId=null,usage=null,round=null;
  const remaining=()=>{const now=Date.now();need(Number.isSafeInteger(q.reservedAt)&&Number.isSafeInteger(q.expiresAt)&&now>=q.reservedAt&&now<q.expiresAt,'Router reservation expired');return Math.min(q.deadlineMs,q.expiresAt-now)};
  try{
+  retain(q.clientId,'router-request',prepared.wire);
   remaining();const key=readKey(credential);
   const response=await routerRequest({path:'/v1/chat/completions',method:'POST',key,body:prepared.wire,requestId:q.clientId,signal,deadlineMs:remaining(),maxBytes:2*1024*1024,responseType:'sse'});
   responseHash=sha(response.raw);routerId=routerIdentity(response.headers);
+  retain(q.clientId,'router-response',response.raw);
   const inventory=domain.inspectNativeRouter(projectId,assignmentId).router.config.tools;
   // Preserve ledger accounting even if the buffered stream is invalid. Never forward it.
   if(response.status===200&&response.headers['content-type']?.split(';')[0].trim()==='text/event-stream'){try{round=inspectNativeRoundSse(response.raw,routerId,inventory)}catch{round=null}}
-  usage=await reconcileUsage(key,q.clientId,routerId,signal,Math.min(q.expiresAt,Date.now()+15000));
+  usage=await reconcileUsage(key,q.clientId,routerId,signal,Math.min(q.expiresAt,Date.now()+15000),retain);
   const obs=domain.recordNativeRouterObservation(projectId,assignmentId,q.clientId,{responseHash,routerId,usage,round});
   const observed=obs.router.requests.at(-1).observation;
   need(observed.state==='settled'&&observed.round&&round&&hash(observed.round)===hash(round)&&Date.now()<q.expiresAt,'Router stream or accounting incomplete; no further dispatch');
@@ -36,9 +39,10 @@ export async function dispatchPreparedNativeRouter(domain,binding,raw,credential
 import {setTimeout as sleep} from 'node:timers/promises';
 import {inspectProbeSse} from './native-probe-stream.mjs';
 // Only GET reconciliation; a missing ledger row is not permission to replay POST.
-async function reconcileUsage(key,clientId,routerId,signal,end){
+async function reconcileUsage(key,clientId,routerId,signal,end,retain){
  for(let n=0;n<12&&Date.now()<end;n++){
   const lookup=await routerRequest({path:'/v1/usage/requests',method:'GET',key,query:{client_request_id:clientId,limit:'2'},signal,deadlineMs:Math.max(1,Math.min(4000,end-Date.now())),maxBytes:262144});
+  retain(clientId,'router-lookup-'+(n+1),lookup.raw);
   need(lookup.status===200,'Router accounting lookup failed');const candidate=JSON.parse(lookup.raw.toString('utf8'));
   if(normalizeUsage(candidate,clientId,routerId).record)return candidate;
   await sleep(Math.min(500,Math.max(0,end-Date.now())),undefined,{signal});

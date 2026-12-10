@@ -77,3 +77,19 @@ export function inspectNativeRoundSse(raw,routerId,tools){
  need(tool?names.has(tool.name):assistant.trim().length>0,'Unauthorized tool or empty terminal response');
  return validateRound({responseHash:sha(raw),routerId,assistantHash:hash({role:'assistant',content:assistant,calls:tool?[tool]:[]}),finishReason,call:tool,...usage,chunks});
 }
+
+// Provider call id and native ACP id are separate namespaces until live mapping is proven.
+// Serial admission permits at most one pending grant; exact tool/input and round bind it.
+export function bindRoundPermission(router,permissions,permission){
+ const last=router.requests.at(-1),o=last?.observation,c=o?.round?.call;
+ need(last?.transcript&&uuid(last.clientId)&&o?.state==='settled'&&o.round.finishReason==='tool_calls'&&c&&c.name===permission.toolName&&c.inputHash===permission.inputHash&&!permissions.some(p=>p.roundClientId===last.clientId),'Permission not bound to current observed Router call');
+ return last.clientId;
+}
+export function requireRoundPermission(router,permissions){
+ const last=router.requests.at(-1);if(!last)return;
+ const c=last.observation?.round?.call;
+ need(last.transcript&&last.observation?.state==='settled'&&last.observation.round.finishReason==='tool_calls'&&c,'Prior serial tool round missing');
+ const grants=permissions.filter(p=>p.roundClientId===last.clientId);
+ const requiresGrant=['write_file','edit_file'].includes(c.name);
+ need(grants.length<2&&(!requiresGrant||grants.length===1)&&grants.every(p=>p.toolName===c.name&&p.inputHash===c.inputHash&&p.receipt?.disposition==='observed'),'Prior serial tool permission not observed');
+}
