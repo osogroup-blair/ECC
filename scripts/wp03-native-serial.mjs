@@ -45,7 +45,7 @@ const original=hash(fullSnapshot(source));let svc=openDomain(base),assignment,pl
 const instanceId=randomUUID(),createId=randomUUID(),promptId=randomUUID(),requestId=randomUUID(),prompt=reviewed.prompt;
 let stage='prepare',controlSequence=0,stderr,lease,discoveryEvidence,liveResult;const rounds=[],completed=[],usedNative=new Set();let pendingGrant=null,grants=0,terminal=false;
 const childStopped=new AbortController();
-const report={schemaVersion:'1.0',workPackage:'WP03',runId:randomUUID(),scope:'genuine_native_live_serial',status:'blocked',liveInference:false,upstreamDispatch:false,credentialRead:false,budget:reviewed.budget,privacy:reviewed.privacy,dataClassification:reviewed.dataClassification,fallback:false};
+const report={schemaVersion:'1.0',workPackage:'WP03',runId:randomUUID(),scope:'genuine_native_live_serial',startedAt:new Date().toISOString(),status:'blocked',liveInference:false,upstreamDispatch:false,credentialRead:false,budget:reviewed.budget,privacy:reviewed.privacy,dataClassification:reviewed.dataClassification,fallback:false};
 Object.assign(report,{reviewHash:hash(reviewed),oneShot:true,approvedToolInventory:reviewed.tools,ecc:execFileSync('git',['-C',here,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),zed:reviewed.nativeSource,binarySha256:reviewed.binarySha256});
 const rec=transition=>svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,transition).session;
 const syncDir=d=>{const fd=openSync(d,'r');try{fsyncSync(fd)}finally{closeSync(fd)}};
@@ -93,6 +93,7 @@ try{
     lease={taskHash:task.taskHash,instanceId,sessionId:sid,requestId,profileHash:hash(b.profile),peerEvidenceHash:b.peerEvidenceHash,discoveryHash:hash(discoveryEvidence),toolsHash:hash(reviewed.tools),budgetHash:task.body.scopeHash,issuedAt,expiresAt:issuedAt+reviewed.budget.seconds*1000,serial:true};
     svc.recordNativeProbeLease(p.projectId,planHash,assignment.assignmentId,lease);
     svc.configureNativeRouter(p.projectId,planHash,assignment.assignmentId,reviewed.tools);
+    durable(join(launch,'serial-lease.json'),JSON.stringify({taskHash:task.taskHash,instanceId,sessionId:sid,requestId,expiresAt:lease.expiresAt,maxRequests:reviewed.budget.requests}));
    }
   }else if(msg.kind==='prompt_intent'){
    need(b.sessionId===session.sessionId&&b.requestId===requestId&&b.promptHash===sha(prompt),'Prompt binding mismatch');
@@ -135,7 +136,7 @@ try{
    session=rec(summarizeEvents(b,instanceId,session.sessionId,session.head,session.cursor));
    for(const e of b.events){const tool=e.payload?.observedTool;if(e.type==='entry.updated'&&tool&&tool.observedToolStatus==='Completed')completed.push(e)}
   }else if(msg.kind==='terminal'){
-   const q=rounds.at(-1);need(!pendingGrant&&rounds.length>=3&&rounds.every(v=>v.forwarded)&&q.accounting.round.finishReason==='stop'&&rounds.slice(0,-1).every(v=>v.toolCompletion)&&session.events>0&&b.source==='zed.native_agent'&&b.sessionId===session.sessionId&&b.instanceId===instanceId&&b.taskHash===task.taskHash&&b.requestId===requestId&&b.outcome?.state==='ended'&&b.nativeStatus==='Idle'&&b.pendingPermissions.length===0&&b.hadError===false&&b.toolCallCount===rounds.length-1,'Serial terminal or tool completion mismatch');
+   const q=rounds.at(-1);need(!pendingGrant&&Date.now()<lease.expiresAt&&rounds.length>=4&&rounds.some(v=>v.accounting.round.call?.name==='read_file'&&v.toolCompletion)&&rounds.every(v=>v.forwarded)&&q.accounting.round.finishReason==='stop'&&rounds.slice(0,-1).every(v=>v.toolCompletion)&&session.events>0&&b.source==='zed.native_agent'&&b.sessionId===session.sessionId&&b.instanceId===instanceId&&b.taskHash===task.taskHash&&b.requestId===requestId&&b.outcome?.state==='ended'&&b.nativeStatus==='Idle'&&b.pendingPermissions.length===0&&b.hadError===false&&b.toolCallCount===rounds.length-1,'Serial terminal or tool completion mismatch');
    session=rec({kind:'terminal',expectedHead:session.head,instanceId,sessionId:session.sessionId,requestId,outcome:'ended',evidenceHash:sha(raw)});terminal=true;
   }
   // Atomic, fsynced acknowledgement after SQLite journal commit. No host replay.
@@ -165,5 +166,5 @@ try{
  if(assignment&&live){try{const ledger=svc.inspectNativeRouter(p.projectId,assignment.assignmentId);report.routerTotals=ledger.totals;report.routerReservations=ledger.totals.requests;report.routerRequests=ledger.router.requests;report.routerJournalHead=ledger.router.head;if(ledger.router.requests.some(q=>q.observation?.state==='settled'||q.observation?.state==='cost_overrun')){report.liveInference=true;report.upstreamDispatch=true}if(ledger.totals.requests===0){report.liveInference=false;report.upstreamDispatch=false}}catch{}}
  if(assignment&&pendingGrant){try{svc.recordNativePermissionReceipt(p.projectId,assignment.assignmentId,pendingGrant.permissionId,'uncertain',hash({stage,controlSequence,instanceId}))}catch{}}
  if(assignment){try{const cur=svc.inspectNative(p.projectId,assignment.assignmentId).session;if(cur.pending||['idle','running','stopping'].includes(cur.state))rec({kind:'interrupt',expectedHead:cur.head,evidenceHash:hash({stage,controlSequence,instanceId})})}catch{}}
-}finally{if(stderr!==undefined)closeSync(stderr);svc.close();durable(join(out,'task-live-serial-report.json'),JSON.stringify(report,null,2)+'\n')}
+}finally{report.finishedAt=new Date().toISOString();if(stderr!==undefined)closeSync(stderr);svc.close();durable(join(out,'task-live-serial-report.json'),JSON.stringify(report,null,2)+'\n')}
 process.exitCode=report.status==='passed'?0:1;

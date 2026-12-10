@@ -55,13 +55,14 @@ def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid
         while not ready.is_file():
             need(time.monotonic()<deadline,'Capture HTTP relay not ready');time.sleep(.05)
         report('created',{'created':created,'inspected':inspected,'status':status,'profile':effective,'pages':pages,**({'peerEvidenceHash':digest(json.dumps(identity,sort_keys=True).encode())} if live_probe or live_serial else {})})
+        driver=runpy.run_path(str(P(__file__).with_name('native-serial-turn.py'))) if live_serial else None
         # This ack proves durable native prompt intent in controller SQLite before RPC.
         report('prompt_intent',{'sessionId':sid,'requestId':rid,'promptHash':digest(policy['prompt'].encode())})
+        if live_serial:driver['serial_lease'](root,task,policy,sid)
         ack=ok('session.prompt',{'sessionId':sid,'requestId':rid,'prompt':policy['prompt']})
         need(ack.get('accepted') is True and ack.get('requestId')==rid and ack.get('duplicate') is False,'Native prompt not accepted')
         report('prompt_receipt',ack)
         if live_serial:
-            driver=runpy.run_path(str(P(__file__).with_name('native-serial-turn.py')))
             result=driver['serial_turn'](root,task,policy,sid,report,ok,deny,server,pages,cursor,effective)
             server.close();server=None
             return result,fd

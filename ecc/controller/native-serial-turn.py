@@ -9,8 +9,13 @@ def durable(path,raw):
     fd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
     try:os.fsync(fd)
     finally:os.close(fd)
+def serial_lease(root,task,policy,sid):
+    p=root/'serial-lease.json';need(p.resolve()==p and p.is_file() and p.stat().st_size<=4096,'Missing serial lease')
+    x=json.loads(p.read_text())
+    need(set(x)=={'taskHash','instanceId','sessionId','requestId','expiresAt','maxRequests'} and x['taskHash']==task['taskHash'] and x['instanceId']==task['instanceId'] and x['sessionId']==sid and x['requestId']==policy['requestId'] and type(x['expiresAt']) is int and 0<x['expiresAt']-time.time()*1000<=600000 and type(x['maxRequests']) is int and 2<=x['maxRequests']<=32,'Invalid or expired serial lease')
+    return x
 def serial_turn(root,task,policy,sid,report,ok,deny,server,pages,cursor,profile):
-    rid=policy['requestId'];received=[];granted=set();deadline=time.monotonic()+570
+    lease=serial_lease(root,task,policy,sid);rid=policy['requestId'];received=[];granted=set();deadline=time.monotonic()+min(570,(lease['expiresAt']-time.time()*1000)/1000)
     def drain():
         nonlocal cursor
         while True:
@@ -26,13 +31,13 @@ def serial_turn(root,task,policy,sid,report,ok,deny,server,pages,cursor,profile)
         return status
     def admit(raw):
         drain()
-        n=len(received)+1;need(n<=32,'Serial hard request limit')
+        n=len(received)+1;need(n<=lease['maxRequests'] and time.monotonic()<deadline and time.time()*1000<lease['expiresAt'],'Serial request or time limit')
         durable(root/f'native-request-{n}.raw',raw);received.append(digest(raw))
         report('serial_wire',{'round':n,'requestSha256':received[-1],'bytes':len(raw)},timeout=105)
         p=root/f'round-response-{n}.raw';need(p.resolve()==p and p.is_file() and 0<p.stat().st_size<=2097152,'Missing actual Router response')
         response=p.read_bytes()
         return 200,response
-    while time.monotonic()<deadline:
+    while time.monotonic()<deadline and time.time()*1000<lease['expiresAt']:
         drain();status=observe()
         if status.get('outcome',{}).get('state') in ('failed','cancelled','ended'):
             need(status['outcome']['state']=='ended' and status.get('nativeStatus')=='Idle' and status.get('pendingPermissions')==[],'Serial native terminal failed')
@@ -45,7 +50,7 @@ def serial_turn(root,task,policy,sid,report,ok,deny,server,pages,cursor,profile)
             q=pending[0];pid=q['permissionRequestId'];need(pid not in granted,'Permission replay');granted.add(pid)
             report('permission_intent',status)
             p=root/f'permission-{len(granted)}.json';need(p.resolve()==p and p.is_file() and p.stat().st_size<=16384,'Missing durable permission parameters')
-            envelope=json.loads(p.read_text());need(set(envelope)=={'params','expiresAt'} and time.time()*1000<envelope['expiresAt'],'Serial permission lease expired');params=envelope['params'];need(params['permissionRequestId']==pid and params['sessionId']==sid and params['requestId']==rid,'Wrong permission binding')
+            envelope=json.loads(p.read_text());need(set(envelope)=={'params','expiresAt'} and envelope['expiresAt']==lease['expiresAt'] and time.monotonic()<deadline and time.time()*1000<envelope['expiresAt'],'Serial permission lease expired');params=envelope['params'];need(params['permissionRequestId']==pid and params['sessionId']==sid and params['requestId']==rid,'Wrong permission binding')
             response=ok('permission.respond',params)
             need(response.get('responded') is True,'Native grant not observed')
             report('permission_receipt',response)
