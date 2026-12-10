@@ -1,0 +1,31 @@
+{
+  "scope": "one_request_nonproduction_read_only_probe",
+  "ownerMonetarySemantics": "estimated_route_ceiling_observed_stop",
+  "budget": {
+    "requests": 1,
+    "seconds": 180,
+    "outputTokens": 1024,
+    "costE8": 10000000,
+    "providerAttempts": 1
+  },
+  "deployment": {
+    "apiVersion": "1.2.0",
+    "buildCommit": "77f364e",
+    "sourceCommit": "77f364ecf87ad6fd705db02efa2b9fd83683f6a2"
+  },
+  "nativeSource": "0ee284959671cf255c13646dc049f305e9ea7595",
+  "priorCaptureRun": "551c9136-5242-4999-a0a9-d40b451fcad2",
+  "priorCaptureReportSha256": "3c7f31e958683708ea76c200516cd1bdc5a11870f8af764466332749af2ad0ad",
+  "tools": [
+    {
+      "name": "list_directory",
+      "scopeTool": "read",
+      "definitionHash": "fc03124d7777583b59e3c11910cb2486e5aa532d7fdc7c75ced9ce1c7cd6e13a"
+    },
+    {
+      "name": "read_file",
+      "scopeTool": "read",
+      "definitionHash": "01b26ebd84076ed4c48f68d54ab18a8cffb0b12730a4685cee0da2b03926a33a"
+    }
+  ]
+}
