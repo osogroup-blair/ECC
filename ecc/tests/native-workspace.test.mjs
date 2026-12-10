@@ -108,3 +108,20 @@ test('Native execution policy is durable, exact and remains non-dispatching',t=>
  x.svc.recordNativeSession(p,x.h,a,{...ev,binding:{...ev.binding,instanceId:i}});x.reopen();
  const got=x.svc.inspectNativeExecution(p,a);assert.equal(got.execution.head,q.execution.head);assert.ok(!JSON.stringify(got).includes(prompt));assert.equal(got.dispatchAllowed,false);
 });
+
+test('Capture-only policy and receipt survive SQLite reopen without granting dispatch',t=>{
+ const x=setup(t),id=x.assignment.assignmentId,p=x.p.projectId; x.stage();
+ const task=x.svc.nativeTask(p,x.h,id),iid='22222222-2222-4222-8222-222222222222',sid='11111111-1111-4111-8111-111111111111',prompt='capture fixture';
+ const c=x.svc.configureNativeExecution(p,x.h,id,iid,'request',prompt,'wire_capture');assert.equal(c.execution.policy.captureOnly,true);assert.equal(c.dispatchAllowed,false);
+ const rec=transition=>x.svc.recordNativeSession(p,x.h,id,transition).session;
+ let s=rec({kind:'intent',expectedHead:null,operationId:'create',operation:'create',binding:{instanceId:iid,taskHash:task.taskHash,mode:'authorized_task_v1'},evidenceHash:task.taskHash});
+ s=rec({kind:'receipt',expectedHead:s.head,operationId:'create',disposition:'observed',sessionId:sid,instanceId:iid,evidenceHash:task.taskHash});
+ s=rec({kind:'intent',expectedHead:s.head,operationId:'prompt',operation:'prompt',binding:{instanceId:iid,sessionId:sid,requestId:'request',promptHash:domainSha(prompt)},evidenceHash:task.taskHash});
+ s=rec({kind:'receipt',expectedHead:s.head,operationId:'prompt',disposition:'observed',sessionId:sid,instanceId:iid,evidenceHash:task.taskHash});
+ const w={sessionId:sid,instanceId:iid,requestId:'request',rawHash:domainSha('fixture wire metadata'),bytes:10,analysisHash:task.taskHash,upstreamDispatch:false};
+ assert.equal(x.svc.recordNativeWireCapture(p,x.h,id,w).dispatchAllowed,false);x.reopen();
+ assert.deepEqual(x.svc.inspectNativeExecution(p,id).execution.capture,w);
+ assert.throws(()=>x.svc.recordNativeWireCapture(p,x.h,id,w),/replayed/);
+ assert.throws(()=>x.svc.prepareNativeRouterRequest(p,x.h,id,Buffer.from('{}')),/Wire capture/);
+ assert.equal(x.svc.inspectNativeRouter(p,id).totals.requests,0);
+});

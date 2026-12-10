@@ -25,6 +25,11 @@ export function applyExecution(e,a,task,s,x){
   exact(x,['kind','expectedHead','policy']);const p=x.policy,scope=nativeScope(a.body.scope);
   exact(p,['stage','taskHash','instanceId','scopeHash','requestId','promptHash','descriptorHash','tools',...(p.stage==='execution'?['captureOnly']:[])]);
   need(!e.policy&&s.state==='unbound'&&!s.pending&&(['policy_preflight','runtime_preflight'].includes(p.stage)||p.stage==='execution'&&p.captureOnly===true)&&p.taskHash===task.taskHash&&p.scopeHash===task.body.scopeHash&&ident(p.instanceId)&&ident(p.requestId)&&digest(p.promptHash)&&digest(p.descriptorHash)&&hash(p.tools)===hash(names.filter(n=>['read_file','list_directory'].includes(n)||scope.tools.includes('edit')&&scope.writePaths.length)),'Execution policy binding mismatch');n.policy=p;
+ }else if(x.kind==='wire_capture'){
+  exact(x,['kind','expectedHead','capture']);const w=x.capture,c=e.policy;
+  exact(w,['sessionId','instanceId','requestId','rawHash','bytes','analysisHash','upstreamDispatch']);
+  need(c?.captureOnly===true&&!e.capture&&s.state==='running'&&!s.pending&&w.sessionId===s.sessionId&&w.instanceId===s.instanceId&&w.instanceId===c.instanceId&&w.requestId===s.requestId&&w.requestId===c.requestId&&digest(w.rawHash)&&digest(w.analysisHash)&&Number.isSafeInteger(w.bytes)&&w.bytes>0&&w.bytes<=1048576&&w.upstreamDispatch===false,'Invalid or replayed native capture receipt');
+  n.capture=w;
  }else if(x.kind==='permission_intent'){
   exact(x,['kind','expectedHead','permission']);const p=x.permission,c=e.policy;
   exact(p,['permissionId','toolCallId','toolName','optionId','sessionId','instanceId','requestId','relativePath','inputHash','snapshotHash']);
@@ -43,7 +48,7 @@ export function applyExecution(e,a,task,s,x){
 // Only one current pending permission can be admitted; never auto-allow unknown tools.
 export function permissionIntent(a,task,e,s,status,permissionId){
  const p=e.policy,scope=nativeScope(a.body.scope);
- need(p&&status?.source==='zed.native_agent'&&status.taskMode==='authorized_task_v1'&&status.taskHash===task.taskHash&&status.instanceId===s.instanceId&&status.sessionId===s.sessionId&&status.requestId===s.requestId&&status.outcome?.state==='pending'&&status.waitingForConfirmation===true&&status.hadError===false&&Array.isArray(status.pendingPermissions)&&status.pendingPermissions.length===1,'Native status is not an exact pending permission observation');
+ need(p&&p.captureOnly!==true&&status?.source==='zed.native_agent'&&status.taskMode==='authorized_task_v1'&&status.taskHash===task.taskHash&&status.instanceId===s.instanceId&&status.sessionId===s.sessionId&&status.requestId===s.requestId&&status.outcome?.state==='pending'&&status.waitingForConfirmation===true&&status.hadError===false&&Array.isArray(status.pendingPermissions)&&status.pendingPermissions.length===1,'Native status is not an exact pending permission observation');
  const q=status.pendingPermissions[0],tool=q.tool;
  need(q.permissionRequestId===permissionId&&q.kind==='PermissionGrant'&&q.genericRequest===false&&ident(q.allowOnceOptionId)&&plain(tool)&&ident(tool.toolCallId)&&p.tools.includes(tool.toolName)&&plain(tool.input),'Unsupported native permission request');
  const input=tool.input,raw=input.path;

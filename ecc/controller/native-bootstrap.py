@@ -402,6 +402,10 @@ def qualify(binary,assets,candidate,root,task,policy_path=None,capture=False):
 
 if __name__=='__main__':
     os.umask(0o077)
+    # A stopped host controller must unwind the sandbox rather than abandon it.
+    if P(__file__)!=P('/fixture/supervisor.py'):
+        def stopped(*_):raise RuntimeError('Host controller stopped')
+        signal.signal(signal.SIGTERM,stopped)
     if len(sys.argv)==1 and P(__file__)==P('/fixture/supervisor.py'):
         supervisor()
     else:

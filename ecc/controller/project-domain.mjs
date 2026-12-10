@@ -227,6 +227,11 @@ export function openDomain(managedRoot){
   append(db,j,projectId,'native_execution_transition',{assignmentId,planHash,taskHash:task.taskHash,transition});
   return {descriptor,execution,...deny};
  })}
+ function recordNativeWireCapture(projectId,planHash,assignmentId,capture){return tx(db,()=>{
+  const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId);
+  const transition={kind:'wire_capture',expectedHead:r.execution.head,capture},execution=applyExecution(r.execution,a,task,r.session,transition);
+  append(db,j,projectId,'native_execution_transition',{assignmentId,planHash,taskHash:task.taskHash,transition});return {execution,...deny};
+ })}
  function prepareNativePermission(projectId,planHash,assignmentId,status,permissionId){return tx(db,()=>{
   const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId);
   const {transition,params}=permissionIntent(a,task,r.execution,r.session,status,permissionId),execution=applyExecution(r.execution,a,task,r.session,transition);
@@ -276,7 +281,7 @@ export function openDomain(managedRoot){
   return {assignmentId,body:a.body,outcome:o?{receiptHash:o.receiptHash,body:o.body}:null,...deny};
  }
  function history(projectId){return journal(db,projectId).history.map(e=>({eventHash:e.eventHash,seq:e.seq,kind:e.kind,time:e.time,planHash:e.data.planHash,assignmentId:e.data.assignmentId??null,receiptHash:e.data.receiptHash??null}))}
- return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,prepareNative,nativeTask,recordNativeSession,configureNativeRouter,prepareNativeRouterRequest,recordNativeRouterObservation,inspectNativeRouter,configureNativeExecution,prepareNativePermission,recordNativePermissionReceipt,inspectNativeExecution,inspectNative,inspectNativeCandidate,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
+ return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,prepareNative,nativeTask,recordNativeSession,configureNativeRouter,prepareNativeRouterRequest,recordNativeRouterObservation,inspectNativeRouter,configureNativeExecution,recordNativeWireCapture,prepareNativePermission,recordNativePermissionReceipt,inspectNativeExecution,inspectNative,inspectNativeCandidate,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
 }
 // Historical compatibility only. Baseline 003's legacy receipt lacks a project ID;
 // bind it to the requested project through the verified archived predecessor.
