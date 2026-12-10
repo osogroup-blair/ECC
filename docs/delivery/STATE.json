@@ -1083,7 +1083,7 @@
     {
       "id": "WP03",
       "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP03-2026-12-10-10.md",
+      "handoff": "docs/delivery/handoffs/WP03-2026-12-10-11.md",
       "implementationCommits": {
         "ECC": [
           "fc657b5ea2c16b1fefc1e478df596c0582b3e2b4",
@@ -1117,7 +1117,9 @@
           "3c8d934ed46ebadc4b7a24b7a32c15aa3d15af08",
           "2f882e4b849441f4c4332268b1ff53bcd572a2f7",
           "ad335cfafab7e1e621f45fd0b12c45c6a5182c69",
-          "9ad9dd5c7bbdded6170943499b96eeb448908d86"
+          "9ad9dd5c7bbdded6170943499b96eeb448908d86",
+          "0e49244812db3e143c64c46f63d011886b614d83",
+          "28c44802d89648d5d6b971bd86359a8f13df4be5"
         ],
         "zedECC": [
           "932e281008a1b9a889e686e481c36b001aac3440",
@@ -3211,6 +3213,103 @@
           "generalDispatch": false,
           "expectedNewNodeTestCases": 3,
           "ownerDecision": "Explicit approval required before widening a new synthetic public-only nonproduction qualification to closed_allowed; no broader disclosure for real project code or automatic fallback."
+        },
+        "increment2i": {
+          "status": "source_committed_awaiting_source_regression",
+          "candidate": {
+            "ECC": "28c44802d89648d5d6b971bd86359a8f13df4be5",
+            "zedECC": "0ee284959671cf255c13646dc049f305e9ea7595"
+          },
+          "priorCandidate": {
+            "ECC": "9ad9dd5c7bbdded6170943499b96eeb448908d86",
+            "zedECC": "0ee284959671cf255c13646dc049f305e9ea7595"
+          },
+          "priorQualifiedCandidate": {
+            "ECC": "2f882e4b849441f4c4332268b1ff53bcd572a2f7",
+            "zedECC": "0ee284959671cf255c13646dc049f305e9ea7595"
+          },
+          "ownerDisclosureApproval": {
+            "status": "approved",
+            "scope": "newly reviewed synthetic public-data WP03 qualification tasks only",
+            "privacy": "closed_allowed",
+            "dataClassification": "public",
+            "projectSpecificPrivacyPreserved": true,
+            "explicitNumericBudgetsRequired": true,
+            "completeAccountingRequired": true,
+            "fallback": false,
+            "automaticReplay": false,
+            "routerCodeConfigurationChangesAuthorized": false,
+            "source": "Owner explicit message 2026-12-10: I am not doing any changed to the model router. I approve the use of closed_allowed for newly reviewed, synthetic, public-data WP03 qualification tasks so that the OSO Model Router can select from all otherwise eligible deployments. Preserve project-specific privacy restrictions, explicit numeric budgets, complete accounting, no fallback and no automatic replay. Continue WP03 multi-round native engineering implementation using the corrected Router integration.",
+            "liveExecutionAuthorizedForExactNewFixture": false,
+            "priorProbeReplayAllowed": false
+          },
+          "changedBlobs": {
+            "ecc/contracts/WP03.md": "4c5c1a51494a7a4a839964b2482a4d9d1533c935",
+            "ecc/controller/native-execution.mjs": "f2664da0f4e7717abec9afe7b221f297b062f3a1",
+            "ecc/controller/native-relay.mjs": "9ac58ec65d06857463ee01641d00d5a208875f13",
+            "ecc/controller/native-round.mjs": "f3d2e8f7586e312bec93cc1b2d1c6622c8bce230",
+            "ecc/controller/native-router-transport.mjs": "488566ec5b083b82c3b85f12489232628b6909ba",
+            "ecc/controller/native-router.mjs": "b93144dfa58c1dbd5f44edac2d32c9dae4d960f6",
+            "ecc/controller/project-domain.mjs": "2b2c1107455605edc74085c3f64b69afdc706178",
+            "ecc/tests/native-execution.test.mjs": "8a5eaa6e782f516cf7ed418163daa1aa30c62903",
+            "ecc/tests/native-round.test.mjs": "72fb98df42d63600279df14e9be5c5e6947d5450",
+            "ecc/tests/native-router.test.mjs": "a1dc8f74982a5c8a42ad0f874b2f338e65a0f4de"
+          },
+          "focusedChecks": {
+            "environment": "V8 connector isolate; exact committed module/test source normalized for imports/exports, ASCII byte and decoder fixtures, content-keyed digest substitute (not SHA-256), JSON clone, custom assert/test harness, side-effect stubs fail closed",
+            "testCases": [
+              {
+                "path": "ecc/tests/native-round.test.mjs",
+                "passed": 8,
+                "failed": 0,
+                "notRun": 0
+              },
+              {
+                "path": "ecc/tests/native-router.test.mjs",
+                "passed": 17,
+                "failed": 0,
+                "notRun": 0
+              },
+              {
+                "path": "ecc/tests/native-execution.test.mjs",
+                "passed": 10,
+                "failed": 0,
+                "notRun": 2
+              }
+            ],
+            "totalPassed": 35,
+            "totalFailed": 0,
+            "totalNotRun": 2,
+            "syntax": {
+              "moduleNormalized": "passed",
+              "note": "Initial native-relay syntax harness rejected import.meta outside module; normalized import.meta.url and parsed successfully; project-domain parsed."
+            },
+            "nodeSuite": "not_run",
+            "realSha256Journal": "not_run",
+            "sqliteIntegration": "not_run"
+          },
+          "expectedTotal": 476,
+          "expectedFiles": 75,
+          "fullSuite": "not_run",
+          "nativeBuild": "unchanged_source_pin_retained_prior_evidence",
+          "newLiveInference": false,
+          "generalDispatch": false,
+          "routerChanges": false
+        },
+        "ownerDisclosurePolicy": {
+          "status": "approved",
+          "scope": "newly reviewed synthetic public-data WP03 qualification tasks only",
+          "privacy": "closed_allowed",
+          "dataClassification": "public",
+          "projectSpecificPrivacyPreserved": true,
+          "explicitNumericBudgetsRequired": true,
+          "completeAccountingRequired": true,
+          "fallback": false,
+          "automaticReplay": false,
+          "routerCodeConfigurationChangesAuthorized": false,
+          "source": "Owner explicit message 2026-12-10: I am not doing any changed to the model router. I approve the use of closed_allowed for newly reviewed, synthetic, public-data WP03 qualification tasks so that the OSO Model Router can select from all otherwise eligible deployments. Preserve project-specific privacy restrictions, explicit numeric budgets, complete accounting, no fallback and no automatic replay. Continue WP03 multi-round native engineering implementation using the corrected Router integration.",
+          "liveExecutionAuthorizedForExactNewFixture": false,
+          "priorProbeReplayAllowed": false
         }
       },
       "readiness": {
@@ -3221,7 +3320,8 @@
         "scope": "General-purpose native engineering engine; genuine native Zed and live OSO Router qualification required; separate candidate-pair approval before integration"
       },
       "remaining": [
-        "Complete governed multi-round native execution, actual permission grants and independent read-only validation",
+        "Run full isolated deterministic source regression on increment 2i candidate",
+        "Complete authenticated multi-round supervisor, private durable evidence sink, actual permission RPC and native tool completion/result corroboration; qualify live stream/history compatibility and write/edit grants",
         "Native cancellation/restoration and uncertainty reconciliation",
         "Unfamiliar multi-file engineering task and independent validation, final paired qualification",
         "Separate owner exact source integration approval and verified merge"
@@ -3277,7 +3377,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-10-10.md",
+  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-10-11.md",
   "pendingDelivery": {
     "package": "WP03",
     "status": "partial",
@@ -3287,14 +3387,14 @@
       "zedECC": "4390df9a23579a796848a7e5e8013bd9587f7262"
     },
     "candidate": {
-      "ECC": "9ad9dd5c7bbdded6170943499b96eeb448908d86",
+      "ECC": "28c44802d89648d5d6b971bd86359a8f13df4be5",
       "zedECC": "0ee284959671cf255c13646dc049f305e9ea7595"
     },
-    "candidateTree": "3778a8801f2938c292293734c36714337ba9aa5a",
+    "candidateTree": "f28e8a9de97a5f76167ede59ce0473f03f106fdb",
     "files": {
-      "ecc/contracts/WP03.md": "ec78e658ab705b6ede1102beb67077f7afdf64b2",
+      "ecc/contracts/WP03.md": "4c5c1a51494a7a4a839964b2482a4d9d1533c935",
       "ecc/controller/native-workspace.mjs": "b206d2e5df9b34405316f672f8c5cdd934b7981e",
-      "ecc/controller/project-domain.mjs": "25af7088a26940bdc8cd55e3e3bc25410ed2b98d",
+      "ecc/controller/project-domain.mjs": "2b2c1107455605edc74085c3f64b69afdc706178",
       "ecc/tests/native-workspace.test.mjs": "c0d6f3f63ea2b9465f1d7d192a231ef8bbc2c4b1",
       "scripts/wp03-boundary-probe.mjs": "06045dce1d31ea4cc460ceaef9f7639bcd169d54",
       "ecc/controller/native-session.mjs": "1facca42a4369714d11a04ee3e59e36ec88736db",
@@ -3311,14 +3411,14 @@
       "scripts/wp03-native-build.py": "12ad58a51c094f1adffcf4318ff961e37f279e60",
       "ecc/contracts/engineering-domain.mjs": "73d27d87b883bb60eaa5f6acb4d885f7f3d538b2",
       "ecc/contracts/native-router-policy.mjs": "5a82e75be100f54c4a785f2b2200fc209a5a3213",
-      "ecc/controller/native-router-transport.mjs": "e8919ce62dd357fca48b3ba41cb29b609f5d6b30",
-      "ecc/controller/native-router.mjs": "f75ea074bf632d76fe75f19d476ef16d7a843d94",
-      "ecc/tests/native-router.test.mjs": "08acb6bc398bccf7aa125e0b2788a266f82086f2",
+      "ecc/controller/native-router-transport.mjs": "488566ec5b083b82c3b85f12489232628b6909ba",
+      "ecc/controller/native-router.mjs": "b93144dfa58c1dbd5f44edac2d32c9dae4d960f6",
+      "ecc/tests/native-router.test.mjs": "a1dc8f74982a5c8a42ad0f874b2f338e65a0f4de",
       "packages/model-router/transport.mjs": "82ee6ca52d64fca010dc76c22ac722ca72c6f671",
-      "ecc/controller/native-execution.mjs": "1fe86e13d8fd80005f80edcd7738bdcc3e8b5397",
-      "ecc/controller/native-relay.mjs": "478b11704e40da4a61c011f20a73847dd4a16606",
+      "ecc/controller/native-execution.mjs": "f2664da0f4e7717abec9afe7b221f297b062f3a1",
+      "ecc/controller/native-relay.mjs": "9ac58ec65d06857463ee01641d00d5a208875f13",
       "ecc/controller/native-relay.py": "cc242e6aa86a52954f0b5b5fbae7e5c3c8e82903",
-      "ecc/tests/native-execution.test.mjs": "0f17a408051665b7d39939e503ffaf207d8a1274",
+      "ecc/tests/native-execution.test.mjs": "8a5eaa6e782f516cf7ed418163daa1aa30c62903",
       "ecc/tests/native-relay-test.py": "55907ad1b2dd9a903b74090996ee971bbd266b42",
       "ecc/controller/native-runtime-profile.py": "8ebda22ef728c29c43afae0cdbaa1ed894a137df",
       "ecc/tests/native-runtime-profile-test.py": "0e1a459240ef99257b04d9cd6f00b490d81f6348",
@@ -3333,14 +3433,17 @@
       "packages/model-router/native-discovery-gate.mjs": "b9c08abd25238fe4d625f4ba2a32e1bfad2deb52",
       "ecc/controller/native-probe-stream.mjs": "377fefe00aaebaaa4774a905b0f62d6390b39b97",
       "ecc/tests/fixtures/domain/wp03-live-probe-review.json": "d43eee543830edeff710c742037a3a4a689fb31a",
-      "ecc/tests/native-probe-stream.test.mjs": "fd29b6cf728e76d558c39182cb03f8493e13059d"
+      "ecc/tests/native-probe-stream.test.mjs": "fd29b6cf728e76d558c39182cb03f8493e13059d",
+      "ecc/controller/native-round.mjs": "f3d2e8f7586e312bec93cc1b2d1c6622c8bce230",
+      "ecc/tests/native-round.test.mjs": "72fb98df42d63600279df14e9be5c5e6947d5450"
     },
-    "compatibility": "WP03 exact paired candidate; unchanged Zed bridge 0.7.0 authorized_task_v1; prior one-shot qualified only at previous ECC pin. New host routing envelope and additive provider/model evidence; general dispatch still disabled.",
-    "handoff": "docs/delivery/handoffs/WP03-2026-12-10-10.md",
+    "compatibility": "WP03 paired source pin; unchanged Zed bridge 0.7.0 authorized_task_v1; new host serial transcript/response/permission binding and private sink gate. Prior one-shot live qualified only at prior ECC candidate; general dispatch disabled.",
+    "handoff": "docs/delivery/handoffs/WP03-2026-12-10-11.md",
     "integrationApproval": false,
     "productionDeploymentAuthorized": false,
     "outstandingGates": [
-      "Complete governed multi-round native execution, actual permission grants and independent read-only validation",
+      "Run full isolated deterministic source regression on increment 2i candidate",
+      "Complete authenticated multi-round supervisor, private durable evidence sink, actual permission RPC and native tool completion/result corroboration; qualify live stream/history compatibility and write/edit grants",
       "Native cancellation/restoration and uncertainty reconciliation",
       "Unfamiliar multi-file engineering task and independent validation, final paired qualification",
       "Separate owner exact source integration approval and verified merge"
@@ -5988,10 +6091,10 @@
     },
     "diagnosticCommand": "python3 - <<'PY'\nfrom pathlib import Path\nimport hashlib, json, re\nroot = Path.home().resolve() / \".local/share/ecc-wp01-native\"\nwant = \"1335f38e9df850a9a88ba1c5720b31bf42fc1fd6442ec49e47844d54a19c497e\"\nmatches = [p for p in root.glob(\"ecc-wp03-boundary.*/report.json\")\n           if not p.is_symlink() and p.is_file() and not p.parent.is_symlink()\n           and hashlib.sha256(p.read_bytes()).hexdigest() == want]\nassert len(matches) == 1, \"Expected exactly one matching retained report\"\np = matches[0]\nr = json.loads(p.read_bytes())\nassert r[\"runId\"] == \"a35b4729-cabb-4fbb-b9d4-0a8e92952d3d\"\nprint(\"Run:\", r[\"runId\"], \"Report SHA-256:\", want)\nlog = p.parent / \"probe-stderr.log\"\nif not log.is_file() or log.is_symlink():\n    print(\"Retained stderr unavailable\")\nelse:\n    data = log.read_bytes()\n    print(\"Stderr SHA-256:\", hashlib.sha256(data).hexdigest(), \"Bytes:\", len(data))\n    msg = data.decode(\"utf-8\", errors=\"replace\")\n    msg = re.sub(r\"/[^\\s\\\"'<>;,()]+\", \"<path>\", msg)\n    print(\"Sanitized stderr:\")\n    print(msg[:8000])\n    if len(msg) > 8000:\n        print(\"[truncated]\")\nPY",
     "previousCandidate": {
-      "ECC": "2f882e4b849441f4c4332268b1ff53bcd572a2f7",
+      "ECC": "9ad9dd5c7bbdded6170943499b96eeb448908d86",
       "zedECC": "0ee284959671cf255c13646dc049f305e9ea7595"
     },
-    "nextImplementation": "Continue governed multi-round native execution and actual permission grants with corrected call envelope, strict stream/tool admission, bounded GET-only ledger reconciliation and independent diff review. Do not replay 2g. Broader third-party disclosure solely for new reviewed public fixture requires explicit owner approval.",
+    "nextImplementation": "After source regression, implement authenticated multi-round supervisor, durable evidence sink, live tool permission and result corroboration, cancellation/restoration; reviewed synthetic public fixture may use closed_allowed only with explicit numeric budgets, no fallback/replay. No Router changes.",
     "zedCandidateTree": "7d0648c7f6954652540110de62a9051f09ce849a",
     "zedBranch": "delivery/wp03-native-engine",
     "zedFiles": {
@@ -6007,8 +6110,12 @@
     "completedRouterDiscoveryCorrectionCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nZED_BASE=4390df9a23579a796848a7e5e8013bd9587f7262\nECC_SHA=9187c67e939aba35a8feac7b70c6f2e865cc4b40\nZED_SHA=0ee284959671cf255c13646dc049f305e9ea7595\nBRANCH=delivery/wp03-native-engine\nPRIOR_ECC=bf5ea84fd739768737e6f8ecca93cc0c5cbb70bb\nPRIOR_HASH=8068af954ba3a608c41c86b85717c0f5b48ab8128a0d8349abf99a473745053b\nBIN_HASH=dc8e323d14426c545517a203c4882e912ae351dda2a3183f76742323c3d6e9fc\n\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ngit -C \"$ECC\" merge-base --is-ancestor \"$BASE\" HEAD\ngit -C \"$ECC\" diff --quiet \"$BASE\" HEAD -- . ':(exclude)docs/delivery/**'\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_BASE\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_BASE\"\nfor REPO in \"$ECC\" \"$ZED\"; do\n    git -C \"$REPO\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ndone\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\ntest \"$(git -C \"$ZED\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ZED_SHA\"\n\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nREPORTS=\"$(realpath -e \"$HOME\")/Downloads/ECC-Reports\"\nfor DIR in \"$ROOT\" \"$REPORTS\"; do\n    test -d \"$DIR\" && test ! -L \"$DIR\"\n    test \"$(realpath -e \"$DIR\")\" = \"$DIR\"\n    test \"$(stat -c '%u:%a' \"$DIR\")\" = \"$(id -u):700\"\ndone\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$REPORTS/WP03-discovery-fix.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nexport ROOT Q ECC_SHA ZED_SHA PRIOR_ECC PRIOR_HASH BIN_HASH\n\n# Locate and verify the exact retained successful build from increment 2e.\npython3 - <<'PY'\nimport hashlib, json, os, runpy\nfrom pathlib import Path\nn=runpy.run_path(\"scripts/wp03-native-build.py\")\nv=n[\"native\"]\nroot=Path(os.environ[\"ROOT\"])\nneed=v[\"need\"]\ndigest=v[\"digest\"]\nprior=os.environ[\"PRIOR_ECC\"]\nzed_sha=os.environ[\"ZED_SHA\"]\nreports=[p for p in root.glob(\"ecc-wp01-native-report-*/report.json\")\n         if p.is_file() and p.resolve()==p and digest(p)==os.environ[\"PRIOR_HASH\"]]\nneed(len(reports)==1,\"Exact prior report missing or ambiguous\")\np=reports[0]\nv[\"storage\"][\"private_dir\"](p.parent)\nr=json.loads(p.read_text())\nneed(r[\"ecc\"]==prior and r[\"zed\"]==zed_sha and r[\"status\"]==\"passed\"\n     and r[\"build\"][\"status\"]==\"passed\" and r[\"build\"][\"exitCode\"]==0\n     and r[\"build\"][\"freshArtifact\"] is True and r[\"liveInference\"] is False,\n     \"Prior build not qualified\")\nb=r[\"build\"]\nfor name,key in [(\"build-intent.json\",\"intentSha256\"),(\"build-outcome.json\",\"outcomeSha256\"),(\"cargo.jsonl\",\"logSha256\")]:\n    f=p.parent/name\n    need(f.resolve()==f and f.is_file() and digest(f)==b[key],\"Retained build evidence mismatch\")\nmatches=[]\nwith (p.parent/\"cargo.jsonl\").open() as f:\n    for line in f:\n        try: a=json.loads(line)\n        except ValueError: continue\n        if a.get(\"reason\")==\"compiler-artifact\" and a.get(\"target\",{}).get(\"name\")==\"zed\" and \"bin\" in a.get(\"target\",{}).get(\"kind\",[]) and a.get(\"executable\"):\n            matches.append(Path(a[\"executable\"]))\nneed(len(matches)==1,\"Unique compiler artifact required\")\nbinary=matches[0]\nzed=binary.parents[2]\nneed(binary==zed/\"target/debug/zed\",\"Wrong executable location\")\nv[\"storage\"][\"storage_root\"](zed,Path.home().resolve())\nv[\"source\"](zed,zed_sha,\"zed-ecc\")\nneed(v[\"git\"](zed,\"branch\",\"--show-current\")==\"\",\"Detached retained build required\")\nv[\"artifact_from_log\"](p.parent/\"cargo.jsonl\",binary)\nneed(v[\"safe_binary\"](binary)==b[\"binary\"]=={\"sha256\":os.environ[\"BIN_HASH\"],\"bytes\":1456692168},\"Retained binary mismatch\")\nneed(digest(zed/\"Cargo.lock\")==b[\"cargoLockSha256\"],\"Lockfile mismatch\")\nfor path in (\"docs/delivery/WP01-compatibility.json\",\"docs/delivery/WP03-compatibility.json\",\"scripts/wp01-native.py\",\"scripts/wp01-native-isolation.py\",\"scripts/wp01-native-artifact.py\",\"scripts/wp01-native-storage.py\",\"scripts/wp01-native-bridge-input.py\",\"scripts/wp03-native-build.py\"):\n    need(v[\"git\"](Path.cwd(),\"rev-parse\",prior+\":\"+path)==v[\"git\"](Path.cwd(),\"rev-parse\",\"HEAD:\"+path),\"Build input changed\")\n(Path(os.environ[\"Q\"])/\"retained-zed-path\").write_text(str(zed)+\"\\n\")\nprint(\"Retained Zed build verified\")\nPY\nZW=\"$(cat \"$Q/retained-zed-path\")\"\n\nset +e\nnpm run qualify:isolated -- test-wp03 \"$ECC_SHA\" \"$ZW\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo \"Missing source report\"; exit 1;; esac\ninstall -m 600 \"$SOURCE\" \"$OUT/WP03-source-report.json\"\nsha256sum \"$OUT/WP03-source-report.json\" >\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\n\n# Independent read-only deployed compatibility check. No inference POST.\n# Use the existing secure current-repo credential; if absent, use the retained\n# historical configured credential in place, read-only. Never copy or print keys.\nCRED=\"$ECC/.secrets/oso-router-api-key\"\nif test ! -e \"$CRED\" && test ! -L \"$CRED\"; then\n    CRED=\"$HIST/.secrets/oso-router-api-key\"\nfi\nset +e\nnode scripts/wp03-router-discovery.mjs \"$CRED\" \"$OUT/WP03-router-discovery-report.json\" >\"$Q/router-discovery-console.log\" 2>&1\ndiscovery_rc=$?\nset -e\nprintf 'Router discovery exit: %s\\n' \"$discovery_rc\" | tee -a \"$OUT/exit-codes.txt\"\nif test -f \"$OUT/WP03-router-discovery-report.json\"; then\n    sha256sum \"$OUT/WP03-router-discovery-report.json\" >>\"$OUT/report-hashes.txt\"\nfi\nunset CRED\n\ncat \"$OUT/exit-codes.txt\" \"$OUT/report-hashes.txt\"\necho \"Return reports from: $OUT\"\ntest \"$discovery_rc\" -eq 0\n)",
     "completedLiveProbeQualificationCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nZED_BASE=4390df9a23579a796848a7e5e8013bd9587f7262\nECC_SHA=2f882e4b849441f4c4332268b1ff53bcd572a2f7\nZED_SHA=0ee284959671cf255c13646dc049f305e9ea7595\nBRANCH=delivery/wp03-native-engine\nPRIOR_ECC=bf5ea84fd739768737e6f8ecca93cc0c5cbb70bb\nPRIOR_HASH=8068af954ba3a608c41c86b85717c0f5b48ab8128a0d8349abf99a473745053b\nBIN_HASH=dc8e323d14426c545517a203c4882e912ae351dda2a3183f76742323c3d6e9fc\n\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ngit -C \"$ECC\" merge-base --is-ancestor \"$BASE\" HEAD\ngit -C \"$ECC\" diff --quiet \"$BASE\" HEAD -- . ':(exclude)docs/delivery/**'\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_BASE\"\ngit -C \"$ZED\" fetch origin ecc/main\ntest \"$(git -C \"$ZED\" rev-parse origin/ecc/main)\" = \"$ZED_BASE\"\nfor REPO in \"$ECC\" \"$ZED\"; do\n    git -C \"$REPO\" fetch origin \"refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\ndone\ntest \"$(git -C \"$ECC\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ECC_SHA\"\ntest \"$(git -C \"$ZED\" rev-parse \"refs/remotes/origin/$BRANCH\")\" = \"$ZED_SHA\"\n\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nREPORTS=\"$(realpath -e \"$HOME\")/Downloads/ECC-Reports\"\nfor DIR in \"$ROOT\" \"$REPORTS\"; do\n    test -d \"$DIR\" && test ! -L \"$DIR\"\n    test \"$(realpath -e \"$DIR\")\" = \"$DIR\"\n    test \"$(stat -c '%u:%a' \"$DIR\")\" = \"$(id -u):700\"\ndone\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$REPORTS/WP03-live-probe.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nexport ROOT Q ECC_SHA ZED_SHA PRIOR_ECC PRIOR_HASH BIN_HASH\n\n# Locate and verify the exact retained successful build from increment 2e.\npython3 - <<'PY'\nimport hashlib, json, os, runpy\nfrom pathlib import Path\nn=runpy.run_path(\"scripts/wp03-native-build.py\")\nv=n[\"native\"]\nroot=Path(os.environ[\"ROOT\"])\nneed=v[\"need\"]\ndigest=v[\"digest\"]\nprior=os.environ[\"PRIOR_ECC\"]\nzed_sha=os.environ[\"ZED_SHA\"]\nreports=[p for p in root.glob(\"ecc-wp01-native-report-*/report.json\")\n         if p.is_file() and p.resolve()==p and digest(p)==os.environ[\"PRIOR_HASH\"]]\nneed(len(reports)==1,\"Exact prior report missing or ambiguous\")\np=reports[0]\nv[\"storage\"][\"private_dir\"](p.parent)\nr=json.loads(p.read_text())\nneed(r[\"ecc\"]==prior and r[\"zed\"]==zed_sha and r[\"status\"]==\"passed\"\n     and r[\"build\"][\"status\"]==\"passed\" and r[\"build\"][\"exitCode\"]==0\n     and r[\"build\"][\"freshArtifact\"] is True and r[\"liveInference\"] is False,\n     \"Prior build not qualified\")\nb=r[\"build\"]\nfor name,key in [(\"build-intent.json\",\"intentSha256\"),(\"build-outcome.json\",\"outcomeSha256\"),(\"cargo.jsonl\",\"logSha256\")]:\n    f=p.parent/name\n    need(f.resolve()==f and f.is_file() and digest(f)==b[key],\"Retained build evidence mismatch\")\nmatches=[]\nwith (p.parent/\"cargo.jsonl\").open() as f:\n    for line in f:\n        try: a=json.loads(line)\n        except ValueError: continue\n        if a.get(\"reason\")==\"compiler-artifact\" and a.get(\"target\",{}).get(\"name\")==\"zed\" and \"bin\" in a.get(\"target\",{}).get(\"kind\",[]) and a.get(\"executable\"):\n            matches.append(Path(a[\"executable\"]))\nneed(len(matches)==1,\"Unique compiler artifact required\")\nbinary=matches[0]\nzed=binary.parents[2]\nneed(binary==zed/\"target/debug/zed\",\"Wrong executable location\")\nv[\"storage\"][\"storage_root\"](zed,Path.home().resolve())\nv[\"source\"](zed,zed_sha,\"zed-ecc\")\nneed(v[\"git\"](zed,\"branch\",\"--show-current\")==\"\",\"Detached retained build required\")\nv[\"artifact_from_log\"](p.parent/\"cargo.jsonl\",binary)\nneed(v[\"safe_binary\"](binary)==b[\"binary\"]=={\"sha256\":os.environ[\"BIN_HASH\"],\"bytes\":1456692168},\"Retained binary mismatch\")\nneed(digest(zed/\"Cargo.lock\")==b[\"cargoLockSha256\"],\"Lockfile mismatch\")\nfor path in (\"docs/delivery/WP01-compatibility.json\",\"docs/delivery/WP03-compatibility.json\",\"scripts/wp01-native.py\",\"scripts/wp01-native-isolation.py\",\"scripts/wp01-native-artifact.py\",\"scripts/wp01-native-storage.py\",\"scripts/wp01-native-bridge-input.py\",\"scripts/wp03-native-build.py\"):\n    need(v[\"git\"](Path.cwd(),\"rev-parse\",prior+\":\"+path)==v[\"git\"](Path.cwd(),\"rev-parse\",\"HEAD:\"+path),\"Build input changed\")\n(Path(os.environ[\"Q\"])/\"retained-zed-path\").write_text(str(zed)+\"\\n\")\nprint(\"Retained Zed build verified\")\nPY\nZW=\"$(cat \"$Q/retained-zed-path\")\"\n\nset +e\nnpm run qualify:isolated -- test-wp03 \"$ECC_SHA\" \"$ZW\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo \"Missing source report\"; exit 1;; esac\ninstall -m 600 \"$SOURCE\" \"$OUT/WP03-source-report.json\"\nsha256sum \"$OUT/WP03-source-report.json\" >\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\n\nset +e\nnode scripts/wp03-boundary-probe.mjs \"$ECC_SHA\" \"$ZW\" \"$ZED_SHA\" \"$ROOT\" >\"$Q/boundary-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Boundary exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\nBOUNDARY=\"$(sed -n 's/^Sanitized WP03 boundary report: //p' \"$Q/boundary-console.log\" | tail -n 1)\"\ncase \"$BOUNDARY\" in \"$ROOT\"/ecc-wp03-boundary.*/report.json) ;; *) echo \"Missing boundary report\"; exit 1;; esac\ninstall -m 600 \"$BOUNDARY\" \"$OUT/WP03-boundary-report.json\"\nsha256sum \"$OUT/WP03-boundary-report.json\" >>\"$OUT/report-hashes.txt\"\ntest \"$rc\" -eq 0\n\n# Independent read-only deployed compatibility check. No inference POST.\n# Use the existing secure current-repo credential; if absent, use the retained\n# historical configured credential in place, read-only. Never copy or print keys.\nCRED=\"$ECC/.secrets/oso-router-api-key\"\nif test ! -e \"$CRED\" && test ! -L \"$CRED\"; then\n    CRED=\"$HIST/.secrets/oso-router-api-key\"\nfi\nset +e\nnode scripts/wp03-router-discovery.mjs \"$CRED\" \"$OUT/WP03-router-discovery-report.json\" >\"$Q/router-discovery-console.log\" 2>&1\ndiscovery_rc=$?\nset -e\nprintf 'Router discovery exit: %s\\n' \"$discovery_rc\" | tee -a \"$OUT/exit-codes.txt\"\nif test -f \"$OUT/WP03-router-discovery-report.json\"; then\n    sha256sum \"$OUT/WP03-router-discovery-report.json\" >>\"$OUT/report-hashes.txt\"\nfi\ntest \"$discovery_rc\" -eq 0\n\n# Genuine native offline probes, using the verified retained executable.\n# A discovery failure does not prevent this independent no-inference capture.\nexport ZW\nset +e\npython3 - >\"$Q/native-console.log\" 2>&1 <<'PY'\nimport json, os, runpy, uuid, subprocess\nfrom pathlib import Path\nfrom datetime import datetime,timezone\nn=runpy.run_path(\"scripts/wp03-native-build.py\")\nv=n[\"native\"]\nzed=Path(os.environ[\"ZW\"])\nbinary=zed/\"target/debug/zed\"\nout=Path(os.environ[\"Q\"])/\"retained-native\"\nout.mkdir(mode=0o700)\nreport={\"schemaVersion\":\"1.0\",\"workPackage\":\"WP03\",\"scope\":\"retained_build_native_wire_capture\",\n        \"runId\":str(uuid.uuid4()),\"ecc\":os.environ[\"ECC_SHA\"],\"zed\":os.environ[\"ZED_SHA\"],\n        \"priorBuildEcc\":os.environ[\"PRIOR_ECC\"],\"priorReportSha256\":os.environ[\"PRIOR_HASH\"],\n        \"buildReused\":True,\"liveInference\":False,\"status\":\"blocked\"}\nstage=\"preflight\"\ntry:\n    v[\"source\"](Path.cwd(),report[\"ecc\"],\"ECC\")\n    v[\"source\"](zed,report[\"zed\"],\"zed-ecc\")\n    expected={\"sha256\":os.environ[\"BIN_HASH\"],\"bytes\":1456692168}\n    v[\"need\"](v[\"safe_binary\"](binary)==expected,\"Executable drift\")\n    report[\"binary\"]=expected\n    stage=\"offline_bridge\"\n    report[\"bridge\"]=n[\"probe\"](zed,binary,out)\n    stage=\"native_wire_capture\"\n    snapshot=out/\"dev-checkout\"\n    before=v[\"artifact_helpers\"][\"tree_digest\"](snapshot)\n    with (out/\"task-wire-capture-console.log\").open(\"x\") as log:\n        run=subprocess.run([\"node\",str(Path.cwd()/\"scripts/wp03-native-capture.mjs\"),str(binary),str(snapshot),str(out)],cwd=Path.cwd(),stdout=log,stderr=log,stdin=subprocess.DEVNULL,check=False,timeout=360)\n    capture_path=out/\"task-wire-capture-report.json\"\n    if capture_path.is_file():\n        report[\"taskWireCapture\"]=json.loads(capture_path.read_text())\n        report[\"taskWireCaptureReportSha256\"]=v[\"digest\"](capture_path)\n    v[\"need\"](run.returncode==0 and report.get(\"taskWireCapture\",{}).get(\"status\")==\"passed\",\"Native wire capture blocked\")\n    v[\"need\"](v[\"artifact_helpers\"][\"tree_digest\"](snapshot)==before,\"Debug assets changed\")\n    stage=\"post_bridge_integrity\"\n    v[\"need\"](v[\"safe_binary\"](binary)==expected,\"Executable drift\")\n    v[\"source\"](zed,report[\"zed\"],\"zed-ecc\")\n    v[\"source\"](Path.cwd(),report[\"ecc\"],\"ECC\")\n    report[\"postBridgeIntegrity\"]=\"passed\"\n    report[\"status\"]=\"passed\"\nexcept Exception as exc:\n    report[\"status\"]=\"failed\"\n    report[\"failure\"]={\"stage\":stage,\"kind\":type(exc).__name__}\nfinally:\n    report[\"finishedAt\"]=datetime.now(timezone.utc).isoformat()\n    with (out/\"report.json\").open(\"x\") as f:\n        json.dump(report,f,indent=2); f.write(\"\\n\"); f.flush(); os.fsync(f.fileno())\n    fd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)\n    try: os.fsync(fd)\n    finally: os.close(fd)\nraise SystemExit(0 if report[\"status\"]==\"passed\" else 1)\nPY\nrc=$?\nset -e\nprintf 'Native recheck exit: %s\\n' \"$rc\" | tee -a \"$OUT/exit-codes.txt\"\ntest -f \"$Q/retained-native/report.json\"\ninstall -m 600 \"$Q/retained-native/report.json\" \"$OUT/WP03-native-recheck-report.json\"\nsha256sum \"$OUT/WP03-native-recheck-report.json\" >>\"$OUT/report-hashes.txt\"\ncat \"$OUT/exit-codes.txt\" \"$OUT/report-hashes.txt\"\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0\ntest \"$discovery_rc\" -eq 0\n# Explicit one-shot live qualification only after all offline checks pass.\n# Do not remove the marker or retry on any failure or uncertainty.\nMARKER=\"$ROOT/ecc-wp03-live-probe-$ECC_SHA\"\nmkdir -m 700 \"$MARKER\"\nexport MARKER\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\ntest \"$(git -C \"$ZW\" rev-parse HEAD)\" = \"$ZED_SHA\"\ntest -z \"$(git -C \"$ZW\" status --porcelain)\"\nprintf '%s  %s\\n' \"$BIN_HASH\" \"$ZW/target/debug/zed\" | sha256sum -c -\ntest \"$(git hash-object ecc/tests/fixtures/domain/wp03-live-probe-review.json)\" = d43eee543830edeff710c742037a3a4a689fb31a\nset +e\nnode scripts/wp03-native-capture.mjs \"$ZW/target/debug/zed\" \"$Q/retained-native/dev-checkout\" \"$Q/retained-native\" live-probe \"$CRED\" \"$PWD/ecc/tests/fixtures/domain/wp03-live-probe-review.json\" \"$MARKER\" >\"$Q/live-probe-console.log\" 2>&1\nlive_rc=$?\nset -e\nunset CRED\nprintf 'Live probe exit: %s\\n' \"$live_rc\" | tee -a \"$OUT/exit-codes.txt\"\nif test -f \"$Q/retained-native/task-live-probe-report.json\"; then\n    install -m 600 \"$Q/retained-native/task-live-probe-report.json\" \"$OUT/WP03-live-probe-report.json\"\n    sha256sum \"$OUT/WP03-live-probe-report.json\" >>\"$OUT/report-hashes.txt\"\nfi\nprintf '%s  %s\\n' \"$BIN_HASH\" \"$ZW/target/debug/zed\" | sha256sum -c -\ntest -z \"$(git status --porcelain)\"\ntest -z \"$(git -C \"$ZW\" status --porcelain)\"\ncat \"$OUT/exit-codes.txt\" \"$OUT/report-hashes.txt\"\necho \"Return reports from: $OUT\"\ntest \"$live_rc\" -eq 0\ntest -f \"$OUT/WP03-live-probe-report.json\"\n)",
     "currentCandidateQualification": {
-      "status": "source_committed_focused_checks_only",
+      "status": "source_committed_awaiting_source_regression",
       "candidate": {
+        "ECC": "28c44802d89648d5d6b971bd86359a8f13df4be5",
+        "zedECC": "0ee284959671cf255c13646dc049f305e9ea7595"
+      },
+      "priorCandidate": {
         "ECC": "9ad9dd5c7bbdded6170943499b96eeb448908d86",
         "zedECC": "0ee284959671cf255c13646dc049f305e9ea7595"
       },
@@ -6016,46 +6123,94 @@
         "ECC": "2f882e4b849441f4c4332268b1ff53bcd572a2f7",
         "zedECC": "0ee284959671cf255c13646dc049f305e9ea7595"
       },
-      "routerSource": "77f364ecf87ad6fd705db02efa2b9fd83683f6a2",
-      "routerDecisionTrace": {
-        "routerId": "5d88a5c2-5c05-4d87-b47f-eeb3f75730c5",
-        "idMatchedPriorReceipt": true,
-        "selectedModel": "gpt-oss-120b",
-        "privacyExclusions": 10,
-        "fallbackExclusions": 1,
-        "source": "owner screenshot; partial decision trace; effective client ceiling not observed"
+      "ownerDisclosureApproval": {
+        "status": "approved",
+        "scope": "newly reviewed synthetic public-data WP03 qualification tasks only",
+        "privacy": "closed_allowed",
+        "dataClassification": "public",
+        "projectSpecificPrivacyPreserved": true,
+        "explicitNumericBudgetsRequired": true,
+        "completeAccountingRequired": true,
+        "fallback": false,
+        "automaticReplay": false,
+        "routerCodeConfigurationChangesAuthorized": false,
+        "source": "Owner explicit message 2026-12-10: I am not doing any changed to the model router. I approve the use of closed_allowed for newly reviewed, synthetic, public-data WP03 qualification tasks so that the OSO Model Router can select from all otherwise eligible deployments. Preserve project-specific privacy restrictions, explicit numeric budgets, complete accounting, no fallback and no automatic replay. Continue WP03 multi-round native engineering implementation using the corrected Router integration.",
+        "liveExecutionAuthorizedForExactNewFixture": false,
+        "priorProbeReplayAllowed": false
       },
       "changedBlobs": {
-        "ecc/contracts/native-router-policy.mjs": "5a82e75be100f54c4a785f2b2200fc209a5a3213",
-        "ecc/controller/native-router.mjs": "f75ea074bf632d76fe75f19d476ef16d7a843d94",
-        "ecc/tests/native-router.test.mjs": "08acb6bc398bccf7aa125e0b2788a266f82086f2",
-        "ecc/contracts/WP03.md": "ec78e658ab705b6ede1102beb67077f7afdf64b2"
+        "ecc/contracts/WP03.md": "4c5c1a51494a7a4a839964b2482a4d9d1533c935",
+        "ecc/controller/native-execution.mjs": "f2664da0f4e7717abec9afe7b221f297b062f3a1",
+        "ecc/controller/native-relay.mjs": "9ac58ec65d06857463ee01641d00d5a208875f13",
+        "ecc/controller/native-round.mjs": "f3d2e8f7586e312bec93cc1b2d1c6622c8bce230",
+        "ecc/controller/native-router-transport.mjs": "488566ec5b083b82c3b85f12489232628b6909ba",
+        "ecc/controller/native-router.mjs": "b93144dfa58c1dbd5f44edac2d32c9dae4d960f6",
+        "ecc/controller/project-domain.mjs": "2b2c1107455605edc74085c3f64b69afdc706178",
+        "ecc/tests/native-execution.test.mjs": "8a5eaa6e782f516cf7ed418163daa1aa30c62903",
+        "ecc/tests/native-round.test.mjs": "72fb98df42d63600279df14e9be5c5e6947d5450",
+        "ecc/tests/native-router.test.mjs": "a1dc8f74982a5c8a42ad0f874b2f338e65a0f4de"
       },
       "focusedChecks": {
-        "routingPolicy": {
-          "passed": 8,
-          "failed": 0,
-          "environment": "V8 connector isolate, exact policy source with export syntax normalized"
+        "environment": "V8 connector isolate; exact committed module/test source normalized for imports/exports, ASCII byte and decoder fixtures, content-keyed digest substitute (not SHA-256), JSON clone, custom assert/test harness, side-effect stubs fail closed",
+        "testCases": [
+          {
+            "path": "ecc/tests/native-round.test.mjs",
+            "passed": 8,
+            "failed": 0,
+            "notRun": 0
+          },
+          {
+            "path": "ecc/tests/native-router.test.mjs",
+            "passed": 17,
+            "failed": 0,
+            "notRun": 0
+          },
+          {
+            "path": "ecc/tests/native-execution.test.mjs",
+            "passed": 10,
+            "failed": 0,
+            "notRun": 2
+          }
+        ],
+        "totalPassed": 35,
+        "totalFailed": 0,
+        "totalNotRun": 2,
+        "syntax": {
+          "moduleNormalized": "passed",
+          "note": "Initial native-relay syntax harness rejected import.meta outside module; normalized import.meta.url and parsed successfully; project-domain parsed."
         },
-        "selection": {
-          "passed": 7,
-          "failed": 0,
-          "environment": "V8 connector isolate, exact source/accounting functions; controlled non-inference metadata and injected constant digest/hash and JSON clone; first harness run lacked structuredClone, corrected harness only; not Node journal hash qualification"
-        }
+        "nodeSuite": "not_run",
+        "realSha256Journal": "not_run",
+        "sqliteIntegration": "not_run"
       },
-      "nodeTests": "not_run",
+      "expectedTotal": 476,
+      "expectedFiles": 75,
       "fullSuite": "not_run",
+      "nativeBuild": "unchanged_source_pin_retained_prior_evidence",
       "newLiveInference": false,
-      "privacyChanged": false,
-      "fallbackChanged": false,
       "generalDispatch": false,
-      "expectedNewNodeTestCases": 3,
-      "ownerDecision": "Explicit approval required before widening a new synthetic public-only nonproduction qualification to closed_allowed; no broader disclosure for real project code or automatic fallback."
+      "routerChanges": false
     },
-    "focusedRouterSourceCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nBRANCH=delivery/wp03-native-engine\nECC_SHA=9ad9dd5c7bbdded6170943499b96eeb448908d86\nZED_SHA=0ee284959671cf255c13646dc049f305e9ea7595\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ngit -C \"$ECC\" fetch --no-tags origin \"refs/heads/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$ECC_SHA\"\ngit -C \"$ZED\" fetch --no-tags origin \"refs/heads/$BRANCH\"\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZED_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nREPORTS=\"$(realpath -e \"$HOME\")/Downloads/ECC-Reports\"\nfor DIR in \"$ROOT\" \"$REPORTS\"; do\n  test -d \"$DIR\" && test ! -L \"$DIR\"\n  test \"$(realpath -e \"$DIR\")\" = \"$DIR\"\n  test \"$(stat -c '%u:%a' \"$DIR\")\" = \"$(id -u):700\"\ndone\nQ=\"$(mktemp -d \"$ROOT/ecc-wp03-router-source.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$REPORTS/WP03-router-policy.XXXXXX\")\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nprintf 'ECC: %s\\nZed delivery pin: %s\\nNode: %s\\n' \"$ECC_SHA\" \"$ZED_SHA\" \"$(node --version)\" >\"$OUT/source-identity.txt\"\nset +e\nnode --test ecc/tests/native-router.test.mjs >\"$OUT/router-tests.txt\" 2>&1\nrc=$?\nset -e\nprintf 'Router tests exit: %s\\n' \"$rc\" >\"$OUT/exit-codes.txt\"\ntest -z \"$(git status --porcelain)\"\n(cd \"$OUT\" && sha256sum source-identity.txt router-tests.txt exit-codes.txt >report-hashes.txt)\ncat \"$OUT/exit-codes.txt\"\ntail -n 10 \"$OUT/router-tests.txt\"\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0\n)"
+    "focusedRouterSourceCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nBRANCH=delivery/wp03-native-engine\nECC_SHA=9ad9dd5c7bbdded6170943499b96eeb448908d86\nZED_SHA=0ee284959671cf255c13646dc049f305e9ea7595\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ngit -C \"$ECC\" fetch --no-tags origin \"refs/heads/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$ECC_SHA\"\ngit -C \"$ZED\" fetch --no-tags origin \"refs/heads/$BRANCH\"\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZED_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nREPORTS=\"$(realpath -e \"$HOME\")/Downloads/ECC-Reports\"\nfor DIR in \"$ROOT\" \"$REPORTS\"; do\n  test -d \"$DIR\" && test ! -L \"$DIR\"\n  test \"$(realpath -e \"$DIR\")\" = \"$DIR\"\n  test \"$(stat -c '%u:%a' \"$DIR\")\" = \"$(id -u):700\"\ndone\nQ=\"$(mktemp -d \"$ROOT/ecc-wp03-router-source.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$REPORTS/WP03-router-policy.XXXXXX\")\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest -z \"$(git status --porcelain)\"\nprintf 'ECC: %s\\nZed delivery pin: %s\\nNode: %s\\n' \"$ECC_SHA\" \"$ZED_SHA\" \"$(node --version)\" >\"$OUT/source-identity.txt\"\nset +e\nnode --test ecc/tests/native-router.test.mjs >\"$OUT/router-tests.txt\" 2>&1\nrc=$?\nset -e\nprintf 'Router tests exit: %s\\n' \"$rc\" >\"$OUT/exit-codes.txt\"\ntest -z \"$(git status --porcelain)\"\n(cd \"$OUT\" && sha256sum source-identity.txt router-tests.txt exit-codes.txt >report-hashes.txt)\ncat \"$OUT/exit-codes.txt\"\ntail -n 10 \"$OUT/router-tests.txt\"\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0\n)",
+    "ownerDisclosureApproval": {
+      "status": "approved",
+      "scope": "newly reviewed synthetic public-data WP03 qualification tasks only",
+      "privacy": "closed_allowed",
+      "dataClassification": "public",
+      "projectSpecificPrivacyPreserved": true,
+      "explicitNumericBudgetsRequired": true,
+      "completeAccountingRequired": true,
+      "fallback": false,
+      "automaticReplay": false,
+      "routerCodeConfigurationChangesAuthorized": false,
+      "source": "Owner explicit message 2026-12-10: I am not doing any changed to the model router. I approve the use of closed_allowed for newly reviewed, synthetic, public-data WP03 qualification tasks so that the OSO Model Router can select from all otherwise eligible deployments. Preserve project-specific privacy restrictions, explicit numeric budgets, complete accounting, no fallback and no automatic replay. Continue WP03 multi-round native engineering implementation using the corrected Router integration.",
+      "liveExecutionAuthorizedForExactNewFixture": false,
+      "priorProbeReplayAllowed": false
+    },
+    "serialSourceQualificationCommand": "(\nset -euo pipefail\numask 077\nECC=/srv/lab/Applications/boilerplates/ecc\nZED=/srv/lab/Applications/zed-ecc\nHIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nBRANCH=delivery/wp03-native-engine\nECC_BASE=1863551833d1ed58bfed2aa2aaed1009f3a56f78\nZED_BASE=4390df9a23579a796848a7e5e8013bd9587f7262\nECC_SHA=28c44802d89648d5d6b971bd86359a8f13df4be5\nZED_SHA=0ee284959671cf255c13646dc049f305e9ea7595\ntest \"$(id -u)\" -ne 0\ntest -z \"$(git -C \"$ECC\" status --porcelain)\"\ntest -z \"$(git -C \"$ZED\" status --porcelain)\"\ntest \"$(git -C \"$ECC\" branch --show-current)\" = main\ntest \"$(git -C \"$ZED\" branch --show-current)\" = ecc/main\ngit -C \"$ECC\" merge-base --is-ancestor \"$ECC_BASE\" HEAD\ngit -C \"$ECC\" diff --quiet \"$ECC_BASE\" HEAD -- . ':(exclude)docs/delivery/**'\ntest \"$(git -C \"$ZED\" rev-parse HEAD)\" = \"$ZED_BASE\"\ngit -C \"$ECC\" fetch --no-tags origin \"refs/heads/$BRANCH\"\ntest \"$(git -C \"$ECC\" rev-parse FETCH_HEAD)\" = \"$ECC_SHA\"\ngit -C \"$ZED\" fetch --no-tags origin \"refs/heads/$BRANCH\"\ntest \"$(git -C \"$ZED\" rev-parse FETCH_HEAD)\" = \"$ZED_SHA\"\nROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nREPORTS=\"$(realpath -e \"$HOME\")/Downloads/ECC-Reports\"\nfor DIR in \"$ROOT\" \"$REPORTS\"; do\n  test -d \"$DIR\" && test ! -L \"$DIR\"\n  test \"$(realpath -e \"$DIR\")\" = \"$DIR\"\n  test \"$(stat -c '%u:%a' \"$DIR\")\" = \"$(id -u):700\"\ndone\nQ=\"$(mktemp -d \"$ROOT/ecc-wp01-source-worktree.XXXXXX\")\"\nZWROOT=\"$(mktemp -d \"$ROOT/ecc-wp01-zed.XXXXXX\")\"\nOUT=\"$(mktemp -d \"$REPORTS/WP03-serial-source.XXXXXX\")\"\necho \"Return reports from: $OUT\"\ngit -C \"$ECC\" worktree add --detach \"$Q/source\" \"$ECC_SHA\"\ngit -C \"$ZED\" worktree add --detach \"$ZWROOT/source\" \"$ZED_SHA\"\nZW=\"$ZWROOT/source\"\ncd \"$Q/source\"\ntest \"$(git rev-parse HEAD)\" = \"$ECC_SHA\"\ntest \"$(git -C \"$ZW\" rev-parse HEAD)\" = \"$ZED_SHA\"\ntest -z \"$(git status --porcelain)\"\ntest -z \"$(git -C \"$ZW\" status --porcelain)\"\nset +e\nnpm run qualify:isolated -- test-wp03 \"$ECC_SHA\" \"$ZW\" \"$HIST\" >\"$Q/source-console.log\" 2>&1\nrc=$?\nset -e\nprintf 'Source exit: %s\\n' \"$rc\" | tee \"$OUT/exit-codes.txt\"\nSOURCE=\"$(sed -n 's/^Sanitized report: //p' \"$Q/source-console.log\" | tail -n 1)\"\ncase \"$SOURCE\" in \"$ROOT\"/ecc-wp01-source-run.*/ecc-wp01-report-*/report.json) ;; *) echo \"Missing sanitized source report. Return exit-codes.txt only.\"; exit 1;; esac\ninstall -m 600 \"$SOURCE\" \"$OUT/WP03-source-report.json\"\n(cd \"$OUT\" && sha256sum WP03-source-report.json exit-codes.txt >report-hashes.txt)\ntest -z \"$(git status --porcelain)\"\ntest -z \"$(git -C \"$ZW\" status --porcelain)\"\ncat \"$OUT/report-hashes.txt\"\necho \"Return reports from: $OUT\"\ntest \"$rc\" -eq 0\n)"
   },
   "blockers": [],
-  "nextAction": "Resolve owner decision on synthetic public-only third-party disclosure; continue WP03 multi-round implementation. Optional focused source tests; no new live call, no prior replay or integration. Retain prior qualification and historical evidence.",
+  "nextAction": "Owner isolated source regression on increment 2i; no new Router calls or changes. Review sanitized evidence, then continue governed multi-round native activation and actual permission/result qualification.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
