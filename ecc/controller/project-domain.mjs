@@ -70,7 +70,7 @@ function journal(db,projectId){
    const r=nativeRuns.get(x.assignmentId),a=assignments.get(x.assignmentId);
    need(r?.staged&&a&&a.planHash===x.planHash&&x.taskHash===taskEnvelope(a,r).taskHash,'Router transition assignment mismatch');
    if(x.transition.kind!=='observe')need(a.planHash===current?.planHash&&!outcomes.has(x.assignmentId),'Inactive Router assignment');
-   if(x.transition.kind==='configure')need(x.transition.config.startedAt===x.at,'Router start mismatch');
+   if(x.transition.kind==='configure')need(r.execution.policy?.captureOnly!==true&&x.transition.config.startedAt===x.at,'Router configuration or capture restriction mismatch');
    if(x.transition.kind==='reserve'){
     need(r.execution.policy?.captureOnly!==true,'Wire capture cannot reserve a Router request');
     const phase=current.plan.phases.find(p=>p.id===a.body.phaseId),related=[...nativeRuns].filter(([k])=>assignments.get(k).planHash===a.planHash&&assignments.get(k).body.phaseId===a.body.phaseId).map(([,v])=>v.router);
@@ -195,6 +195,7 @@ export function openDomain(managedRoot){
  }
  function configureNativeRouter(projectId,planHash,assignmentId,tools){return tx(db,()=>{
   const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId),at=Date.now();
+  need(r.execution.policy?.captureOnly!==true,'Wire capture cannot configure Router dispatch');
   const transition={kind:'configure',expectedHead:r.router.head,config:routerConfig(a,task,r.session,tools,at)};
   const router=applyRouter(r.router,a,task,r.session,transition);
   append(db,j,projectId,'native_router_transition',{assignmentId,planHash,taskHash:task.taskHash,transition,at});return {router,...deny};

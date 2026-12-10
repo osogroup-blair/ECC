@@ -19,7 +19,7 @@ export function inspectCapturedWire(raw,{assignment,task,idle,running,phase,auth
   messages:messages.slice(0,256).map(m=>({role:knownRoles.has(m?.role)?m.role:'unknown',fields:keys(m,new Set(['role','content','tool_calls','tool_call_id','name','reasoning_content'])),contentHash:contentHash(m?.content),contentBytes:Buffer.byteLength(JSON.stringify(m?.content??null))})),
   tools:tools.slice(0,32).map(t=>({name:knownTools.has(t?.function?.name)?t.function.name:'unknown',definitionHash:hash(t),fields:keys(t?.function,new Set(['name','description','parameters','strict']))})),
   promptHashMatches:messages.filter(m=>m?.role==='user').length===1&&messages.some(m=>m?.role==='user'&&contentHash(m.content)===running.promptHash),
-  toolNamesMatch:tools.length===expectedTools.length&&hash(tools.map(t=>t?.function?.name).sort())===hash([...expectedTools].sort()),
+  toolNamesMatch:tools.length===expectedTools.length&&hash(tools.map(t=>typeof t?.function?.name==='string'?t.function.name:null).sort())===hash([...expectedTools].sort()),
   outputTokens:Number.isSafeInteger(x.max_completion_tokens??x.max_tokens)?x.max_completion_tokens??x.max_tokens:null,
   admission:'blocked',reason:'unrecognized_wire_contract'};
  // Use the exact observed definitions ONLY to diagnose the admission shape.

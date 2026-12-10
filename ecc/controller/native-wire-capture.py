@@ -12,17 +12,19 @@ def durable(path,raw):
     fd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
     try:os.fsync(fd)
     finally:os.close(fd)
-def exchange(root,sequence,kind,body):
+def exchange(root,sequence,kind,body,timeout=20):
     # Mailbox never mounted in the sandbox. Ack is written only after journal commit.
     raw=json.dumps({'sequence':sequence,'kind':kind,'body':body},sort_keys=True,separators=(',',':')).encode()
     msg=root/'control'/f'{sequence}.json'
-    durable(msg.with_suffix('.tmp'),raw);os.rename(msg.with_suffix('.tmp'),msg)
+    # Link publishes atomically and refuses an existing sequence; no overwrite.
+    tmp=msg.with_suffix('.tmp');durable(tmp,raw);os.link(tmp,msg);tmp.unlink()
     fd=os.open(msg.parent,os.O_RDONLY|os.O_DIRECTORY)
     try:os.fsync(fd)
     finally:os.close(fd)
-    ack=msg.with_suffix('.ack');deadline=time.monotonic()+20
+    ack=msg.with_suffix('.ack');deadline=time.monotonic()+timeout
     while not ack.is_file():
         need(time.monotonic()<deadline,'Controller acknowledgement absent');time.sleep(.05)
+    need(ack.resolve()==ack and ack.is_file() and ack.stat().st_size<=4096,'Unsafe capture acknowledgement')
     need(json.loads(ack.read_text())=={'sequence':sequence,'messageSha256':digest(raw)},'Controller acknowledgement mismatch')
 def capture_turn(root,policy,task,created,inspected,status,pages,cursor,peer_pid,host,relay_token,ok,deny):
     relay=runpy.run_path(str(P(__file__).with_name('native-relay.py')))

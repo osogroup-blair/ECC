@@ -1,6 +1,6 @@
 // Genuine native wire capture; no Router credential, transport, or inference.
 // Qualification fixture only; reusable capture controller derives policy from the domain.
-import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,lstatSync,realpathSync,existsSync,openSync,closeSync,fsyncSync,renameSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,lstatSync,realpathSync,existsSync,openSync,closeSync,fsyncSync,linkSync,unlinkSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
@@ -81,7 +81,7 @@ try{
    session=rec({kind:'terminal',expectedHead:session.head,instanceId,sessionId:session.sessionId,requestId,outcome:'failed',evidenceHash:sha(raw)});terminal=true;
   }
   // Atomic, fsynced acknowledgement after SQLite journal commit. No host replay.
-  const tmp=join(control,n+'.ack.tmp'),ack=join(control,n+'.ack');durable(tmp,JSON.stringify({sequence:n,messageSha256:sha(raw)}));renameSync(tmp,ack);syncDir(control);controlSequence=n;
+  const tmp=join(control,n+'.ack.tmp'),ack=join(control,n+'.ack');durable(tmp,JSON.stringify({sequence:n,messageSha256:sha(raw)}));linkSync(tmp,ack);unlinkSync(tmp);syncDir(control);controlSequence=n;
  }
  stage='shutdown';need(childExit.code===0&&childExit.signal===null&&terminal&&session.state==='terminal'&&analysis&&captureReceipt,'Native capture failed or unresolved');
  const result=JSON.parse(privateBytes(join(launch,'result.json'),65536)),observation=privateBytes(join(launch,'observations.json'),16*1024*1024);
@@ -95,7 +95,7 @@ try{
  need(retained.session.head===session.head&&retained.session.state==='terminal'&&retained.session.terminal==='failed'&&retained.session.cursor===result.eventCount&&retained.disposition==='abandoned'&&hash(execution.capture)===hash(captureReceipt)&&execution.permissions.length===0&&svc.inspectNativeRouter(p.projectId,assignment.assignmentId).totals.requests===0,'Durable capture evidence mismatch');
  Object.assign(report,{status:'passed',taskHash:task.taskHash,assignmentId:assignment.assignmentId,instanceId,sessionId:session.sessionId,requestId,sessionJournalHead:session.head,executionJournalHead:execution.head,observationsSha256:sha(observation),analysis,captureReceipt,eventCount:session.events,terminalOutcome:'failed',promptAccepted:true,duplicatePromptDenied:true,supervisorAuthenticated:true,processesExited:true,journalReopened:true,candidateUnchanged:true,registeredSourceUnchanged:true,routerReservations:0,permissionGrants:0,disposition:'abandoned'});
 }catch(e){
- report.status='blocked';report.failure={stage,kind:e?.name==='TypeError'?'TypeError':'Error'};report.controlSequence=controlSequence;
+ report.status='blocked';report.failure={stage,kind:e?.name==='TypeError'?'TypeError':'Error'};report.controlSequence=controlSequence;if(analysis)report.analysis=analysis;if(captureReceipt)report.captureReceipt=captureReceipt;
  if(child&&!childExit){child.kill('SIGTERM');await Promise.race([childDone,sleep(15000)]);if(!childExit){child.kill('SIGKILL');await childDone}}
  if(assignment){try{const cur=svc.inspectNative(p.projectId,assignment.assignmentId).session;if(cur.pending||['idle','running','stopping'].includes(cur.state))rec({kind:'interrupt',expectedHead:cur.head,evidenceHash:hash({stage,controlSequence,instanceId})})}catch{}}
 }finally{if(stderr!==undefined)closeSync(stderr);svc.close();durable(join(out,'task-wire-capture-report.json'),JSON.stringify(report,null,2)+'\n')}
