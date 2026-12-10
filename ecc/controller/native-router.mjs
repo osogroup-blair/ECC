@@ -7,6 +7,7 @@ const exact=(x,k)=>need(plain(x)&&Object.keys(x).length===k.length&&k.every(a=>O
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const name=x=>typeof x==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(x);
 const text=x=>typeof x==='string'&&Buffer.byteLength(x)<=1048576;
+const selectionLabel=v=>v===null||typeof v==='string'&&/^[a-zA-Z0-9_.:/-]{1,200}$/.test(v);
 const time=x=>integer(x,1,8640000000000000);
 export const initialRouter=()=>({config:null,requests:[],head:null});
 export function routerConfig(a,task,session,tools,at){
@@ -104,7 +105,9 @@ export function applyRouter(r,a,task,s,x){
   need(r.requests.length<a.body.scope.limits.maxRequests&&r.requests.every(v=>v.observation?.state==='settled'&&v.clientId!==q.clientId&&v.semanticHash!==q.semanticHash),'Router replay or unresolved request');n.requests.push({...q,observation:null});
  }else if(x.kind==='observe'){
   exact(x,['kind','expectedHead','observation']);const o=x.observation,q=n.requests.at(-1);
-  exact(o,['clientId','state','responseHash','routerId','usageHash','actualCostE8','knownPartialCostE8','inputTokens','outputTokens','attemptCount']);
+  // Preserve replay of immutable legacy observations; new observations may carry sanitized selection identities.
+  exact(o,['clientId','state','responseHash','routerId','usageHash','actualCostE8','knownPartialCostE8','inputTokens','outputTokens','attemptCount',...(Object.hasOwn(o,'selection')?['selection']:[])]);
+  if(Object.hasOwn(o,'selection')){exact(o.selection,['provider','model']);need(o.usageHash!==null&&selectionLabel(o.selection.provider)&&selectionLabel(o.selection.model),'Invalid Router selection evidence')}
   need(q&&!q.observation&&q.clientId===o.clientId&&['settled','cost_overrun','accounting_incomplete','uncertain'].includes(o.state)&&[o.responseHash,o.usageHash].every(v=>v===null||digest(v))&&(o.routerId===null||uuid(o.routerId))&&[o.actualCostE8,o.knownPartialCostE8,o.inputTokens,o.outputTokens,o.attemptCount].every(v=>v===null||integer(v,0,Number.MAX_SAFE_INTEGER)),'Router observation mismatch');
   if(['settled','cost_overrun'].includes(o.state))need(o.responseHash!==null&&o.routerId!==null&&o.usageHash!==null&&o.actualCostE8!==null&&o.knownPartialCostE8===null&&o.inputTokens!==null&&o.outputTokens!==null&&o.outputTokens<=q.outputTokens&&o.attemptCount===1&&(o.state==='cost_overrun')===(o.actualCostE8>q.routeCostE8),'Invalid accounting settlement');
   else need(o.actualCostE8===null,'Incomplete accounting cannot settle cost');
@@ -119,5 +122,5 @@ export function routerObservation(intent,{responseHash,routerId,usage}){
  const u=normalizeUsage(usage,intent.clientId,base.routerId).record;if(!u)return base;
  const t=u.attempt_totals,actual=costE8(t?.known_cost_usd);
  const complete=u.status==='success'&&u.attempt_count===1&&!u.fallback_used&&!u.usage_estimated&&t?.attempts===1&&t.cost_completeness==='complete'&&t.usage_completeness==='complete'&&actual!==null&&Number.isSafeInteger(t.input_tokens)&&Number.isSafeInteger(t.output_tokens)&&t.output_tokens<=intent.outputTokens&&base.responseHash!==null&&base.routerId!==null;
- return {...base,routerId:u.requestId,usageHash:hash(usage),state:complete?(actual>intent.routeCostE8?'cost_overrun':'settled'):'accounting_incomplete',actualCostE8:complete?actual:null,knownPartialCostE8:complete?null:actual,inputTokens:t?.input_tokens??null,outputTokens:t?.output_tokens??null,attemptCount:u.attempt_count};
+ return {...base,routerId:u.requestId,usageHash:hash(usage),state:complete?(actual>intent.routeCostE8?'cost_overrun':'settled'):'accounting_incomplete',actualCostE8:complete?actual:null,knownPartialCostE8:complete?null:actual,inputTokens:t?.input_tokens??null,outputTokens:t?.output_tokens??null,attemptCount:u.attempt_count,selection:{provider:u.resolved_provider,model:u.resolved_model}};
 }
