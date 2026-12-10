@@ -59,7 +59,10 @@ function journal(db,projectId){
    if(x.transition.kind==='intent'&&x.transition.operation==='create')need(x.transition.binding.taskHash===x.taskHash,'Native task hash mismatch');
    const p=r.execution.policy,t=x.transition;
    if(p&&t.kind==='intent'&&t.operation==='create')need(t.binding.instanceId===p.instanceId,'Execution instance mismatch');
-   if(p&&t.kind==='intent'&&t.operation==='prompt')need(t.binding.requestId===p.requestId&&t.binding.promptHash===p.promptHash,'Execution prompt mismatch');
+   if(p&&t.kind==='intent'&&t.operation==='prompt'){
+    need(t.binding.requestId===p.requestId&&t.binding.promptHash===p.promptHash,'Execution prompt mismatch');
+    if(p.probeOnly===true)need(r.execution.lease&&r.router.config,'Native probe not leased');
+   }
    r.session=applySession(r.session,t);
   }else if(e.kind==='native_execution_transition'){
    const r=nativeRuns.get(x.assignmentId),a=assignments.get(x.assignmentId);
@@ -70,13 +73,16 @@ function journal(db,projectId){
    const r=nativeRuns.get(x.assignmentId),a=assignments.get(x.assignmentId);
    need(r?.staged&&a&&a.planHash===x.planHash&&x.taskHash===taskEnvelope(a,r).taskHash,'Router transition assignment mismatch');
    if(x.transition.kind!=='observe')need(a.planHash===current?.planHash&&!outcomes.has(x.assignmentId),'Inactive Router assignment');
-   if(x.transition.kind==='configure')need(r.execution.policy?.captureOnly!==true&&x.transition.config.startedAt===x.at,'Router configuration or capture restriction mismatch');
+   if(x.transition.kind==='configure'){
+    need(r.execution.policy?.captureOnly!==true&&x.transition.config.startedAt===x.at,'Router configuration or capture restriction mismatch');
+    if(r.execution.policy?.probeOnly===true)need(r.execution.lease&&r.execution.lease.toolsHash===hash(x.transition.config.tools)&&x.at>=r.execution.lease.issuedAt&&x.at<r.execution.lease.expiresAt,'Native probe lease or reviewed inventory missing');
+   }
    if(x.transition.kind==='reserve'){
     need(r.execution.policy?.captureOnly!==true,'Wire capture cannot reserve a Router request');
     const phase=current.plan.phases.find(p=>p.id===a.body.phaseId),related=[...nativeRuns].filter(([k])=>assignments.get(k).planHash===a.planHash&&assignments.get(k).body.phaseId===a.body.phaseId).map(([,v])=>v.router);
     need(!routerTotals([...nativeRuns.values()].map(v=>v.router)).unresolved,'Unresolved project Router request');
     need([...nativeRuns.values()].every(v=>v.execution.permissions.every(q=>q.receipt?.disposition==='observed')),'Unresolved native permission request');
-    const b=budgetFor(a,auth.get(a.body.authorizationId),phase,r.router,related,x.at);
+    const b=budgetFor(a,auth.get(a.body.authorizationId),phase,r.router,related,x.at,r.execution.policy?.probeOnly===true?r.execution.lease:null);
     need(x.transition.intent.routeCostE8===b.routeCostE8&&x.transition.intent.deadlineMs===b.deadlineMs&&x.transition.intent.reservedAt===b.reservedAt&&x.transition.intent.expiresAt===b.expiresAt&&!related.some(v=>v.requests.some(q=>q.clientId===x.transition.intent.clientId)),'Router phase budget or correlation mismatch');
    }
    r.router=applyRouter(r.router,a,taskEnvelope(a,r),r.session,x.transition);
@@ -180,7 +186,10 @@ export function openDomain(managedRoot){
   if(transition.kind==='intent'&&transition.operation==='create')need(transition.binding.taskHash===taskHash,'Native task hash mismatch');
   const p=r.execution.policy;
   if(p&&transition.kind==='intent'&&transition.operation==='create')need(transition.binding.instanceId===p.instanceId,'Execution instance mismatch');
-  if(p&&transition.kind==='intent'&&transition.operation==='prompt')need(transition.binding.requestId===p.requestId&&transition.binding.promptHash===p.promptHash,'Execution prompt mismatch');
+  if(p&&transition.kind==='intent'&&transition.operation==='prompt'){
+   need(transition.binding.requestId===p.requestId&&transition.binding.promptHash===p.promptHash,'Execution prompt mismatch');
+   if(p.probeOnly===true)need(r.execution.lease&&r.router.config&&Date.now()<r.execution.lease.expiresAt,'Native probe not leased');
+  }
   const session=applySession(r.session,transition);
   append(db,j,projectId,'native_session_transition',{planHash,assignmentId,taskHash,transition});
   return {taskHash,session,...deny};
@@ -193,21 +202,30 @@ export function openDomain(managedRoot){
   const related=[...j.nativeRuns].filter(([k])=>j.assignments.get(k).planHash===planHash&&j.assignments.get(k).body.phaseId===a.body.phaseId).map(([,v])=>v.router);
   return {a,r,task,phase,auth,related};
  }
+ function recordNativeProbeLease(projectId,planHash,assignmentId,lease){return tx(db,()=>{
+  const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId);
+  need(lease.issuedAt<=Date.now()&&Date.now()<lease.expiresAt&&!r.router.config,'Expired or already configured native probe');
+  const transition={kind:'probe_lease',expectedHead:r.execution.head,lease},execution=applyExecution(r.execution,a,task,r.session,transition);
+  append(db,j,projectId,'native_execution_transition',{assignmentId,planHash,taskHash:task.taskHash,transition});return {execution,...deny};
+ })}
  function configureNativeRouter(projectId,planHash,assignmentId,tools){return tx(db,()=>{
   const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId),at=Date.now();
   need(r.execution.policy?.captureOnly!==true,'Wire capture cannot configure Router dispatch');
+  if(r.execution.policy?.probeOnly===true)need(r.execution.lease&&r.execution.lease.toolsHash===hash(tools)&&at>=r.execution.lease.issuedAt&&at<r.execution.lease.expiresAt,'Native probe lease or reviewed inventory missing');
   const transition={kind:'configure',expectedHead:r.router.head,config:routerConfig(a,task,r.session,tools,at)};
   const router=applyRouter(r.router,a,task,r.session,transition);
   append(db,j,projectId,'native_router_transition',{assignmentId,planHash,taskHash:task.taskHash,transition,at});return {router,...deny};
  })}
  function prepareNativeRouterRequest(projectId,planHash,assignmentId,raw){return tx(db,()=>{
   const j=journal(db,projectId),{a,r,task,phase,auth,related}=nativeRouterContext(j,planHash,assignmentId),at=Date.now();
-  need(r.execution.policy?.captureOnly!==true,'Wire capture cannot reserve a Router request');need(r.router.config,'Native Router not configured');need(!routerTotals([...j.nativeRuns.values()].map(v=>v.router)).unresolved,'Prior project Router request unresolved');need([...j.nativeRuns.values()].every(v=>v.execution.permissions.every(q=>q.receipt?.disposition==='observed')),'Unresolved native permission request');const budget=budgetFor(a,auth,phase,r.router,related,at);
-  const clientId=randomUUID(),{wire,intent}=prepareRouterRequest(a,r.session,r.router,raw,clientId,budget);
+  need(r.execution.policy?.captureOnly!==true,'Wire capture cannot reserve a Router request');need(r.router.config,'Native Router not configured');need(!routerTotals([...j.nativeRuns.values()].map(v=>v.router)).unresolved,'Prior project Router request unresolved');need([...j.nativeRuns.values()].every(v=>v.execution.permissions.every(q=>q.receipt?.disposition==='observed')),'Unresolved native permission request');const probe=r.execution.policy?.probeOnly===true;const lease=probe?r.execution.lease:null;
+  if(probe)need(lease&&lease.sessionId===r.session.sessionId&&lease.instanceId===r.session.instanceId&&lease.requestId===r.session.requestId&&lease.toolsHash===hash(r.router.config.tools),'Native probe lease missing or mismatched');
+  const budget=budgetFor(a,auth,phase,r.router,related,at,lease);
+  const clientId=randomUUID(),{wire,intent}=prepareRouterRequest(a,r.session,r.router,raw,clientId,budget,probe?'read_only_probe':undefined);
   need(!related.some(v=>v.requests.some(q=>q.clientId===clientId)),'Duplicate Router identity');
   const transition={kind:'reserve',expectedHead:r.router.head,intent},router=applyRouter(r.router,a,task,r.session,transition);
   append(db,j,projectId,'native_router_transition',{assignmentId,planHash,taskHash:task.taskHash,transition,at});
-  return {wire,intent,routerHead:router.head,...deny};
+  return {wire,intent,routerHead:router.head,...deny,...(probe?{probeLeaseHash:hash(lease)}:{})};
  })}
  function recordNativeRouterObservation(projectId,assignmentId,clientId,observation){return tx(db,()=>{
   const j=journal(db,projectId),a=j.assignments.get(assignmentId),r=j.nativeRuns.get(assignmentId),q=r?.router.requests.at(-1);
@@ -223,7 +241,7 @@ export function openDomain(managedRoot){
  // Private host record APIs: policy preflight only until actual launch/relay authority is qualified.
  function configureNativeExecution(projectId,planHash,assignmentId,instanceId,requestId,prompt,stage='policy_preflight'){return tx(db,()=>{
   const j=journal(db,projectId),{a,r,task}=nativeRouterContext(j,planHash,assignmentId);
-  const descriptor=executionDescriptor(a,task,instanceId,requestId,prompt,stage),transition={kind:'configure',expectedHead:r.execution.head,policy:policyRecord(descriptor)};
+  const descriptor=executionDescriptor(a,task,instanceId,requestId,prompt,stage),transition={kind:'configure',expectedHead:r.execution.head,policy:policyRecord(descriptor,stage)};
   const execution=applyExecution(r.execution,a,task,r.session,transition);
   append(db,j,projectId,'native_execution_transition',{assignmentId,planHash,taskHash:task.taskHash,transition});
   return {descriptor,execution,...deny};
@@ -282,7 +300,7 @@ export function openDomain(managedRoot){
   return {assignmentId,body:a.body,outcome:o?{receiptHash:o.receiptHash,body:o.body}:null,...deny};
  }
  function history(projectId){return journal(db,projectId).history.map(e=>({eventHash:e.eventHash,seq:e.seq,kind:e.kind,time:e.time,planHash:e.data.planHash,assignmentId:e.data.assignmentId??null,receiptHash:e.data.receiptHash??null}))}
- return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,prepareNative,nativeTask,recordNativeSession,configureNativeRouter,prepareNativeRouterRequest,recordNativeRouterObservation,inspectNativeRouter,configureNativeExecution,recordNativeWireCapture,prepareNativePermission,recordNativePermissionReceipt,inspectNativeExecution,inspectNative,inspectNativeCandidate,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
+ return {preview:root=>readPlan(projectRoot(base,root)),register,reviewAuthorization:(projectId,...args)=>authReview(journal(db,projectId),...args),authorize,prepare,prepareNative,nativeTask,recordNativeSession,configureNativeRouter,prepareNativeRouterRequest,recordNativeRouterObservation,inspectNativeRouter,configureNativeExecution,recordNativeProbeLease,recordNativeWireCapture,prepareNativePermission,recordNativePermissionReceipt,inspectNativeExecution,inspectNative,inspectNativeCandidate,check,abandon,project,history,inspectRevision,inspectAssignment,close:()=>db.close()};
 }
 // Historical compatibility only. Baseline 003's legacy receipt lacks a project ID;
 // bind it to the requested project through the verified archived predecessor.

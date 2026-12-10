@@ -89,7 +89,7 @@ def capture_relay_client():
     deadline=time.monotonic()+90
     while not P('/runtime/relay-go.json').is_file():
         need(time.monotonic()<deadline,'Host capture relay not ready');time.sleep(.1)
-    server=relay['isolated_http'](P('/model-relay/inference.sock'),cfg['token'],cfg['port'],cfg['hostNetwork'],1048576,45)
+    server=relay['isolated_http'](P('/model-relay/inference.sock'),cfg['token'],cfg['port'],cfg['hostNetwork'],1048576,110)
     durable(P('/runtime/capture-relay-ready.json'),{'ready':True})
     try:server.serve_forever()
     finally:server.server_close()
@@ -191,7 +191,7 @@ def validate_snapshot(s,task,prompt_enabled=False):
     need(s.get('source')=='zed.native_agent' and s.get('taskMode')==MODE and s.get('taskHash')==task['taskHash'] and s.get('instanceId')==task['instanceId'] and s.get('workspaceRoot')==WORK and s.get('actualProjectRoots')==[WORK] and s.get('nativeThreadPresent') is True and s.get('emptyThread') is True and s.get('promptEnabled') is prompt_enabled and isinstance(s.get('sessionId'),str) and 0<len(s['sessionId'])<=256,'Native session snapshot mismatch')
     return s['sessionId']
 
-def qualify(binary,assets,candidate,root,task,policy_path=None,capture=False):
+def qualify(binary,assets,candidate,root,task,policy_path=None,capture=False,live_probe=False):
     need(os.getuid()!=0,'Normal user required')
     private(root);private(candidate);private(assets)
     need(binary.resolve()==binary and binary.is_file() and os.access(binary,os.X_OK),'Verified executable required')
@@ -216,6 +216,7 @@ def qualify(binary,assets,candidate,root,task,policy_path=None,capture=False):
         durable(fixture/'task-execution.json',policy)
     host={n:os.readlink('/proc/self/ns/'+n) for n in NAMES}
     need(not capture or policy is not None,'Exact capture descriptor required')
+    need(not live_probe or capture and policy['writePaths']==[] and set(policy['tools'])=={'list_directory','read_file'},'Live probe requires read-only runtime')
     runtime_policy={**policy,'stage':'runtime_preflight'} if capture else policy if policy and policy['stage']=='runtime_preflight' else None
     if runtime_policy is not None:
         profile=runpy.run_path(str(P(__file__).with_name('native-runtime-profile.py')))
@@ -228,7 +229,7 @@ def qualify(binary,assets,candidate,root,task,policy_path=None,capture=False):
         relay_token=secrets.token_hex(32)
         durable(fixture/'relay-config.json',{'token':relay_token,'port':32123,'hostNetwork':host['net']})
     before=sha(binary);argv=command(root,binary,assets,candidate,token,task,icds[0],policy is not None,runtime_policy,relay_token)
-    durable(root/'runtime-intent.json',{'task':task,'binarySha256':before,'scope':'native_wire_capture' if capture else 'runtime_preflight' if runtime_policy else 'offline_bootstrap','automaticReplay':False})
+    durable(root/'runtime-intent.json',{'task':task,'binarySha256':before,'scope':'native_live_probe' if live_probe else 'native_wire_capture' if capture else 'runtime_preflight' if runtime_policy else 'offline_bootstrap','automaticReplay':False})
     proc=None; result=None; peer_fd=None; supervisor_fd=None
     try:
         with (root/'launcher.log').open('x') as log:
@@ -292,7 +293,7 @@ def qualify(binary,assets,candidate,root,task,policy_path=None,capture=False):
             if method!='model.select' or not runtime_policy: deny(method,{'sessionId':sid,'requestId':'denied','prompt':'denied','expectedRoot':WORK})
         if capture:
             driver=runpy.run_path(str(P(__file__).with_name('native-wire-capture.py')))
-            result,supervisor_fd=driver['capture_turn'](root,policy,task,created,inspect,status,pages,cursor,peer_pid,host,relay_token,ok,deny)
+            result,supervisor_fd=driver['capture_turn'](root,policy,task,created,inspect,status,pages,cursor,peer_pid,host,relay_token,ok,deny,live_probe=live_probe)
             durable(root/'observations.json',result)
         else:
             result=None
@@ -396,7 +397,7 @@ def qualify(binary,assets,candidate,root,task,policy_path=None,capture=False):
     need(result is not None and sha(binary)==before,'Native bootstrap or binary integrity failed')
     need(proc is not None and proc.poll() is not None,'Sandbox exit not observed')
     if capture:
-        durable(root/'result.json',{'status':'passed','observationsSha256':sha(root/'observations.json'),'sessionId':result['sessionId'],'task':task,'eventCount':result['eventCount'],'sandboxProcessExited':True,'nativePeerExited':True,'supervisorExited':supervisor_fd is not None,'binaryUnchanged':True,'liveInference':False})
+        durable(root/'result.json',{'status':'passed','observationsSha256':sha(root/'observations.json'),'sessionId':result['sessionId'],'task':task,'eventCount':result['eventCount'],'sandboxProcessExited':True,'nativePeerExited':True,'supervisorExited':supervisor_fd is not None,'binaryUnchanged':True,'liveInference':result['liveInference']})
         return
     durable(root/'result.json',{'observationsSha256':sha(root/'observations.json'),'runtimeChecks':result['runtimeChecks'],'policyChecks':result['policyChecks'],'relayChecks':result['relayChecks'],'supervisorExited':supervisor_fd is not None,'sessionId':result['sessionId'],'task':task,'checks':result['checks'],'eventCount':sum(len(p['events']) for p in result['pages']),'sandboxProcessExited':True,'nativePeerExited':True,'binaryUnchanged':True,'liveInference':False})
 
@@ -409,5 +410,5 @@ if __name__=='__main__':
     if len(sys.argv)==1 and P(__file__)==P('/fixture/supervisor.py'):
         supervisor()
     else:
-        need(len(sys.argv) in (7,8,9) and (len(sys.argv)!=9 or sys.argv[8]=='wire-capture'),'Expected exact offline qualification arguments')
-        qualify(*(P(x) for x in sys.argv[1:5]),binding(*sys.argv[5:7]),P(sys.argv[7]) if len(sys.argv)>=8 else None,capture=len(sys.argv)==9)
+        need(len(sys.argv) in (7,8,9) and (len(sys.argv)!=9 or sys.argv[8] in ('wire-capture','live-probe')),'Expected exact offline qualification arguments')
+        qualify(*(P(x) for x in sys.argv[1:5]),binding(*sys.argv[5:7]),P(sys.argv[7]) if len(sys.argv)>=8 else None,capture=len(sys.argv)==9,live_probe=len(sys.argv)==9 and sys.argv[8]=='live-probe')

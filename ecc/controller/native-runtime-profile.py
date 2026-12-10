@@ -18,13 +18,14 @@ def validated_roots(policy):
     reads,writes,protected=[policy.get(k) for k in ('readPaths','writePaths','protectedPaths')]
     for paths in (reads,writes,protected):
         need(isinstance(paths,list) and len(paths)<=100 and all(relative(p) for p in paths) and len(set(paths))==len(paths),'Invalid runtime paths')
-    need(reads and writes and all(any(within(r,w) for r in reads) and not any(within(w,p) or within(p,w) for p in protected) for w in writes),'Writable root outside reviewed scope')
+    need(reads and all(any(within(r,w) for r in reads) and not any(within(w,p) or within(p,w) for p in protected) for w in writes),'Writable root outside reviewed scope')
     need(not any(a!=b and within(a,b) for a in writes for b in writes),'Overlapping writable mounts unsupported')
     return reads,writes,protected
 def settings(policy):
     validated_roots(policy)
     tools=policy.get('tools')
-    need(isinstance(tools,list) and len(tools)==len(set(tools)) and set(tools)==TOOLS,'Expected reviewed read/edit profile')
+    expected=TOOLS if policy['writePaths'] else {'list_directory','read_file'}
+    need(isinstance(tools,list) and len(tools)==len(set(tools)) and set(tools)==expected,'Expected reviewed native profile')
     model={'provider':'oso-router','model':'oso/auto'}
     return {'telemetry':{'diagnostics':False,'metrics':False},'context_servers':{},'agent_servers':{},
       'format_on_save':'off',

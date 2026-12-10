@@ -55,7 +55,7 @@ export function routerTotals(routers){
  need(Number.isSafeInteger(known),'Router cost sum overflow');
  return {requests:rows.length,knownCostE8:rows.length&&!knownRows?null:known,unknownCostRequests:unknown,unresolved:rows.filter(q=>q.observation?.state!=='settled').length};
 }
-export function budgetFor(a,auth,phase,r,related,at){
+export function budgetFor(a,auth,phase,r,related,at,lease=null){
  const p=validateRouterPolicy(a.body.scope.router),ap=validateRouterPolicy(auth.body.scope.router),pp=validateRouterPolicy(phase.policy.router);
  const task=routerTotals([r]),all=routerTotals(related);
  need(!all.unresolved&&!all.unknownCostRequests,'Prior Router request unresolved or accounting incomplete');
@@ -65,16 +65,20 @@ export function budgetFor(a,auth,phase,r,related,at){
  const deadline=Math.min(r.config.startedAt+a.body.scope.limits.maxSeconds*1000,first+Math.min(auth.body.scope.limits.maxSeconds,phase.policy.limits.maxSeconds)*1000);
  const remaining=Math.min(p.maxCostE8-(task.knownCostE8??0),ap.maxCostE8-(all.knownCostE8??0),pp.maxCostE8-(all.knownCostE8??0));
  need(at<deadline&&remaining>0,'Router time or observed spend budget exhausted');
- const deadlineMs=Math.min(100000,deadline-at);
+ if(lease!==null)need(lease.issuedAt<=at&&at<lease.expiresAt&&task.requests===0&&a.body.scope.limits.maxRequests===1,'Native probe lease expired or consumed');
+ const deadlineMs=Math.min(lease===null?100000:60000,deadline-at,lease===null?100000:lease.expiresAt-at);
  return {reservedAt:at,expiresAt:at+deadlineMs,deadlineMs,routeCostE8:Math.min(remaining,p.maxRequestCostE8,ap.maxRequestCostE8,pp.maxRequestCostE8)};
 }
-export function prepareRouterRequest(a,s,r,raw,clientId,budget){
+export function prepareRouterRequest(a,s,r,raw,clientId,budget,mode){
+ need(mode===undefined||mode==='read_only_probe','Invalid Router admission mode');
+ const probe=mode==='read_only_probe';
  const c=r.config,p=validateRouterPolicy(a.body.scope.router);
  need(c&&s.state==='running'&&!s.pending&&s.sessionId===c.sessionId&&s.instanceId===c.instanceId&&uuid(clientId)&&s.requestId&&digest(s.promptHash),'No matching running native request');
  need(Buffer.isBuffer(raw)&&raw.length>0&&raw.length<=p.maxRequestBytes,'Native request body size');
  const x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
  need(plain(x)&&Object.keys(x).every(k=>['model','messages','tools','stream','stream_options','max_tokens','max_completion_tokens','temperature','top_p','tool_choice','parallel_tool_calls','reasoning_effort'].includes(k))&&x.model===p.model&&x.stream===true,'Unsupported native Router request');
  history(x.messages,inventory(x.tools,c),s.promptHash);
+ if(probe)need(r.requests.length===0&&a.body.scope.writePaths.length===0&&a.body.scope.limits.maxRequests===1&&x.messages.every(m=>['system','developer','user'].includes(m.role))&&c.tools.every(t=>t.scopeTool==='read'),'Native probe cannot admit continuation or edit tools');
  const max=x.max_completion_tokens??x.max_tokens??p.maxOutputTokens;
  need(integer(max,1,p.maxOutputTokens)&&(x.max_completion_tokens==null||x.max_tokens==null||x.max_tokens===x.max_completion_tokens),'Native output limit exceeds authorization');
  need(x.parallel_tool_calls==null||x.parallel_tool_calls===false,'Parallel native tool calls disabled');
@@ -83,7 +87,7 @@ export function prepareRouterRequest(a,s,r,raw,clientId,budget){
  for(const [k,l,h] of [['temperature',0,2],['top_p',0,1]])need(x[k]==null||typeof x[k]==='number'&&x[k]>=l&&x[k]<=h,'Invalid sampling control');
  need(x.reasoning_effort==null||['low','medium','high'].includes(x.reasoning_effort),'Invalid reasoning effort');
  const sequence=r.requests.length+1,taskType=sequence===1?(a.body.role==='validation'?'engineering_review':'engineering_implementation'):'agent_continuation';
- const body={model:p.model,messages:x.messages,tools:x.tools,stream:true,stream_options:{include_usage:true},max_tokens:max,tool_choice:'auto',parallel_tool_calls:false,...Object.fromEntries(['temperature','top_p','reasoning_effort'].filter(k=>x[k]!=null).map(k=>[k,x[k]])),routing:{privacy:p.privacy,data_classification:p.dataClassification,max_cost_usd:budget.routeCostE8/1e8,fallback:false,task_type:taskType},metadata:{request_id:clientId,project_id:a.body.projectId,execution_id:c.instanceId,phase_id:a.body.phaseId,task_id:a.body.taskId,assignment_id:a.assignmentId,agent:a.body.role,conversation_id:c.sessionId,task_type:taskType}};
+ const body={model:p.model,messages:x.messages,tools:x.tools,stream:true,stream_options:{include_usage:true},max_tokens:max,tool_choice:probe?'none':'auto',parallel_tool_calls:false,...Object.fromEntries(['temperature','top_p','reasoning_effort'].filter(k=>x[k]!=null).map(k=>[k,x[k]])),routing:{privacy:p.privacy,data_classification:p.dataClassification,max_cost_usd:budget.routeCostE8/1e8,fallback:false,...(probe?{max_attempts:1,max_latency_ms:budget.deadlineMs}:{}),task_type:taskType},metadata:{request_id:clientId,project_id:a.body.projectId,execution_id:c.instanceId,phase_id:a.body.phaseId,task_id:a.body.taskId,assignment_id:a.assignmentId,agent:a.body.role,conversation_id:c.sessionId,task_type:taskType}};
  const wire=Buffer.from(canonical(body));need(wire.length<=p.maxRequestBytes,'Router wire body limit');
  const semanticHash=hash({model:p.model,messages:x.messages,tools:x.tools});
  need(!r.requests.some(q=>q.semanticHash===semanticHash),'Native semantic request replay');

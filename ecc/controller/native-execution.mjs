@@ -2,6 +2,7 @@
 // A descriptor/permission intent is not permission to dispatch. Host activation remains disabled.
 import {need,hash,sha,digest,pathOk,canonical} from '../contracts/engineering-domain.mjs';
 import {nativeScope} from './native-workspace.mjs';
+import {validateRouterPolicy} from '../contracts/native-router-policy.mjs';
 const names=['list_directory','read_file','write_file','edit_file'];
 const ident=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const within=(p,q)=>p===q||q.startsWith(p+'/');
@@ -11,20 +12,26 @@ export const initialExecution=()=>({policy:null,permissions:[],head:null});
 export function executionDescriptor(a,task,instanceId,requestId,prompt,stage='policy_preflight'){
  const s=nativeScope(a.body.scope);
  need(task.body.scopeHash===hash(s)&&digest(task.taskHash)&&ident(instanceId)&&ident(requestId)&&typeof prompt==='string'&&prompt.trim()&&Buffer.byteLength(prompt)<=4096&&!prompt.includes('\0'),'Invalid task execution binding');
- need(['policy_preflight','runtime_preflight','wire_capture'].includes(stage),'Execution activation not authorized');
- const descriptor={stage:stage==='wire_capture'?'execution':stage,taskHash:task.taskHash,instanceId,scopeHash:task.body.scopeHash,requestId,prompt,readPaths:s.readPaths,writePaths:s.writePaths,protectedPaths:s.protectedPaths,tools:names.filter(n=>['read_file','list_directory'].includes(n)||s.tools.includes('edit')&&s.writePaths.length)};
+ need(['policy_preflight','runtime_preflight','wire_capture','live_probe'].includes(stage),'Execution activation not authorized');
+ if(stage==='live_probe'){validateRouterPolicy(s.router);need(s.writePaths.length===0&&s.tools.length===1&&s.tools[0]==='read'&&s.limits.maxRequests===1,'Live probe requires one-request read-only scope')}
+ const descriptor={stage:['wire_capture','live_probe'].includes(stage)?'execution':stage,taskHash:task.taskHash,instanceId,scopeHash:task.body.scopeHash,requestId,prompt,readPaths:s.readPaths,writePaths:s.writePaths,protectedPaths:s.protectedPaths,tools:names.filter(n=>['read_file','list_directory'].includes(n)||s.tools.includes('edit')&&s.writePaths.length)};
  need(Buffer.byteLength(canonical(descriptor))<=32768,'Native descriptor too large');
  return descriptor;
 }
-export function policyRecord(d){
- return {stage:d.stage,...(d.stage==='execution'?{captureOnly:true}:{}),taskHash:d.taskHash,instanceId:d.instanceId,scopeHash:d.scopeHash,requestId:d.requestId,promptHash:sha(d.prompt),descriptorHash:hash(d),tools:d.tools};
+export function policyRecord(d,stage='wire_capture'){
+ return {stage:d.stage,...(d.stage==='execution'?stage==='live_probe'?{captureOnly:false,probeOnly:true}:{captureOnly:true}:{}),taskHash:d.taskHash,instanceId:d.instanceId,scopeHash:d.scopeHash,requestId:d.requestId,promptHash:sha(d.prompt),descriptorHash:hash(d),tools:d.tools};
 }
 export function applyExecution(e,a,task,s,x){
  need(x&&x.expectedHead===e.head,'Stale execution journal head');const n=structuredClone(e);
  if(x.kind==='configure'){
   exact(x,['kind','expectedHead','policy']);const p=x.policy,scope=nativeScope(a.body.scope);
-  exact(p,['stage','taskHash','instanceId','scopeHash','requestId','promptHash','descriptorHash','tools',...(p.stage==='execution'?['captureOnly']:[])]);
-  need(!e.policy&&s.state==='unbound'&&!s.pending&&(['policy_preflight','runtime_preflight'].includes(p.stage)||p.stage==='execution'&&p.captureOnly===true)&&p.taskHash===task.taskHash&&p.scopeHash===task.body.scopeHash&&ident(p.instanceId)&&ident(p.requestId)&&digest(p.promptHash)&&digest(p.descriptorHash)&&hash(p.tools)===hash(names.filter(n=>['read_file','list_directory'].includes(n)||scope.tools.includes('edit')&&scope.writePaths.length)),'Execution policy binding mismatch');n.policy=p;
+  exact(p,['stage','taskHash','instanceId','scopeHash','requestId','promptHash','descriptorHash','tools',...(p.stage==='execution'?['captureOnly',...(p.probeOnly===true?['probeOnly']:[])]:[])]);
+  need(!e.policy&&s.state==='unbound'&&!s.pending&&(['policy_preflight','runtime_preflight'].includes(p.stage)||p.stage==='execution'&&(p.captureOnly===true||p.captureOnly===false&&p.probeOnly===true&&scope.writePaths.length===0&&scope.tools.length===1&&scope.tools[0]==='read'&&scope.limits.maxRequests===1&&!!validateRouterPolicy(scope.router)))&&p.taskHash===task.taskHash&&p.scopeHash===task.body.scopeHash&&ident(p.instanceId)&&ident(p.requestId)&&digest(p.promptHash)&&digest(p.descriptorHash)&&hash(p.tools)===hash(names.filter(n=>['read_file','list_directory'].includes(n)||scope.tools.includes('edit')&&scope.writePaths.length)),'Execution policy binding mismatch');n.policy=p;
+ }else if(x.kind==='probe_lease'){
+  exact(x,['kind','expectedHead','lease']);const l=x.lease,c=e.policy;
+  exact(l,['taskHash','instanceId','sessionId','requestId','profileHash','peerEvidenceHash','discoveryHash','toolsHash','budgetHash','issuedAt','expiresAt']);
+  need(c?.probeOnly===true&&!e.lease&&s.state==='idle'&&!s.pending&&l.taskHash===task.taskHash&&l.instanceId===s.instanceId&&l.instanceId===c.instanceId&&l.sessionId===s.sessionId&&l.requestId===c.requestId&&[l.profileHash,l.peerEvidenceHash,l.discoveryHash,l.toolsHash,l.budgetHash].every(digest)&&l.budgetHash===hash(a.body.scope)&&Number.isSafeInteger(l.issuedAt)&&l.issuedAt>0&&Number.isSafeInteger(l.expiresAt)&&l.expiresAt>l.issuedAt&&l.expiresAt-l.issuedAt<=Math.min(a.body.scope.limits.maxSeconds*1000,120000),'Invalid or replayed native probe lease');
+  n.lease=l;
  }else if(x.kind==='wire_capture'){
   exact(x,['kind','expectedHead','capture']);const w=x.capture,c=e.policy;
   exact(w,['sessionId','instanceId','requestId','rawHash','bytes','analysisHash','upstreamDispatch']);
@@ -33,7 +40,7 @@ export function applyExecution(e,a,task,s,x){
  }else if(x.kind==='permission_intent'){
   exact(x,['kind','expectedHead','permission']);const p=x.permission,c=e.policy;
   exact(p,['permissionId','toolCallId','toolName','optionId','sessionId','instanceId','requestId','relativePath','inputHash','snapshotHash']);
-  need(c&&c.captureOnly!==true&&s.state==='running'&&!s.pending&&s.sessionId===p.sessionId&&s.instanceId===p.instanceId&&p.instanceId===c.instanceId&&s.requestId===p.requestId&&p.requestId===c.requestId&&s.promptHash===c.promptHash&&c.tools.includes(p.toolName)&&ident(p.permissionId)&&ident(p.toolCallId)&&ident(p.optionId)&&(p.relativePath===''||pathOk(p.relativePath))&&digest(p.inputHash)&&digest(p.snapshotHash)&&e.permissions.length<256&&e.permissions.every(q=>q.receipt?.disposition==='observed'&&q.permissionId!==p.permissionId&&q.toolCallId!==p.toolCallId),'Permission identity or replay rejected');
+  need(c&&c.captureOnly!==true&&c.probeOnly!==true&&s.state==='running'&&!s.pending&&s.sessionId===p.sessionId&&s.instanceId===p.instanceId&&p.instanceId===c.instanceId&&s.requestId===p.requestId&&p.requestId===c.requestId&&s.promptHash===c.promptHash&&c.tools.includes(p.toolName)&&ident(p.permissionId)&&ident(p.toolCallId)&&ident(p.optionId)&&(p.relativePath===''||pathOk(p.relativePath))&&digest(p.inputHash)&&digest(p.snapshotHash)&&e.permissions.length<256&&e.permissions.every(q=>q.receipt?.disposition==='observed'&&q.permissionId!==p.permissionId&&q.toolCallId!==p.toolCallId),'Permission identity or replay rejected');
   const w=['write_file','edit_file'].includes(p.toolName),scope=a.body.scope,rel=p.relativePath;
   need(w?scope.writePaths.some(root=>rel!==root&&within(root,rel))&&!scope.protectedPaths.some(root=>within(root,rel)||within(rel,root)):p.toolName==='list_directory'&&(rel===''||scope.readPaths.some(root=>within(root,rel)||within(rel,root)))||p.toolName==='read_file'&&scope.readPaths.some(root=>within(root,rel)),'Permission scope rejected');
   n.permissions.push({...p,receipt:null});
@@ -48,7 +55,7 @@ export function applyExecution(e,a,task,s,x){
 // Only one current pending permission can be admitted; never auto-allow unknown tools.
 export function permissionIntent(a,task,e,s,status,permissionId){
  const p=e.policy,scope=nativeScope(a.body.scope);
- need(p&&p.captureOnly!==true&&status?.source==='zed.native_agent'&&status.taskMode==='authorized_task_v1'&&status.taskHash===task.taskHash&&status.instanceId===s.instanceId&&status.sessionId===s.sessionId&&status.requestId===s.requestId&&status.outcome?.state==='pending'&&status.waitingForConfirmation===true&&status.hadError===false&&Array.isArray(status.pendingPermissions)&&status.pendingPermissions.length===1,'Native status is not an exact pending permission observation');
+ need(p&&p.captureOnly!==true&&p.probeOnly!==true&&status?.source==='zed.native_agent'&&status.taskMode==='authorized_task_v1'&&status.taskHash===task.taskHash&&status.instanceId===s.instanceId&&status.sessionId===s.sessionId&&status.requestId===s.requestId&&status.outcome?.state==='pending'&&status.waitingForConfirmation===true&&status.hadError===false&&Array.isArray(status.pendingPermissions)&&status.pendingPermissions.length===1,'Native status is not an exact pending permission observation');
  const q=status.pendingPermissions[0],tool=q.tool;
  need(q.permissionRequestId===permissionId&&q.kind==='PermissionGrant'&&q.genericRequest===false&&ident(q.allowOnceOptionId)&&plain(tool)&&ident(tool.toolCallId)&&p.tools.includes(tool.toolName)&&plain(tool.input),'Unsupported native permission request');
  const input=tool.input,raw=input.path;
