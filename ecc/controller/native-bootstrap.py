@@ -151,7 +151,7 @@ def rpc(path,method,params,verify_peer):
         need(obj.get('jsonrpc')=='2.0' and obj.get('id')==request_id and ('result' in obj)!=('error' in obj),'Unexpected RPC response')
         return obj
 
-def check_peer(peer,binary,host,candidate,namespace_pid,prior,runtime_policy=None,relay_token=None):
+def check_peer(peer,binary,host,candidate,namespace_pid,prior,runtime_policy=None,relay_token=None,runtime_settings=None):
     pid,uid,_=peer
     need(pid>1 and uid==os.getuid() and (prior is None or pid==prior),'Unexpected native peer')
     proc=P('/proc')/str(pid)
@@ -172,7 +172,7 @@ def check_peer(peer,binary,host,candidate,namespace_pid,prior,runtime_policy=Non
     else:
         profile=runpy.run_path(str(P(__file__).with_name('native-runtime-profile.py')))
         profile['mount_check'](mounts,candidate,runtime_policy,proc)
-        need(len([m for m in mounts if m[4]=='/runtime/zed-data/config/settings.json' and 'ro' in m[5].split(',')])==1,'Native settings not immutable')
+        need(runtime_settings is not None and os.path.samefile(proc/'root/runtime/zed-data/config/settings.json',runtime_settings) and len([m for m in mounts if m[4]=='/runtime/zed-data/config/settings.json' and 'ro' in m[5].split(',')])==1,'Native settings identity or immutability mismatch')
     need(not (proc/'root'/str(P.home()).lstrip('/')).exists(),'Host home exposed')
     return pid
 
@@ -232,7 +232,7 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
         peer_pid=None
         def verify(peer):
             nonlocal peer_pid, peer_fd
-            peer_pid=check_peer(peer,binary,host,candidate,ns_pid,peer_pid,runtime_policy,relay_token)
+            peer_pid=check_peer(peer,binary,host,candidate,ns_pid,peer_pid,runtime_policy,relay_token,fixture/'settings.json' if runtime_policy else None)
             if peer_fd is None: peer_fd=os.pidfd_open(peer_pid)
         params={'token':token,'taskHash':task['taskHash'],'instanceId':task['instanceId']}
         def call(method,extra=None,override=None):
@@ -277,14 +277,16 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
         deny('session.create',{'expectedRoot':WORK})
         for method in DENIED:
             if method!='model.select' or not runtime_policy: deny(method,{'sessionId':sid,'requestId':'denied','prompt':'denied','expectedRoot':WORK})
-        runtime_checks=None
+        runtime_checks=None;runtime_observations=None
         if runtime_policy:
             model=ok('model.list',{'sessionId':sid})
             need(any(m['id']=='oso-router/oso/auto' for m in model['models']),'Local relay model unavailable')
             deny('model.select',{'sessionId':sid,'modelId':'unapproved-model'})
             selected=ok('model.select',{'sessionId':sid,'modelId':'oso-router/oso/auto'})
             current=ok('model.current',{'sessionId':sid})
-            need(selected['model']['id']=='oso-router/oso/auto' and current['model']['id']=='oso-router/oso/auto','Native selected model mismatch')
+            need(selected['model']['id']=='oso-router/oso/auto' and current['model']['id']=='oso-router/oso/auto' and selected['model']['disabled'] is False and current['model']['disabled'] is False,'Native selected model mismatch')
+            deny('task.runtime.inspect',{'sessionId':'wrong'})
+            deny('task.runtime.inspect',{'sessionId':sid},{'instanceId':'wrong'},-32003)
             effective=ok('task.runtime.inspect',{'sessionId':sid})
             need(effective.get('source')=='zed.native_agent' and effective.get('sessionId')==sid and effective.get('profile')=='ecc-task' and effective.get('effectiveTools')==sorted(runtime_policy['tools']) and effective.get('profileBound') is True and effective.get('writeConfirmationRequired') is True and effective.get('modelId')=='oso-router/oso/auto' and effective.get('stage')=='runtime_preflight','Effective native profile mismatch')
             mount_result=root/'runtime/mount-check.json';deadline=time.monotonic()+10
@@ -292,6 +294,9 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
             mount_checks=json.loads(mount_result.read_text());expected={'rootWriteDenied',*('protected:'+p for p in runtime_policy['protectedPaths']),*('write:'+p for p in runtime_policy['writePaths'])}
             need(set(mount_checks)==expected and all(v is True for v in mount_checks.values()),'Actual scoped mount probe mismatch')
             runtime_checks={'effectiveProfileBound':True,'exactToolSet':True,'writeConfirmationRequired':True,'localRelayModelSelected':True,'modelSubstitutionDenied':True,'settingsReadOnly':True,'scopedMountsVerified':True,'actualMountChecks':mount_checks}
+            runtime_observations={'models':model,'selected':selected,'current':current,'effective':effective,'settingsSha256':sha(fixture/'settings.json'),'actualMountChecks':mount_checks}
+        else:
+            deny('task.runtime.inspect',{'sessionId':sid})
         policy_checks=None;relay_checks=None
         if policy:
             for observed_policy in (health,caps,created,inspect,status):
@@ -329,7 +334,21 @@ def qualify(binary,assets,candidate,root,task,policy_path=None):
             relay_checks={**local,'supervisorAuthenticated':True,'sameNativeNamespaces':True,'exactBodyOnce':True,'noRouterDispatch':True}
         else:
             deny('task.policy.check',{'tool':'read_file','input':{'path':'task'}})
-        result={'runtimeChecks':runtime_checks,'policyChecks':policy_checks,'relayChecks':relay_checks,'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'loopbackOnly':True,'capabilitiesDropped':True,('candidateScopedMounts' if runtime_policy else 'candidateReadOnly'):True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
+        if runtime_policy:
+            final_profile=ok('task.runtime.inspect',{'sessionId':sid});need(final_profile==runtime_observations['effective'],'Native profile changed during preflight')
+            final_status=ok('session.status',{'sessionId':sid})
+            need(final_status.get('requestId') is None and final_status.get('outcome',{}).get('state')=='notSubmitted' and final_status.get('nativeStatus')=='Idle' and final_status.get('entryCount')==0 and final_status.get('hadError') is False and final_status.get('pendingPermissions')==[],'Unexpected native execution during preflight')
+            runtime_observations['finalProfile']=final_profile;runtime_observations['finalStatus']=final_status
+            # Capture the final cursor after model/profile operations, not just the initial idle state.
+            while True:
+                page=ok('events.read',{'sessionId':sid,'after':cursor})
+                need(page.get('source')=='zed.acp_thread_event' and page.get('sessionId')==sid and page.get('overflow') is False and page.get('durable') is False and type(page.get('hasMore')) is bool and isinstance(page.get('events'),list) and len(page['events'])<=128 and page.get('nextCursor')==cursor+len(page['events'])<=4096,'Invalid final event page')
+                for i,e in enumerate(page['events'],cursor+1):need(e.get('sequence')==i and e.get('sessionId')==sid and e.get('requestId') is None,'Unexpected runtime event identity')
+                if page['events']:pages.append(page)
+                cursor=page['nextCursor']
+                if not page['hasMore']:break
+                need(page['events'] and len(pages)<=64,'Nonadvancing final event cursor')
+        result={'runtimeObservations':runtime_observations,'runtimeChecks':runtime_checks,'policyChecks':policy_checks,'relayChecks':relay_checks,'task':task,'sessionId':sid,'created':created,'inspected':inspect,'status':status,'pages':pages,'version':version,'checks':{'nativePeer':True,'mappedWindow':True,'sixNamespaces':True,'loopbackOnly':True,'capabilitiesDropped':True,('candidateScopedMounts' if runtime_policy else 'candidateReadOnly'):True,'hostHomeHidden':True,'credentialsAbsent':True,'taskBinding':True,'uniqueWorkspace':True,'wrongTokenDenied':True,'wrongTaskDenied':True,'wrongInstanceDenied':True,'wrongRootDenied':True,'duplicateCreateDenied':True,'wrongSessionDenied':True,'invalidCursorDenied':True,'executionMethodsDenied':True,'emptyIdleSession':True},'liveInference':False}
         durable(root/'observations.json',result)
     finally:
         try:
