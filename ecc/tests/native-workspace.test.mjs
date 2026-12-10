@@ -125,3 +125,23 @@ test('Capture-only policy and receipt survive SQLite reopen without granting dis
  assert.throws(()=>x.svc.prepareNativeRouterRequest(p,x.h,id,Buffer.from('{}')),/Wire capture/);
  assert.equal(x.svc.inspectNativeRouter(p,id).totals.requests,0);
 });
+
+test('Read-only live probe lease and one-shot reservation survive real SQLite reopen; no inference',t=>{
+ const policy={mode:'host_mediated_router_v1',model:'oso/auto',privacy:'local_only',dataClassification:'local_only',maxOutputTokens:128,maxRequestBytes:16384,maxCostE8:1000000,maxRequestCostE8:100000,costMode:'estimated_route_ceiling_observed_stop'};
+ const x=setup(t,p=>{const ph=p.phases[0],task=ph.tasks.find(t=>t.role==='implementation');ph.policy.router=policy;ph.policy.limits.maxRequests=1;task.scope.router=policy;task.scope.limits.maxRequests=1;task.scope.writePaths=[];task.scope.tools=['read']});
+ const id=x.assignment.assignmentId,p=x.p.projectId;x.stage();const task=x.svc.nativeTask(p,x.h,id),iid='22222222-2222-4222-8222-222222222222',sid='11111111-1111-4111-8111-111111111111',prompt='probe fixture';
+ const c=x.svc.configureNativeExecution(p,x.h,id,iid,'request',prompt,'live_probe');assert.equal(c.execution.policy.probeOnly,true);assert.equal(c.dispatchAllowed,false);
+ const rec=transition=>x.svc.recordNativeSession(p,x.h,id,transition).session;
+ let s=rec({kind:'intent',expectedHead:null,operationId:'create',operation:'create',binding:{instanceId:iid,taskHash:task.taskHash,mode:'authorized_task_v1'},evidenceHash:task.taskHash});
+ s=rec({kind:'receipt',expectedHead:s.head,operationId:'create',disposition:'observed',sessionId:sid,instanceId:iid,evidenceHash:task.taskHash});
+ const tool={type:'function',function:{name:'read_file',parameters:{type:'object'}}},list={type:'function',function:{name:'list_directory',parameters:{type:'object'}}},tools=[{name:'read_file',scopeTool:'read',definitionHash:domainHash(tool)},{name:'list_directory',scopeTool:'read',definitionHash:domainHash(list)}];
+ const intent={kind:'intent',expectedHead:s.head,operationId:'prompt',operation:'prompt',binding:{instanceId:iid,sessionId:sid,requestId:'request',promptHash:domainSha(prompt)},evidenceHash:task.taskHash};
+ assert.throws(()=>rec(intent),/not leased/);assert.throws(()=>x.svc.configureNativeRouter(p,x.h,id,tools),/lease/);
+ const now=Date.now(),lease={taskHash:task.taskHash,instanceId:iid,sessionId:sid,requestId:'request',profileHash:task.taskHash,peerEvidenceHash:task.taskHash,discoveryHash:task.taskHash,toolsHash:domainHash(tools),budgetHash:task.body.scopeHash,issuedAt:now,expiresAt:now+30000};
+ x.svc.recordNativeProbeLease(p,x.h,id,lease);assert.throws(()=>x.svc.configureNativeRouter(p,x.h,id,[tools[0]]),/inventory/);
+ x.svc.configureNativeRouter(p,x.h,id,tools);s=rec(intent);
+ s=rec({kind:'receipt',expectedHead:s.head,operationId:'prompt',disposition:'observed',sessionId:sid,instanceId:iid,evidenceHash:task.taskHash});
+ const raw=Buffer.from(JSON.stringify({model:'oso/auto',messages:[{role:'user',content:prompt}],tools:[tool,list],stream:true}));
+ const q=x.svc.prepareNativeRouterRequest(p,x.h,id,raw);assert.equal(q.probeLeaseHash,domainHash(lease));assert.equal(q.dispatchAllowed,false);assert.equal(JSON.parse(q.wire).tool_choice,'none');x.reopen();
+ assert.equal(x.svc.inspectNativeExecution(p,id).execution.lease.toolsHash,domainHash(tools));assert.equal(x.svc.inspectNativeRouter(p,id).totals.unknownCostRequests,1);assert.throws(()=>x.svc.prepareNativeRouterRequest(p,x.h,id,raw),/unresolved/);assert.equal(x.svc.nativeTask(p,x.h,id).dispatchAllowed,false);
+});

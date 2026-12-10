@@ -82,6 +82,7 @@ function journal(db,projectId){
     const phase=current.plan.phases.find(p=>p.id===a.body.phaseId),related=[...nativeRuns].filter(([k])=>assignments.get(k).planHash===a.planHash&&assignments.get(k).body.phaseId===a.body.phaseId).map(([,v])=>v.router);
     need(!routerTotals([...nativeRuns.values()].map(v=>v.router)).unresolved,'Unresolved project Router request');
     need([...nativeRuns.values()].every(v=>v.execution.permissions.every(q=>q.receipt?.disposition==='observed')),'Unresolved native permission request');
+    if(r.execution.policy?.probeOnly===true)need(r.execution.lease&&r.execution.lease.sessionId===r.session.sessionId&&r.execution.lease.instanceId===r.session.instanceId&&r.execution.lease.requestId===r.session.requestId&&r.execution.lease.toolsHash===hash(r.router.config.tools),'Native probe lease missing or mismatched');
     const b=budgetFor(a,auth.get(a.body.authorizationId),phase,r.router,related,x.at,r.execution.policy?.probeOnly===true?r.execution.lease:null);
     need(x.transition.intent.routeCostE8===b.routeCostE8&&x.transition.intent.deadlineMs===b.deadlineMs&&x.transition.intent.reservedAt===b.reservedAt&&x.transition.intent.expiresAt===b.expiresAt&&!related.some(v=>v.requests.some(q=>q.clientId===x.transition.intent.clientId)),'Router phase budget or correlation mismatch');
    }

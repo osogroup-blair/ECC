@@ -29,4 +29,10 @@ class RuntimeProfileTest(unittest.TestCase):
             root=P(tmp).resolve()
             for mounts in ([['1','0','0:1','/','/workspace/task','rw']],[['1','0','0:1','/','/workspace/task','ro'],['2','1','0:1','/','/workspace/task/docs','rw']]):
                 with self.assertRaises(RuntimeError):M['mount_check'](mounts,root,policy(),root)
+    def test_read_only_profile_has_no_writable_mounts_or_edit_tools(self):
+        p={**policy(),'writePaths':[],'tools':['read_file','list_directory']}
+        self.assertEqual(set(M['settings'](p)['agent']['profiles']['ecc-task']['tools']),{'read_file','list_directory'})
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(M['mount_args'](P(tmp).resolve(),p),[])
+        with self.assertRaises(RuntimeError):M['settings']({**p,'tools':['read_file','list_directory','edit_file']})
 if __name__=='__main__':unittest.main()

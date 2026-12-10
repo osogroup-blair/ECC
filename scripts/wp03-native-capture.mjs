@@ -45,6 +45,7 @@ writeFileSync(join(project,'domain-plan.json'),JSON.stringify(p));
 const original=hash(fullSnapshot(source));let svc=openDomain(base),assignment,planHash,session,task,child,childDone=null,childExit=null,idle,analysis,captureReceipt;
 const instanceId=randomUUID(),createId=randomUUID(),promptId=randomUUID(),requestId=randomUUID(),prompt=live?'Reply with exactly ECC_NATIVE_ROUTER_OK and do not use any tools. This is a disposable transport qualification.':'Read the scoped seed file and describe its contents. This is a disposable native request compatibility qualification.';
 let stage='prepare',controlSequence=0,stderr,lease,liveResult,discoveryEvidence;
+const childStopped=new AbortController();
 const report={schemaVersion:'1.0',workPackage:'WP03',runId:randomUUID(),scope:live?'genuine_native_live_probe':'genuine_native_wire_capture',status:'blocked',liveInference:false,upstreamDispatch:false,credentialRead:false,proposedDiagnosticBudget:{requests:1,seconds:180,maxOutputTokens:1024,estimatedRouteCostUsd:0.1,observedSpendStopUsd:0.1,liveAuthorized:live}};
 if(live)Object.assign(report,{reviewHash:hash(reviewed),oneShot:true,approvedToolInventory:reviewed.tools});
 const rec=transition=>svc.recordNativeSession(p.projectId,planHash,assignment.assignmentId,transition).session;
@@ -62,7 +63,7 @@ try{
  session=rec({kind:'intent',expectedHead:null,operationId:createId,operation:'create',binding:{instanceId,taskHash:task.taskHash,mode:task.body.mode},evidenceHash:hash(configured.descriptor)});
  stage='launch';stderr=openSync(join(launch,'controller-runtime.stderr'),'wx',0o600);
  child=spawn('/usr/bin/python3',[join(here,'ecc/controller/native-bootstrap.py'),binary,assets,staged.candidate,launch,task.taskHash,instanceId,descriptor,live?'live-probe':'wire-capture'],{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8',HOME:process.env.HOME},stdio:['ignore','ignore',stderr]});
- childDone=new Promise(res=>{child.once('error',()=>{childExit={code:null,signal:'spawn_error'};res(childExit)});child.once('close',(code,signal)=>{childExit={code,signal};res(childExit)})});
+ childDone=new Promise(res=>{child.once('error',()=>{childExit={code:null,signal:'spawn_error'};childStopped.abort();res(childExit)});child.once('close',(code,signal)=>{childExit={code,signal};childStopped.abort();res(childExit)})});
  const expected=['created','prompt_intent','prompt_receipt',...(live?['wire_live','wire_forwarded']:['wire_denied'])];let terminal=false;
  const deadline=Date.now()+300000;
  while(!childExit){
@@ -101,14 +102,14 @@ try{
    need(b.accepted===true&&b.duplicate===false&&b.requestId===requestId&&b.taskHash===task.taskHash&&b.instanceId===instanceId,'Native prompt acknowledgement mismatch');
    session=rec({kind:'receipt',expectedHead:session.head,operationId:promptId,disposition:'observed',evidenceHash:sha(raw),sessionId:session.sessionId,instanceId});
   }else if(msg.kind==='wire_live'){
-   need(live&&lease&&liveResult===undefined,'Unexpected native live request');
+   need(live&&lease&&!childExit&&!childStopped.signal.aborted&&liveResult===undefined,'Unexpected native live request');
    const wire=privateBytes(join(launch,'native-request.raw'),1048576);
    need(b.requestSha256===sha(wire)&&b.bytes===wire.length,'Live native wire evidence mismatch');
    report.credentialRead=null;report.upstreamDispatch=null;report.liveInference=null;
-   liveResult=await dispatchNativeProbe(svc,{projectId:p.projectId,planHash,assignmentId:assignment.assignmentId},wire,credential,{leaseHash:hash(lease),retain:(name,bytes)=>durable(join(launch,name+'.raw'),bytes),signal:AbortSignal.timeout(85000)});
+   liveResult=await dispatchNativeProbe(svc,{projectId:p.projectId,planHash,assignmentId:assignment.assignmentId},wire,credential,{leaseHash:hash(lease),retain:(name,bytes)=>durable(join(launch,name+'.raw'),bytes),signal:AbortSignal.any([AbortSignal.timeout(85000),childStopped.signal])});
    report.credentialRead=true;report.upstreamDispatch=true;report.liveInference=true;
-   need(liveResult.stream.contentHash===sha('ECC_NATIVE_ROUTER_OK'),'Live probe content did not satisfy deterministic response check');
    report.liveReceipt={clientId:liveResult.clientId,routerId:liveResult.routerId,accounting:liveResult.receipt,stream:liveResult.stream,leaseHash:hash(lease),nativeWireHash:sha(wire),discovery:discoveryEvidence};
+   need(liveResult.stream.contentHash===sha('ECC_NATIVE_ROUTER_OK'),'Live probe content did not satisfy deterministic response check');
   }else if(msg.kind==='wire_forwarded'){
    need(live&&liveResult&&b.requestSha256===report.liveReceipt.nativeWireHash&&b.responseSha256===sha(liveResult.raw),'Native response delivery identity mismatch');
    report.nativeResponseDelivered=true;
@@ -142,7 +143,7 @@ try{
 }catch(e){
  report.status='blocked';report.failure={stage,kind:e?.name==='TypeError'?'TypeError':'Error'};report.controlSequence=controlSequence;if(analysis)report.analysis=analysis;if(captureReceipt)report.captureReceipt=captureReceipt;
  if(child&&!childExit){child.kill('SIGTERM');await Promise.race([childDone,sleep(15000)]);if(!childExit){child.kill('SIGKILL');await childDone}}
- if(assignment&&live){try{const ledger=svc.inspectNativeRouter(p.projectId,assignment.assignmentId);report.routerTotals=ledger.totals;report.routerReservations=ledger.totals.requests;report.routerRequests=ledger.router.requests;report.routerJournalHead=ledger.router.head;if(ledger.totals.requests===0){report.liveInference=false;report.upstreamDispatch=false}}catch{}}
+ if(assignment&&live){try{const ledger=svc.inspectNativeRouter(p.projectId,assignment.assignmentId);report.routerTotals=ledger.totals;report.routerReservations=ledger.totals.requests;report.routerRequests=ledger.router.requests;report.routerJournalHead=ledger.router.head;if(ledger.router.requests.some(q=>q.observation?.state==='settled'||q.observation?.state==='cost_overrun')){report.liveInference=true;report.upstreamDispatch=true}if(ledger.totals.requests===0){report.liveInference=false;report.upstreamDispatch=false}}catch{}}
  if(assignment){try{const cur=svc.inspectNative(p.projectId,assignment.assignmentId).session;if(cur.pending||['idle','running','stopping'].includes(cur.state))rec({kind:'interrupt',expectedHead:cur.head,evidenceHash:hash({stage,controlSequence,instanceId})})}catch{}}
 }finally{if(stderr!==undefined)closeSync(stderr);svc.close();durable(join(out,live?'task-live-probe-report.json':'task-wire-capture-report.json'),JSON.stringify(report,null,2)+'\n')}
 process.exitCode=report.status==='passed'?0:1;
