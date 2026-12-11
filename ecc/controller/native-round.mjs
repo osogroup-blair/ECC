@@ -90,7 +90,7 @@ export function inspectNativeRoundSse(raw,routerId,tools){
 export function scopedNativeToolCallId(nativeId,providerId){
  if(typeof nativeId!=='string'||nativeId.length>139)return false;
  const m=/^(0|[1-9][0-9]{0,9}):([A-Za-z0-9_.:-]{1,128})$/.exec(nativeId);
- return !!m&&(providerId===undefined||label(providerId)&&m[2]===providerId);
+ return !!m&&m[0]===nativeId&&(providerId===undefined||label(providerId)&&m[2]===providerId);
 }
 // Serial admission permits at most one pending grant; exact tool/input and round bind it.
 export function bindRoundPermission(router,permissions,permission){
