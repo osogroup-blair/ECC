@@ -73,9 +73,9 @@ try:
     need(rc==0 and check['status']=='passed' and check['matchingOwnedProcessCount']==0,'Retained failure recheck blocked')
     stage='retained_permission_recheck'
     rc=run(['node',str(ROOT/'scripts/wp03-serial-permission-recheck.mjs'),str(base),str(q)],'retained-permission')
-    check=json.loads((q/'retained-permission.log').read_text());need(check['scope']=='wp03_offline_serial_permission_recheck' and check['liveInference'] is False and check['networkCalls']==0,'Unexpected permission recheck output')
+    check=json.loads((q/'retained-permission.log').read_text());need(check['scope']=='wp03_offline_serial_permission_recheck' and check['runId']=='59e7cd6b-3968-4561-99e2-328c5acdc9ee' and check['liveInference'] is False and check['networkCalls']==0 and check['permissionRpcCalls']==0,'Unexpected permission recheck output')
     durable(out/'WP03-permission-recheck.json',(json.dumps(check,indent=2)+'\n').encode());report['permissionRecheckSha256']=digest(out/'WP03-permission-recheck.json')
-    need(rc==0 and check['status']=='passed' and check['correctedAdmission']=='passed' and check['matchingOwnedProcessCount']==0 and check['originalCandidateUnchanged'] is True,'Retained permission recheck blocked; no live activation')
+    need(rc==0 and check['status']=='passed' and check['correctedAdmission']=='passed' and check['matchingOwnedProcessCount']==0 and check['originalCandidateUnchanged'] is True and check['originalJournalUnchanged'] is True and check['originalPermissionIntents']==0,'Retained permission recheck blocked; no live activation')
     stage='source_regression'
     rc=run(['npm','run','qualify:isolated','--','test-wp03',ecc_sha,str(zed),str(hist)],'source')
     lines=(q/'source.log').read_text().splitlines();sources=[Path(l.removeprefix('Sanitized report: ')) for l in lines if l.startswith('Sanitized report: ')]
