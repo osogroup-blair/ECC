@@ -1083,7 +1083,7 @@
     {
       "id": "WP03",
       "status": "partial",
-      "handoff": "docs/delivery/handoffs/WP03-2026-12-10-16.md",
+      "handoff": "docs/delivery/handoffs/WP03-2026-12-10-17.md",
       "implementationCommits": {
         "ECC": [
           "fc657b5ea2c16b1fefc1e478df596c0582b3e2b4",
@@ -3654,7 +3654,7 @@
             "ownerActivation": "Explicit invocation of pinned qualification command; no general live authorization."
           },
           "remaining": [
-            "Reconcile exact failed Router request using retained evidence and read-only terminal/attempt lookups; verify failure and actual accounting before any fresh live qualification. Do not replay either prior run.",
+            "Reconcile accounting and terminal/attempt evidence for the confirmed provider first-token timeout; preserve original failed run and no-replay markers before considering fresh qualification.",
             "Independent distinct-session review, unfamiliar multi-file application qualification and remaining general execution enablement",
             "Native cancellation/restoration and uncertainty reconciliation",
             "Final paired qualification, separate owner exact source integration approval and verified merge"
@@ -3728,7 +3728,27 @@
               },
               "stage": "serial_wire",
               "failureCode": "Native Router dispatch or accounting unresolved; no replay",
-              "routerJournalHead": "53d5009978a6d8de467f71fea7beeb6c1db0660f9b358a4a9136a8b0e6975c7e"
+              "routerJournalHead": "53d5009978a6d8de467f71fea7beeb6c1db0660f9b358a4a9136a8b0e6975c7e",
+              "dashboard": {
+                "source": "Owner supplied Router dashboard screenshot; correlated by displayed request prefix/suffix and timestamp with exact sanitized run report",
+                "attachmentSha256": "5ee977c244b69e5cd7f6ccce57792a99ce0cb34f515309770686146a75f21d4d",
+                "routerId": "5f17487d-e844-439c-9707-559341612909",
+                "displayedId": "5f17487d...2909",
+                "displayedLocalTime": "2026-12-10 22:05:57",
+                "provider": "opencode",
+                "model": "opencode-go/beam-contributor",
+                "status": "error",
+                "attemptCount": 1,
+                "attemptOutcome": "failed",
+                "attemptLatencyMs": 30012,
+                "requestLatencyMs": 30029,
+                "errorCategory": "timeout",
+                "errorMessage": "Provider first token timed out",
+                "signature": "timeout.request",
+                "actualCostKnown": false,
+                "sourceOfFailure": "provider first-token timeout",
+                "rawScreenshotStoredInGitHub": false
+              }
             },
             "outer": {
               "status": "blocked",
@@ -3751,7 +3771,7 @@
         "scope": "General-purpose native engineering engine; genuine native Zed and live OSO Router qualification required; separate candidate-pair approval before integration"
       },
       "remaining": [
-        "Reconcile exact failed Router request using retained evidence and read-only terminal/attempt lookups; verify failure and actual accounting before any fresh live qualification. Do not replay either prior run.",
+        "Reconcile accounting and terminal/attempt evidence for the confirmed provider first-token timeout; preserve original failed run and no-replay markers before considering fresh qualification.",
         "Independent distinct-session review, unfamiliar multi-file application qualification and remaining general execution enablement",
         "Native cancellation/restoration and uncertainty reconciliation",
         "Final paired qualification, separate owner exact source integration approval and verified merge"
@@ -3807,7 +3827,7 @@
       "qualification": null
     }
   ],
-  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-10-16.md",
+  "latestHandoff": "docs/delivery/handoffs/WP03-2026-12-10-17.md",
   "pendingDelivery": {
     "package": "WP03",
     "status": "partial",
@@ -3873,11 +3893,11 @@
       "scripts/wp03-serial-recheck.mjs": "cf8964777fda062c2fbc4490cf80f9b29c1eb673"
     },
     "compatibility": "Unchanged retained Zed pin; reviewed Router API 1.2.0/build 77f364e; verify exact binary and deployed capabilities before activation.",
-    "handoff": "docs/delivery/handoffs/WP03-2026-12-10-16.md",
+    "handoff": "docs/delivery/handoffs/WP03-2026-12-10-17.md",
     "integrationApproval": false,
     "productionDeploymentAuthorized": false,
     "outstandingGates": [
-      "Reconcile exact failed Router request using retained evidence and read-only terminal/attempt lookups; verify failure and actual accounting before any fresh live qualification. Do not replay either prior run.",
+      "Reconcile accounting and terminal/attempt evidence for the confirmed provider first-token timeout; preserve original failed run and no-replay markers before considering fresh qualification.",
       "Independent distinct-session review, unfamiliar multi-file application qualification and remaining general execution enablement",
       "Native cancellation/restoration and uncertainty reconciliation",
       "Final paired qualification, separate owner exact source integration approval and verified merge"
@@ -6528,7 +6548,7 @@
       "ECC": "4f783ee319972daa84adf447e8794ac0180613b4",
       "zedECC": "0ee284959671cf255c13646dc049f305e9ea7595"
     },
-    "nextImplementation": "Resolve observed accounting failure from read-only diagnostic; preserve corrected continuation and source acceptance. No Router changes or replay.",
+    "nextImplementation": "Evaluate read-only reconciliation of confirmed provider timeout, preserve original observation; no source change unless verified defect requires it.",
     "zedCandidateTree": "7d0648c7f6954652540110de62a9051f09ce849a",
     "zedBranch": "delivery/wp03-native-engine",
     "zedFiles": {
@@ -6632,7 +6652,7 @@
         "ownerActivation": "Explicit invocation of pinned qualification command; no general live authorization."
       },
       "remaining": [
-        "Reconcile exact failed Router request using retained evidence and read-only terminal/attempt lookups; verify failure and actual accounting before any fresh live qualification. Do not replay either prior run.",
+        "Reconcile accounting and terminal/attempt evidence for the confirmed provider first-token timeout; preserve original failed run and no-replay markers before considering fresh qualification.",
         "Independent distinct-session review, unfamiliar multi-file application qualification and remaining general execution enablement",
         "Native cancellation/restoration and uncertainty reconciliation",
         "Final paired qualification, separate owner exact source integration approval and verified merge"
@@ -6706,7 +6726,27 @@
           },
           "stage": "serial_wire",
           "failureCode": "Native Router dispatch or accounting unresolved; no replay",
-          "routerJournalHead": "53d5009978a6d8de467f71fea7beeb6c1db0660f9b358a4a9136a8b0e6975c7e"
+          "routerJournalHead": "53d5009978a6d8de467f71fea7beeb6c1db0660f9b358a4a9136a8b0e6975c7e",
+          "dashboard": {
+            "source": "Owner supplied Router dashboard screenshot; correlated by displayed request prefix/suffix and timestamp with exact sanitized run report",
+            "attachmentSha256": "5ee977c244b69e5cd7f6ccce57792a99ce0cb34f515309770686146a75f21d4d",
+            "routerId": "5f17487d-e844-439c-9707-559341612909",
+            "displayedId": "5f17487d...2909",
+            "displayedLocalTime": "2026-12-10 22:05:57",
+            "provider": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "status": "error",
+            "attemptCount": 1,
+            "attemptOutcome": "failed",
+            "attemptLatencyMs": 30012,
+            "requestLatencyMs": 30029,
+            "errorCategory": "timeout",
+            "errorMessage": "Provider first token timed out",
+            "signature": "timeout.request",
+            "actualCostKnown": false,
+            "sourceOfFailure": "provider first-token timeout",
+            "rawScreenshotStoredInGitHub": false
+          }
         },
         "outer": {
           "status": "blocked",
@@ -6744,9 +6784,9 @@
     "serialAccountingDiagnosticCommand": "(\nset -euo pipefail\numask 077\nexport ECC=/srv/lab/Applications/boilerplates/ecc\nexport HIST=/srv/lab/Applications/boilerplates/ecc-v1-alpha1\nexport ROOT=\"$(realpath -e \"$HOME\")/.local/share/ecc-wp01-native\"\nnode --input-type=module <<'JS'\nimport {readdirSync,lstatSync,realpathSync,readFileSync,existsSync} from 'node:fs';\nimport {join} from 'node:path';\nimport {pathToFileURL} from 'node:url';\nimport {createHash} from 'node:crypto';\nimport {execFileSync} from 'node:child_process';\nconst root=process.env.ROOT,uid=process.getuid();\nconst need=(v,m)=>{if(!v)throw Error(m)};\nconst sha=b=>createHash('sha256').update(b).digest('hex');\nconst dir=p=>{const s=lstatSync(p);need(realpathSync(p)===p&&s.isDirectory()&&s.uid===uid&&(s.mode&511)===448,'Unsafe private directory');return p};\nconst bytes=(p,max=2097152)=>{const s=lstatSync(p);need(realpathSync(p)===p&&s.isFile()&&s.uid===uid&&s.nlink===1&&(s.mode&511)===384&&s.size>0&&s.size<=max,'Unsafe private evidence file');return readFileSync(p)};\nconst json=p=>JSON.parse(bytes(p));\nconst label=x=>typeof x==='string'&&/^[A-Za-z0-9_.:/-]{1,160}$/.test(x)?x:null;\nconst num=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:null;\nconst bool=x=>typeof x==='boolean'?x:null;\nconst money=x=>typeof x==='string'&&/^\\d{1,24}(\\.\\d{1,8})?$/.test(x)?x:null;\nconst error=x=>x&&typeof x==='object'?{code:label(x.code),category:label(x.category),stage:label(x.stage),retryable:bool(x.retryable)}:null;\ndir(root);need(uid!==0,'Normal user required');\nconst matches=[];\nfor(const e of readdirSync(root,{withFileTypes:true})){\n if(!e.isDirectory()||!e.name.startsWith('ecc-wp01-source-worktree.'))continue;\n const q=join(root,e.name),p=join(q,'serial-runtime','task-live-serial-report.json');\n if(existsSync(p)&&sha(bytes(p))==='9bd52387cced655d4a28b3dde5bd516627a6105eac87cf89e52c441ae0ae643d')matches.push(q);\n}\nneed(matches.length===1,'Exact retained run missing or ambiguous');\nconst q=dir(matches[0]),runtime=dir(join(q,'serial-runtime')),source=join(q,'source');\nconst git=(...a)=>execFileSync('git',['-C',source,...a],{encoding:'utf8'}).trim();\nneed(git('rev-parse','HEAD')==='8dcf6a125e2cee4817c160f668945f57f098f051'&&!git('status','--porcelain'),'Retained source drift');\nconst report=json(join(runtime,'task-live-serial-report.json')),claim=json(join(dir(join(root,'ecc-wp03-live-serial-8dcf6a125e2cee4817c160f668945f57f098f051')),'claim.json'));\nneed(claim.ecc===report.ecc&&claim.reviewHash===report.reviewHash&&report.runId==='9ee4c648-42de-4a9b-92c3-3f026d88c566'&&report.routerReservations===1&&report.rounds.length===0,'Run identity mismatch');\nconst prior=report.routerRequests[0],o=prior.observation,cid=prior.clientId,rid=o.routerId;\nneed(cid==='6639c794-e546-4533-a15e-b36db2a9bae2'&&rid==='5f17487d-e844-439c-9707-559341612909'&&o.state==='accounting_incomplete','Unexpected accounting record');\nconst launches=readdirSync(runtime,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name.startsWith('capture-runtime.'));\nneed(launches.length===1,'Ambiguous runtime');\nconst launch=dir(join(runtime,launches[0].name));\nconst raw=bytes(join(launch,cid+'-router-response.raw')),wire=bytes(join(launch,cid+'-router-request.raw'));\nneed(sha(raw)===o.responseHash&&sha(wire)===prior.bodyHash,'Retained response or request hash mismatch');\nconst mod=rel=>import(pathToFileURL(join(source,rel)).href);\nconst {hash}=await mod('ecc/contracts/engineering-domain.mjs');\nconst {normalizeUsage}=await mod('packages/model-router/contract.mjs');\nconst {routerObservation}=await mod('ecc/controller/native-router.mjs');\nconst {inspectNativeRoundSse}=await mod('ecc/controller/native-round.mjs');\nconst review=json(join(source,'ecc/tests/fixtures/domain/wp03-live-serial-review.json'));\nlet recorded=null,lookupCount=0;\nfor(const name of readdirSync(launch).filter(x=>x.startsWith(cid+'-router-lookup-')&&x.endsWith('.raw'))){\n const row=JSON.parse(bytes(join(launch,name),262144));lookupCount++;\n if(hash(row)===o.usageHash){need(recorded===null,'Ambiguous retained accounting');recorded=row}\n}\nneed(recorded!==null&&hash(routerObservation(prior,{responseHash:o.responseHash,routerId:rid,usage:recorded}))===hash(o),'Original accounting reconstruction mismatch');\nconst view=u=>{const t=u.attempt_totals;return {status:u.status,provider:u.resolved_provider,model:u.resolved_model,attemptCount:u.attempt_count,usageEstimated:u.usage_estimated,fallbackUsed:u.fallback_used,inputTokens:u.input_tokens,outputTokens:u.output_tokens,actualCostUsd:u.actual_cost_usd,attemptTotals:t??null}};\nlet response={kind:'unrecognized',errorCodes:[],done:false,validatedRound:false};\ntry{const p=JSON.parse(raw);response.kind='json';const code=label(p?.error?.code);if(code)response.errorCodes.push(code)}catch{\n const frames=raw.toString('utf8').replace(/\\r\\n/g,'\\n').split('\\n\\n');response.kind='sse_or_other';\n for(const frame of frames){if(frame==='data: [DONE]')response.done=true;else if(frame.startsWith('data: ')){try{const p=JSON.parse(frame.slice(6));const code=label(p?.error?.code);if(code&&!response.errorCodes.includes(code))response.errorCodes.push(code)}catch{}}}\n}\ntry{inspectNativeRoundSse(raw,rid,review.tools);response.validatedRound=true}catch{}\nconst processReferences=[];\nfor(const e of readdirSync('/proc',{withFileTypes:true})){\n if(!e.isDirectory()||!/^\\d+$/.test(e.name)||Number(e.name)===process.pid)continue;\n try{const p=join('/proc',e.name);if(lstatSync(p).uid!==uid)continue;const cmd=readFileSync(join(p,'cmdline')).toString().split('\\0');if(cmd.some(v=>v===q||v.startsWith(q+'/')))processReferences.push(Number(e.name))}catch{}\n}\nconst result={scope:'wp03_read_only_router_reconciliation',runId:report.runId,ecc:report.ecc,zed:report.zed,clientId:cid,routerId:rid,retainedEvidenceVerified:true,originalObservationReconstructed:true,retainedLookupCount:lookupCount,response,originalUsage:view(normalizeUsage(recorded,cid,rid).record),matchingOwnedProcessCount:processReferences.length,liveInference:false,postRequests:0,getRequests:0};\ntry{\n const {readKey}=await mod('packages/model-router/credential.mjs');\n const {routerRequest}=await mod('packages/model-router/transport.mjs');\n let cred=join(process.env.ECC,'.secrets/oso-router-api-key');\n if(!existsSync(cred)){try{lstatSync(cred)}catch(e){if(e.code==='ENOENT')cred=join(process.env.HIST,'.secrets/oso-router-api-key');else throw e}}\n const key=readKey(cred);\n async function get(path,query={}){\n  result.getRequests++;\n  try{const r=await routerRequest({path,method:'GET',key,query,deadlineMs:10000,maxBytes:262144});return {httpStatus:r.status,body:r.status===200?JSON.parse(r.raw.toString('utf8')):null,responseHash:sha(r.raw)}}catch{return {httpStatus:null,body:null,responseHash:null}}\n }\n const u=await get('/v1/usage/requests',{client_request_id:cid,limit:'2'});\n result.currentUsage={httpStatus:u.httpStatus,responseHash:u.responseHash};\n if(u.body){const n=normalizeUsage(u.body,cid,rid).record;result.currentUsage.record=n?view(n):null;result.currentUsage.canonicalHash=hash(u.body)}\n const t=await get('/v1/requests/'+rid);result.terminal={httpStatus:t.httpStatus,responseHash:t.responseHash};\n if(t.body){const v=t.body;need(v.request_id===rid&&v.client_request_id===cid&&v.record_type==='terminal','Terminal identity mismatch');Object.assign(result.terminal,{status:label(v.status),provider:label(v.resolved_provider),model:label(v.resolved_model),error:error(v.error),httpStatusRecorded:num(v.http_status),attemptCount:num(v.routing?.attempt_count),fallbackUsed:bool(v.routing?.fallback_used),usage:{inputTokens:num(v.usage?.input_tokens),outputTokens:num(v.usage?.output_tokens),estimated:bool(v.usage?.estimated)},accounting:{actualCostUsd:num(v.accounting?.actual_cost_usd),completeness:label(v.accounting?.completeness)},buildCommit:label(v.build_commit)})}\n const a=await get('/v1/requests/'+rid+'/attempts',{after_attempt:'0',limit:'50'});result.attempts={httpStatus:a.httpStatus,responseHash:a.responseHash};\n if(a.body){need(t.body&&t.body.request_id===rid&&Array.isArray(a.body.items)&&a.body.items.length<=50,'Attempt correlation unavailable');result.attempts.items=a.body.items.map(v=>({number:num(v.attempt_no),provider:label(v.provider),model:label(v.model),outcome:label(v.outcome),error:error(v.error),dispatched:bool(v.dispatched),httpStatus:num(v.http_status),latencyMs:num(v.latency_ms),usage:v.usage?{inputTokens:num(v.usage.inputTokens),outputTokens:num(v.usage.outputTokens)}:null,costUsd:money(v.cost_usd),costSource:label(v.cost_source)}));result.attempts.nextAfterAttempt=num(a.body.next_after_attempt)}\n}catch{result.reconciliationBlocked=true}\nconsole.log(JSON.stringify(result,null,2));\nJS\n)"
   },
   "blockers": [
-    "One fresh Router reservation remains accounting_incomplete, actual cost and outcome unknown; read-only reconciliation required."
+    "Provider first-token timeout corroborated; exact terminal accounting still unresolved, actual cost unknown. Read-only reconciliation required."
   ],
-  "nextAction": "Owner read-only retained Router response and terminal/attempt reconciliation; return sanitized JSON. No inference or replay.",
+  "nextAction": "Owner run bounded read-only Router reconciliation; no inference or replay.",
   "productionAccepted": false,
   "deliveryWorkflow": {
     "version": "2.0",
