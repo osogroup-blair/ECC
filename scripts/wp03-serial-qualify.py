@@ -59,6 +59,13 @@ try:
     for path in ('docs/delivery/WP01-compatibility.json','docs/delivery/WP03-compatibility.json','scripts/wp01-native.py','scripts/wp01-native-isolation.py','scripts/wp01-native-artifact.py','scripts/wp01-native-storage.py','scripts/wp01-native-bridge-input.py','scripts/wp03-native-build.py'):
         need(v['git'](ROOT,'rev-parse',prior+':'+path)==v['git'](ROOT,'rev-parse','HEAD:'+path),'Build input changed')
     report.update(binary=expected,buildReused=True)
+    stage='retained_continuation_recheck'
+    rc=run(['node',str(ROOT/'scripts/wp03-serial-recheck.mjs'),str(base)],'retained-continuation')
+    result=q/'retained-continuation.log'
+    # The checker emits only fixed sanitized JSON; do not export stderr on failure.
+    need(rc==0,'Retained continuation did not match exact projection; no live activation')
+    check=json.loads(result.read_text());need(check['status']=='passed' and check['correctedAdmission']=='passed' and check['matchingOwnedProcessCount']==0 and check['liveInference'] is False,'Retained continuation check blocked')
+    durable(out/'WP03-continuation-recheck.json',(json.dumps(check,indent=2)+'\n').encode());report['continuationRecheckSha256']=digest(out/'WP03-continuation-recheck.json')
     stage='source_regression'
     rc=run(['npm','run','qualify:isolated','--','test-wp03',ecc_sha,str(zed),str(hist)],'source')
     lines=(q/'source.log').read_text().splitlines();sources=[Path(l.removeprefix('Sanitized report: ')) for l in lines if l.startswith('Sanitized report: ')]
@@ -66,7 +73,7 @@ try:
     source=sources[0];need(source.resolve()==source and source.name=='report.json' and source.parent.name.startswith('ecc-wp01-report-') and source.parent.parent.name.startswith('ecc-wp01-source-run.') and source.parent.parent.parent==base,'Unsafe source report path')
     durable(out/'WP03-source-report.json',source.read_bytes());sr=json.loads(source.read_text());tests=sr['deterministicTests']
     report['sourceReportSha256']=digest(source)
-    need(rc==0 and sr['repositories']['ecc']['commit']==ecc_sha and sr['repositories']['zedEcc']['commit']==zed_sha and tests['status']=='passed' and tests['passed']==480 and tests['failed']==0 and tests['skipped']==0 and sr['boot']['status']=='passed' and sr['cleanup']['status']=='passed','Source regression blocked')
+    need(rc==0 and sr['repositories']['ecc']['commit']==ecc_sha and sr['repositories']['zedEcc']['commit']==zed_sha and tests['status']=='passed' and tests['passed']==483 and tests['failed']==0 and tests['skipped']==0 and sr['boot']['status']=='passed' and sr['cleanup']['status']=='passed','Source regression blocked')
     stage='stage_assets'
     private=q/'serial-runtime';private.mkdir(mode=0o700)
     snapshot,archive=n['stage'](zed,zed_sha,private)

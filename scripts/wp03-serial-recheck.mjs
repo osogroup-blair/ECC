@@ -1,0 +1,83 @@
+// Offline qualification-only forensic check. No network, RPC, SQLite write or provider request.
+import {readdirSync,lstatSync,realpathSync,readFileSync,existsSync} from 'node:fs';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash,randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const root=process.argv[2], uid=process.getuid();
+needArgument();function needArgument(){if(process.argv.length!==3||typeof root!=='string')throw Error('Private retained root required')}
+const need=(v,m)=>{if(!v)throw Error(m)};
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const dir=p=>{const s=lstatSync(p);need(realpathSync(p)===p&&s.isDirectory()&&s.uid===uid&&(s.mode&511)===448,'Unsafe private directory');return p};
+const bytes=(p,max=2097152)=>{const s=lstatSync(p);need(realpathSync(p)===p&&s.isFile()&&s.uid===uid&&s.nlink===1&&(s.mode&511)===384&&s.size>0&&s.size<=max,'Unsafe evidence file');return readFileSync(p)};
+const json=p=>JSON.parse(bytes(p));
+dir(root);need(uid!==0,'Run as normal user');
+const matches=[];
+for(const e of readdirSync(root,{withFileTypes:true})){
+ if(!e.isDirectory()||!e.name.startsWith('ecc-wp01-source-worktree.'))continue;
+ const q=join(root,e.name),p=join(q,'serial-runtime','task-live-serial-report.json');
+ if(existsSync(p)&&sha(bytes(p))==='46343fe329e8c2f643b331c644297c5553b50d03f0b0ed3044a56d1acb76c940')matches.push(q);
+}
+need(matches.length===1,'Exact retained run missing or ambiguous');
+const q=dir(matches[0]),runtime=dir(join(q,'serial-runtime')),source=join(q,'source');
+const git=(...a)=>execFileSync('git',['-C',source,...a],{encoding:'utf8'}).trim();
+need(git('rev-parse','HEAD')==='4f783ee319972daa84adf447e8794ac0180613b4'&&!git('status','--porcelain'),'Retained source drift');
+const marker=dir(join(root,'ecc-wp03-live-serial-4f783ee319972daa84adf447e8794ac0180613b4'));
+const claim=json(join(marker,'claim.json')),report=json(join(runtime,'task-live-serial-report.json'));
+need(claim.ecc===report.ecc&&claim.reviewHash===report.reviewHash,'Marker mismatch');
+const prior=report.routerRequests[0];
+need(report.routerReservations===1&&prior.observation.state==='settled'&&report.routerTotals.unresolved===0,'Unexpected settlement');
+const launches=readdirSync(runtime,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name.startsWith('capture-runtime.'));
+need(launches.length===1,'Ambiguous runtime');
+const launch=dir(join(runtime,launches[0].name)),control=dir(join(launch,'control'));
+const raw1=bytes(join(launch,'native-request-1.raw')),raw2=bytes(join(launch,'native-request-2.raw'));
+const msg=bytes(join(control,'8.json')),m=JSON.parse(msg);
+need(sha(raw1)===prior.rawHash&&m.sequence===8&&m.kind==='serial_wire'&&m.body.round===2&&m.body.requestSha256===sha(raw2)&&m.body.bytes===raw2.length&&!existsSync(join(control,'8.ack')),'Unexpected second request evidence');
+const reply=bytes(join(launch,'round-response-1.raw'));
+const forwarded=bytes(join(launch,prior.clientId+'-router-request.raw'));
+need(sha(reply)===prior.observation.responseHash&&sha(forwarded)===prior.bodyHash,'First-round evidence mismatch');
+const mod=rel=>import(pathToFileURL(join(source,rel)).href);
+const {prepareRouterRequest}=await mod('ecc/controller/native-router.mjs');
+const {bindRoundHistory,inspectNativeRoundSse}=await mod('ecc/controller/native-round.mjs');
+const {hash}=await mod('ecc/contracts/engineering-domain.mjs');
+const review=JSON.parse(readFileSync(join(source,'ecc/tests/fixtures/domain/wp03-live-serial-review.json')));
+need(hash(review)===report.reviewHash&&hash(inspectNativeRoundSse(reply,prior.observation.routerId,review.tools))===hash(prior.observation.round),'Review or SSE receipt mismatch');
+const plan=JSON.parse(readFileSync(join(source,'ecc/tests/fixtures/domain/garden-planner.json')));
+const ph=plan.phases.find(p=>!p.dependencies.length),task=ph.tasks.find(t=>t.role==='implementation'),scope=task.scope;
+scope.router={mode:'host_mediated_router_v1',model:'oso/auto',privacy:review.privacy,dataClassification:review.dataClassification,maxOutputTokens:1024,maxRequestBytes:1048576,maxCostE8:25000000,maxRequestCostE8:10000000,costMode:'estimated_route_ceiling_observed_stop'};
+scope.limits.maxRequests=8;scope.limits.maxSeconds=360;
+const meta=JSON.parse(forwarded).metadata;
+const a={assignmentId:meta.assignment_id,body:{scope,role:task.role,projectId:meta.project_id,phaseId:meta.phase_id,taskId:meta.task_id}};
+const s={state:'running',pending:null,sessionId:prior.sessionId,instanceId:prior.instanceId,requestId:prior.nativeRequestId,promptHash:sha(review.prompt)};
+const config={taskHash:prior.taskHash,sessionId:prior.sessionId,instanceId:prior.instanceId,tools:review.tools};
+const budget={routeCostE8:prior.routeCostE8,deadlineMs:prior.deadlineMs,reservedAt:prior.reservedAt,expiresAt:prior.expiresAt};
+const first=prepareRouterRequest(a,s,{config,requests:[]},raw1,prior.clientId,budget);
+need(first.intent.bodyHash===prior.bodyHash&&first.intent.semanticHash===prior.semanticHash&&hash(first.intent.transcript)===hash(prior.transcript),'Offline first-round reconstruction mismatch');
+const errors=new Set(['Unsupported native Router request','Unsupported native message','Unexpected instruction after task start','Native task prompt mismatch','Invalid assistant history','Assistant content missing','Only sequential native tool calls supported','Unauthorized native tool history','Unbound tool result','Incomplete native conversation','Unknown or missing fields','Unsupported native content','Only text content supported','Native tool inventory changed','Invalid tool definition','Native tool contract mismatch','Native output limit exceeds authorization','Parallel native tool calls disabled','Native tool choice not supported','Invalid native stream options','Invalid sampling control','Invalid reasoning effort','Router wire body limit','Native semantic request replay','Previous round not eligible for continuation','Native continuation rewrote prior history','Native continuation not bound to observed Router tool call','Invalid serial tool call','Tool arguments must be an object','No matching running native request','Native request body size','Invalid Router policy fields','Invalid Router reservation limits']);
+const check=fn=>{try{fn();return 'passed'}catch(e){return errors.has(e.message)?e.message:'unclassified_'+(e instanceof TypeError?'TypeError':'Error')}};
+const x=JSON.parse(raw2),y=JSON.parse(raw1);
+const safeKeys=new Set(['model','messages','tools','stream','stream_options','max_tokens','max_completion_tokens','temperature','top_p','tool_choice','parallel_tool_calls','reasoning_effort','role','content','tool_calls','tool_call_id','reasoning_content','name','id','type','function','arguments']);
+const keys=o=>Object.keys(o??{}).map(k=>safeKeys.has(k)?k:'[other]').sort();
+const roles=new Set(['system','developer','user','assistant','tool']);
+const msgShape=(v)=>({role:roles.has(v.role)?v.role:'other',keys:keys(v),contentType:v.content===null?'null':Array.isArray(v.content)?'array':typeof v.content,toolCalls:Array.isArray(v.tool_calls)?v.tool_calls.length:0});
+const assistant=x.messages.at(-2),result=x.messages.at(-1),call=assistant?.tool_calls?.[0],observed=prior.observation.round.call;
+const callInputMatches=check(()=>need(hash(JSON.parse(call.function.arguments))===observed.inputHash,'Invalid serial tool call'))==='passed';
+const processReferences=[];
+for(const e of readdirSync('/proc',{withFileTypes:true})){
+ if(!e.isDirectory()||!/^\d+$/.test(e.name)||Number(e.name)===process.pid)continue;
+ try{const p=join('/proc',e.name);if(lstatSync(p).uid!==uid)continue;
+ const cmd=readFileSync(join(p,'cmdline')).toString().split('\0');
+ if(cmd.some(v=>v===q||v.startsWith(q+'/')))processReferences.push(Number(e.name));
+ }catch{}
+}
+const oldAdmission=check(()=>prepareRouterRequest(a,s,{config,requests:[prior]},raw2,randomUUID(),budget));
+need(oldAdmission==='Native continuation not bound to observed Router tool call','Prior rejection did not reproduce');
+need(sha(raw2)==='b8042c257682127735ee28c4b9fccb87aaa906ee773519393d48b3744e89cbce'&&sha(msg)==='3a81b90b25ab4635878f77a1c5fd7d7759b6f89d5f86ef3536aec66ff2d81827','Prior diagnostic drift');
+const {inspectNativeRoundSse:correctedInspect}=await import('../ecc/controller/native-round.mjs');
+const {prepareRouterRequest:correctedPrepare}=await import('../ecc/controller/native-router.mjs');
+const projected=correctedInspect(reply,prior.observation.routerId,review.tools),{nativeAssistantHash,...originalReceipt}=projected;
+need(hash(originalReceipt)===hash(prior.observation.round)&&typeof nativeAssistantHash==='string'&&nativeAssistantHash!==projected.assistantHash,'Original receipt or native projection mismatch');
+const correctedPrior={...prior,observation:{...prior.observation,round:projected}};
+const correctedAdmission=check(()=>correctedPrepare(a,s,{config,requests:[correctedPrior]},raw2,randomUUID(),budget));
+need(correctedAdmission==='passed'&&processReferences.length===0,'Corrected admission or retained process check blocked');
+console.log(JSON.stringify({status:'passed',correctedAdmission,projectionHash:nativeAssistantHash,originalReceiptUnchanged:true,scope:'offline_serial_admission_diagnostic',runId:report.runId,ecc:report.ecc,zed:report.zed,markerVerified:true,firstRoundReconstructed:true,firstSseReceiptVerified:true,secondRequestSha256:sha(raw2),secondMailboxSha256:sha(msg),secondAcknowledged:false,secondAdmission:check(()=>prepareRouterRequest(a,s,{config,requests:[prior]},raw2,randomUUID(),budget)),historyBinding:check(()=>bindRoundHistory(x.messages,prior)),firstMessageCount:y.messages.length,secondMessageCount:x.messages.length,secondRequestKeys:keys(x),secondMessageShapes:x.messages.map(msgShape),rawPrefixMatches:hash(x.messages.slice(0,y.messages.length))===hash(y.messages),toolIdMatches:call?.id===observed.id,toolIdHasNativePrefix:call?.id===report.rounds[0].toolCompletion.nativeToolCallId,resultIdMatches:result?.tool_call_id===observed.id,resultIdHasNativePrefix:result?.tool_call_id===report.rounds[0].toolCompletion.nativeToolCallId,toolNameMatches:call?.function?.name===observed.name,toolInputMatches:callInputMatches,matchingOwnedProcessCount:processReferences.length,liveInference:false,networkCalls:0},null,2));

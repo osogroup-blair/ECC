@@ -24,7 +24,7 @@ export function bindRoundHistory(messages,previous){
   need(t&&o?.state==='settled'&&o.round?.finishReason==='tool_calls'&&o.round.call&&normalized.length===t.messageCount+2,'Previous round not eligible for continuation');
   need(hash(normalized.slice(0,t.messageCount))===t.historyHash,'Native continuation rewrote prior history');
   const assistant=normalized.at(-2),result=normalized.at(-1);
-  need(assistant.role==='assistant'&&hash(assistant)===o.round.assistantHash&&result.role==='tool'&&result.toolCallId===o.round.call.id,'Native continuation not bound to observed Router tool call');
+  need(assistant.role==='assistant'&&hash(assistant)===(o.round.nativeAssistantHash??o.round.assistantHash)&&result.role==='tool'&&result.toolCallId===o.round.call.id,'Native continuation not bound to observed Router tool call');
  }
  return {messageCount:normalized.length,historyHash:hash(normalized)};
 }
@@ -32,7 +32,8 @@ export function validateTranscript(t){
  exact(t,['messageCount','historyHash']);need(Number.isSafeInteger(t.messageCount)&&t.messageCount>=1&&t.messageCount<=256&&digest(t.historyHash),'Invalid transcript binding');return t;
 }
 export function validateRound(r){
- exact(r,['responseHash','routerId','assistantHash','finishReason','call','inputTokens','outputTokens','chunks']);
+ exact(r,['responseHash','routerId','assistantHash','finishReason','call','inputTokens','outputTokens','chunks',...(Object.hasOwn(r,'nativeAssistantHash')?['nativeAssistantHash']:[])]);
+ if(Object.hasOwn(r,'nativeAssistantHash'))need(r.finishReason==='tool_calls'&&digest(r.nativeAssistantHash)&&r.nativeAssistantHash!==r.assistantHash,'Invalid native assistant projection');
  need(digest(r.responseHash)&&uuid(r.routerId)&&digest(r.assistantHash)&&['stop','tool_calls'].includes(r.finishReason)&&count(r.inputTokens)&&count(r.outputTokens)&&count(r.chunks)&&r.chunks>0&&r.chunks<=16384,'Invalid serial round receipt');
  if(r.finishReason==='stop')need(r.call===null,'Terminal round cannot carry tool call');
  else{exact(r.call,['id','name','inputHash']);need(label(r.call.id)&&label(r.call.name)&&digest(r.call.inputHash),'Invalid round call identity')}
@@ -43,7 +44,7 @@ export function inspectNativeRoundSse(raw,routerId,tools){
  need(Buffer.isBuffer(raw)&&raw.length>0&&raw.length<=2097152&&uuid(routerId)&&Array.isArray(tools),'Invalid serial response identity');
  const names=new Set(tools.map(t=>t.name));need(names.size===tools.length&&tools.every(t=>label(t.name)),'Invalid reviewed tools');
  const frames=new TextDecoder('utf-8',{fatal:true}).decode(raw).replace(/\r\n/g,'\n').split('\n\n');
- let done=false,role=false,finishReason=null,usage=null,decision=false,assistant='',id='',name='',args='',hasCall=false,chunks=0;
+ let done=false,role=false,finishReason=null,usage=null,decision=false,assistant='',nativeAssistant='',id='',name='',args='',hasCall=false,chunks=0;
  for(const frame of frames){
   if(!frame)continue;
   need(!done,'Data after serial completion');
@@ -62,7 +63,10 @@ export function inspectNativeRoundSse(raw,routerId,tools){
   const c=x.choices[0],d=c.delta;
   need(c.index===0&&plain(d)&&Object.keys(d).every(k=>['role','content','reasoning_content','tool_calls'].includes(k))&&(d.content===undefined||text(d.content))&&(d.reasoning_content===undefined||text(d.reasoning_content)),'Unsupported serial delta');
   if(d.role!==undefined){need(!role&&d.role==='assistant','Invalid serial role');role=true}
-  need(role,'Missing serial assistant role');assistant+=d.content??'';need(text(assistant),'Serial assistant content limit');
+  need(role,'Missing serial assistant role');assistant+=d.content??'';
+  // Pinned native compatible profile has interleaved_reasoning=false. Its event mapper emits reasoning before visible text in each delta; both become ordered text parts on replay.
+  nativeAssistant+=(d.reasoning_content??'')+(d.content??'');
+  need(text(assistant)&&text(nativeAssistant),'Serial assistant content limit');
   if(Object.hasOwn(d,'tool_calls')){
    need(Array.isArray(d.tool_calls)&&d.tool_calls.length===1,'Parallel tool calls denied');
    const t=d.tool_calls[0];need(plain(t)&&Object.keys(t).every(k=>['index','id','type','function'].includes(k))&&t.index===0&&(t.type===undefined||t.type==='function'),'Invalid serial tool delta');
@@ -75,7 +79,10 @@ export function inspectNativeRoundSse(raw,routerId,tools){
  need(done&&role&&finishReason&&usage&&(finishReason==='tool_calls')===hasCall,'Incomplete serial response');
  const tool=hasCall?call(id,name,args):null;
  need(tool?names.has(tool.name):assistant.trim().length>0,'Unauthorized tool or empty terminal response');
- return validateRound({responseHash:sha(raw),routerId,assistantHash:hash({role:'assistant',content:assistant,calls:tool?[tool]:[]}),finishReason,call:tool,...usage,chunks});
+ const calls=tool?[tool]:[],assistantHash=hash({role:'assistant',content:assistant,calls});
+ const nativeAssistantHash=hash({role:'assistant',content:nativeAssistant,calls});
+ // Retain original wire-visible digest; only the exact native projection is eligible for continuation when it differs. No alternate-text acceptance.
+ return validateRound({responseHash:sha(raw),routerId,assistantHash,...(tool&&nativeAssistantHash!==assistantHash?{nativeAssistantHash}:{}),finishReason,call:tool,...usage,chunks});
 }
 
 // Provider call id and native ACP id are separate namespaces until live mapping is proven.
