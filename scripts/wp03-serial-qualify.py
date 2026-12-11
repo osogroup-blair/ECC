@@ -76,6 +76,11 @@ try:
     check=json.loads((q/'retained-permission.log').read_text());need(check['scope']=='wp03_offline_serial_permission_recheck' and check['runId']=='59e7cd6b-3968-4561-99e2-328c5acdc9ee' and check['liveInference'] is False and check['networkCalls']==0 and check['permissionRpcCalls']==0,'Unexpected permission recheck output')
     durable(out/'WP03-permission-recheck.json',(json.dumps(check,indent=2)+'\n').encode());report['permissionRecheckSha256']=digest(out/'WP03-permission-recheck.json')
     need(rc==0 and check['status']=='passed' and check['correctedAdmission']=='passed' and check['matchingOwnedProcessCount']==0 and check['originalCandidateUnchanged'] is True and check['originalJournalUnchanged'] is True and check['originalPermissionIntents']==0,'Retained permission recheck blocked; no live activation')
+    stage='retained_candidate_recheck'
+    rc=run(['node',str(ROOT/'scripts/wp03-serial-candidate-recheck.mjs'),str(base),str(q)],'retained-candidate')
+    check=json.loads((q/'retained-candidate.log').read_text());need(check['scope']=='wp03_offline_serial_candidate_recheck' and check['runId']=='5cb98beb-2f12-4f8f-bd59-ead66e5bdde3' and check['liveInference'] is False and check['networkCalls']==0,'Unexpected candidate recheck output')
+    durable(out/'WP03-candidate-recheck.json',(json.dumps(check,indent=2)+'\n').encode());report['candidateRecheckSha256']=digest(out/'WP03-candidate-recheck.json')
+    need(rc==0 and check['status']=='passed' and check['candidateAcceptance']['status']=='failed' and check['registeredSourceUnchanged'] is True and check['originalJournalUnchanged'] is True and check['matchingOwnedProcessCount']==0,'Retained candidate proof blocked; no live activation')
     stage='source_regression'
     rc=run(['npm','run','qualify:isolated','--','test-wp03',ecc_sha,str(zed),str(hist)],'source')
     lines=(q/'source.log').read_text().splitlines();sources=[Path(l.removeprefix('Sanitized report: ')) for l in lines if l.startswith('Sanitized report: ')]
@@ -83,7 +88,7 @@ try:
     source=sources[0];need(source.resolve()==source and source.name=='report.json' and source.parent.name.startswith('ecc-wp01-report-') and source.parent.parent.name.startswith('ecc-wp01-source-run.') and source.parent.parent.parent==base,'Unsafe source report path')
     durable(out/'WP03-source-report.json',source.read_bytes());sr=json.loads(source.read_text());tests=sr['deterministicTests']
     report['sourceReportSha256']=digest(source)
-    need(rc==0 and sr['repositories']['ecc']['commit']==ecc_sha and sr['repositories']['zedEcc']['commit']==zed_sha and tests['status']=='passed' and tests['passed']==489 and tests['failed']==0 and tests['skipped']==0 and sr['boot']['status']=='passed' and sr['cleanup']['status']=='passed','Source regression blocked')
+    need(rc==0 and sr['repositories']['ecc']['commit']==ecc_sha and sr['repositories']['zedEcc']['commit']==zed_sha and tests['status']=='passed' and tests['passed']==490 and tests['failed']==0 and tests['skipped']==0 and sr['boot']['status']=='passed' and sr['cleanup']['status']=='passed','Source regression blocked')
     stage='stage_assets'
     private=q/'serial-runtime';private.mkdir(mode=0o700)
     snapshot,archive=n['stage'](zed,zed_sha,private)

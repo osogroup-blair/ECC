@@ -43,7 +43,7 @@
       "definitionHash": "c9ba6a93074e4496e7461b11b0c35e2a5a371ad5d79f9c3ec62a61d1615e1eb2"
     }
   ],
-  "prompt": "Update the two existing files in the scoped garden workspace. Set task/beds/seed.txt to exactly basil followed by one newline, and task/beds/second.txt to exactly mint followed by one newline. Use native file tools, one tool call per response, and inspect the results before reporting completion. Do not change any other file. This is a disposable synthetic public engineering qualification.",
+  "prompt": "Update two existing files in the scoped garden workspace using native file tools, one tool call per response. Read both files first. For write_file, use these exact JSON arguments (the JSON escape \\n represents a single LF byte, not two literal characters): {\"path\":\"task/beds/seed.txt\",\"content\":\"basil\\n\"} and {\"path\":\"task/beds/second.txt\",\"content\":\"mint\\n\"}. The required UTF-8 bytes in hexadecimal are 62 61 73 69 6c 0a and 6d 69 6e 74 0a respectively. A file lacking its final LF is incorrect. Inspect both results with native tools and correct any mismatch within the authorized budget before reporting completion. Do not modify any other file. Disposable synthetic public engineering qualification.",
   "expectedFiles": {
     "beds/seed.txt": "basil\n",
     "beds/second.txt": "mint\n"
