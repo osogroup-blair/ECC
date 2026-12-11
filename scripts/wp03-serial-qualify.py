@@ -63,9 +63,9 @@ try:
     rc=run(['node',str(ROOT/'scripts/wp03-serial-recheck.mjs'),str(base)],'retained-continuation')
     result=q/'retained-continuation.log'
     # The checker emits only fixed sanitized JSON; do not export stderr on failure.
-    need(rc==0,'Retained continuation did not match exact projection; no live activation')
-    check=json.loads(result.read_text());need(check['status']=='passed' and check['correctedAdmission']=='passed' and check['matchingOwnedProcessCount']==0 and check['liveInference'] is False,'Retained continuation check blocked')
+    check=json.loads(result.read_text());need(check['scope']=='offline_serial_admission_diagnostic' and check['runId']=='976e194b-0992-49f3-b4cc-59181e94a193' and check['liveInference'] is False and check['networkCalls']==0,'Unexpected recheck output')
     durable(out/'WP03-continuation-recheck.json',(json.dumps(check,indent=2)+'\n').encode());report['continuationRecheckSha256']=digest(out/'WP03-continuation-recheck.json')
+    need(rc==0 and check['status']=='passed' and check['correctedAdmission']=='passed' and check['matchingOwnedProcessCount']==0,'Retained continuation check blocked; no live activation')
     stage='source_regression'
     rc=run(['npm','run','qualify:isolated','--','test-wp03',ecc_sha,str(zed),str(hist)],'source')
     lines=(q/'source.log').read_text().splitlines();sources=[Path(l.removeprefix('Sanitized report: ')) for l in lines if l.startswith('Sanitized report: ')]
@@ -96,6 +96,7 @@ try:
     stage='post_live_integrity'
     need(v['safe_binary'](binary)==expected and v['artifact_helpers']['tree_digest'](snapshot)==before,'Native artifact drift')
     v['source'](ROOT,ecc_sha,'ECC');v['source'](zed,zed_sha,'zed-ecc');report['postIntegrity']='passed'
+    stage='live_result'
     need(rc==0 and result.is_file() and live['status']=='passed' and live['ecc']==ecc_sha and live['zed']==zed_sha,'Serial execution blocked; preserve evidence, do not replay')
     report['status']='passed'
 except Exception as exc:
