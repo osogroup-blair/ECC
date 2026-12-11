@@ -47,10 +47,11 @@ export async function dispatchPreparedNativeRouter(domain,binding,raw,credential
 // Deterministic metadata projection only: terminal and attempt records must match the correlated usage row and observed all-attempt cost.
 export function nativeTerminalFailureDetails(usage,receipt,terminal,attemptPage,terminalSha256,attemptSha256){
  const u=normalizeUsage(usage,receipt.clientId,receipt.routerId).record;
- need(u?.status==='error'&&receipt.state==='terminal_failed'&&hash(usage)===receipt.usageHash&&/^[a-f0-9]{64}$/.test(terminalSha256)&&/^[a-f0-9]{64}$/.test(attemptSha256),'Native failure correlation mismatch');
+ need(u&&['error','partial'].includes(u.status)&&receipt.terminalFailure?.status===u.status&&receipt.state==='terminal_failed'&&hash(usage)===receipt.usageHash&&/^[a-f0-9]{64}$/.test(terminalSha256)&&/^[a-f0-9]{64}$/.test(attemptSha256),'Native failure correlation mismatch');
  const t=normalizeTerminal(terminal,u),p=normalizeAttemptPage(attemptPage,0,50);
- need(t.status==='error'&&t.routing.attempt_count===1&&p.nextAfter===null&&p.items.length===1&&p.items[0].outcome==='failed'&&costE8(p.items[0].cost_usd)===receipt.actualCostE8,'Native failure attempt mismatch');
+ need(t.status===receipt.terminalFailure.status&&t.routing.attempt_count===1&&p.nextAfter===null&&p.items.length===1&&p.items[0].outcome==='failed'&&costE8(p.items[0].cost_usd)===receipt.actualCostE8,'Native failure attempt mismatch');
  const a=p.items[0];
+ if(t.status==='partial')need(t.error!==null&&a.error!==null&&hash(a.error)===hash(t.error)&&a.dispatched===true&&a.provider===u.resolved_provider&&a.model===u.resolved_model&&a.usage?.inputTokens===receipt.inputTokens&&a.usage?.outputTokens===receipt.outputTokens&&a.usage_estimated===false,'Native partial failure evidence mismatch');
  return {state:'recorded',terminalSha256,attemptSha256,terminal:{status:t.status,httpStatus:t.http_status,error:t.error,buildCommit:t.build_commit},attempt:{number:a.attempt_no,provider:a.provider,model:a.model,outcome:a.outcome,error:a.error,dispatched:a.dispatched??null,costUsd:a.cost_usd,costSource:a.cost_source??null,usage:a.usage??null}};
 }
 // At most two read-only GETs, under the existing request deadline. Never turns a failed observation into dispatch authority.
