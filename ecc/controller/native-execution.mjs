@@ -3,7 +3,7 @@
 import {need,hash,sha,digest,pathOk,canonical} from '../contracts/engineering-domain.mjs';
 import {nativeScope} from './native-workspace.mjs';
 import {validateRouterPolicy} from '../contracts/native-router-policy.mjs';
-import {bindRoundPermission} from './native-round.mjs';
+import {bindRoundPermission,scopedNativeToolCallId} from './native-round.mjs';
 import {uuid} from '../../packages/model-router/contract.mjs';
 const names=['list_directory','read_file','write_file','edit_file'];
 const ident=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
@@ -44,7 +44,7 @@ export function applyExecution(e,a,task,s,x){
   exact(x,['kind','expectedHead','permission']);const p=x.permission,c=e.policy;
   exact(p,['permissionId','toolCallId','toolName','optionId','sessionId','instanceId','requestId','relativePath','inputHash','snapshotHash',...(Object.hasOwn(p,'roundClientId')?['roundClientId']:[])]);
   if(Object.hasOwn(p,'roundClientId'))need(uuid(p.roundClientId)&&!e.permissions.some(q=>q.roundClientId===p.roundClientId),'Invalid or replayed Router round grant');
-  need(c&&c.captureOnly!==true&&c.probeOnly!==true&&s.state==='running'&&!s.pending&&s.sessionId===p.sessionId&&s.instanceId===p.instanceId&&p.instanceId===c.instanceId&&s.requestId===p.requestId&&p.requestId===c.requestId&&s.promptHash===c.promptHash&&c.tools.includes(p.toolName)&&ident(p.permissionId)&&ident(p.toolCallId)&&ident(p.optionId)&&(p.relativePath===''||pathOk(p.relativePath))&&digest(p.inputHash)&&digest(p.snapshotHash)&&e.permissions.length<256&&e.permissions.every(q=>q.receipt?.disposition==='observed'&&q.permissionId!==p.permissionId&&q.toolCallId!==p.toolCallId),'Permission identity or replay rejected');
+  need(c&&c.captureOnly!==true&&c.probeOnly!==true&&s.state==='running'&&!s.pending&&s.sessionId===p.sessionId&&s.instanceId===p.instanceId&&p.instanceId===c.instanceId&&s.requestId===p.requestId&&p.requestId===c.requestId&&s.promptHash===c.promptHash&&c.tools.includes(p.toolName)&&ident(p.permissionId)&&(ident(p.toolCallId)||c.serialOnly===true&&scopedNativeToolCallId(p.toolCallId))&&ident(p.optionId)&&(p.relativePath===''||pathOk(p.relativePath))&&digest(p.inputHash)&&digest(p.snapshotHash)&&e.permissions.length<256&&e.permissions.every(q=>q.receipt?.disposition==='observed'&&q.permissionId!==p.permissionId&&q.toolCallId!==p.toolCallId),'Permission identity or replay rejected');
   const w=['write_file','edit_file'].includes(p.toolName),scope=a.body.scope,rel=p.relativePath;
   need(w?scope.writePaths.some(root=>rel!==root&&within(root,rel))&&!scope.protectedPaths.some(root=>within(root,rel)||within(rel,root)):p.toolName==='list_directory'&&(rel===''||scope.readPaths.some(root=>within(root,rel)||within(rel,root)))||p.toolName==='read_file'&&scope.readPaths.some(root=>within(root,rel)),'Permission scope rejected');
   if(c.serialOnly===true)need(e.lease&&Object.hasOwn(p,'roundClientId'),'Serial permission requires leased round');
@@ -62,7 +62,7 @@ export function permissionIntent(a,task,e,s,status,permissionId,router=null){
  const p=e.policy,scope=nativeScope(a.body.scope);
  need(p&&p.captureOnly!==true&&p.probeOnly!==true&&status?.source==='zed.native_agent'&&status.taskMode==='authorized_task_v1'&&status.taskHash===task.taskHash&&status.instanceId===s.instanceId&&status.sessionId===s.sessionId&&status.requestId===s.requestId&&status.outcome?.state==='pending'&&status.waitingForConfirmation===true&&status.hadError===false&&Array.isArray(status.pendingPermissions)&&status.pendingPermissions.length===1,'Native status is not an exact pending permission observation');
  const q=status.pendingPermissions[0],tool=q.tool;
- need(q.permissionRequestId===permissionId&&q.kind==='PermissionGrant'&&q.genericRequest===false&&ident(q.allowOnceOptionId)&&plain(tool)&&ident(tool.toolCallId)&&p.tools.includes(tool.toolName)&&plain(tool.input),'Unsupported native permission request');
+ need(q.permissionRequestId===permissionId&&q.kind==='PermissionGrant'&&q.genericRequest===false&&ident(q.allowOnceOptionId)&&plain(tool)&&(p.serialOnly===true?scopedNativeToolCallId(tool.toolCallId,router?.requests.at(-1)?.observation?.round?.call?.id):ident(tool.toolCallId))&&p.tools.includes(tool.toolName)&&plain(tool.input),'Unsupported native permission request');
  const input=tool.input,raw=input.path;
  need(typeof raw==='string'&&Array.isArray(tool.locations),'Invalid native tool path');
  const root='task',rel=tool.toolName==='list_directory'&&(raw===root||raw===root+'/')?'':raw.startsWith(root+'/')?raw.slice(root.length+1):null;
@@ -70,6 +70,7 @@ export function permissionIntent(a,task,e,s,status,permissionId,router=null){
  const allowed={list_directory:['path'],read_file:['path','start_line','end_line'],write_file:['path','content'],edit_file:['path','edits']}[tool.toolName];
  need(Object.keys(input).every(k=>allowed.includes(k)),'Unexpected native tool input');
  const grant={permissionId,toolCallId:tool.toolCallId,toolName:tool.toolName,optionId:q.allowOnceOptionId,sessionId:s.sessionId,instanceId:s.instanceId,requestId:s.requestId,relativePath:rel,inputHash:hash(input),snapshotHash:hash(status)};
+ if(p.serialOnly===true)need(router?.config&&router.requests.at(-1)?.observation?.round?.call&&scopedNativeToolCallId(tool.toolCallId,router.requests.at(-1).observation.round.call.id),'Native scoped tool identity mismatch');
  if(router?.config)grant.roundClientId=bindRoundPermission(router,e.permissions,grant);
  const transition={kind:'permission_intent',expectedHead:e.head,permission:grant};
  applyExecution(e,a,task,s,transition);

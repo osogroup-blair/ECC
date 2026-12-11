@@ -85,11 +85,17 @@ export function inspectNativeRoundSse(raw,routerId,tools){
  return validateRound({responseHash:sha(raw),routerId,assistantHash,...(tool&&nativeAssistantHash!==assistantHash?{nativeAssistantHash}:{}),finishReason,call:tool,...usage,chunks});
 }
 
-// Provider call id and native ACP id are separate namespaces until live mapping is proven.
+// Pinned native Zed scopes ACP tool ids by owning assistant message index. Keep the
+// entire opaque native id for RPC; verify the exact provider suffix without guessing the index.
+export function scopedNativeToolCallId(nativeId,providerId){
+ if(typeof nativeId!=='string'||nativeId.length>139)return false;
+ const m=/^(0|[1-9][0-9]{0,9}):([A-Za-z0-9_.:-]{1,128})$/.exec(nativeId);
+ return !!m&&(providerId===undefined||label(providerId)&&m[2]===providerId);
+}
 // Serial admission permits at most one pending grant; exact tool/input and round bind it.
 export function bindRoundPermission(router,permissions,permission){
  const last=router.requests.at(-1),o=last?.observation,c=o?.round?.call;
- need(last?.transcript&&uuid(last.clientId)&&o?.state==='settled'&&o.round.finishReason==='tool_calls'&&c&&c.name===permission.toolName&&c.inputHash===permission.inputHash&&!permissions.some(p=>p.roundClientId===last.clientId),'Permission not bound to current observed Router call');
+ need(last?.transcript&&uuid(last.clientId)&&o?.state==='settled'&&o.round.finishReason==='tool_calls'&&c&&c.name===permission.toolName&&c.inputHash===permission.inputHash&&(!String(permission.toolCallId).includes(':')||scopedNativeToolCallId(permission.toolCallId,c.id))&&!permissions.some(p=>p.roundClientId===last.clientId),'Permission not bound to current observed Router call');
  return last.clientId;
 }
 export function requireRoundPermission(router,permissions){
