@@ -55,6 +55,7 @@ export function routerTotals(routers){
  const rows=routers.flatMap(r=>r.requests);let known=0,knownRows=0,unknown=0;
  for(const r of rows){const o=r.observation;if(o?.actualCostE8!=null){known+=o.actualCostE8;knownRows++}else{unknown++;if(o?.knownPartialCostE8!=null){known+=o.knownPartialCostE8;knownRows++}}}
  need(Number.isSafeInteger(known),'Router cost sum overflow');
+ // Legacy unresolved counts all non-continuable requests, including confirmed terminal failures with known cost. It is an admission blocker, not a claim of unknown billing.
  return {requests:rows.length,knownCostE8:rows.length&&!knownRows?null:known,unknownCostRequests:unknown,unresolved:rows.filter(q=>q.observation?.state!=='settled').length};
 }
 export function budgetFor(a,auth,phase,r,related,at,lease=null){
@@ -109,11 +110,15 @@ export function applyRouter(r,a,task,s,x){
  }else if(x.kind==='observe'){
   exact(x,['kind','expectedHead','observation']);const o=x.observation,q=n.requests.at(-1);
   // Preserve replay of immutable legacy observations; new observations may carry sanitized selection identities.
-  exact(o,['clientId','state','responseHash','routerId','usageHash','actualCostE8','knownPartialCostE8','inputTokens','outputTokens','attemptCount',...(Object.hasOwn(o,'selection')?['selection']:[]),...(Object.hasOwn(o,'round')?['round']:[])]);
+  exact(o,['clientId','state','responseHash','routerId','usageHash','actualCostE8','knownPartialCostE8','inputTokens','outputTokens','attemptCount',...(Object.hasOwn(o,'selection')?['selection']:[]),...(Object.hasOwn(o,'round')?['round']:[]),...(Object.hasOwn(o,'terminalFailure')?['terminalFailure']:[])]);
   if(Object.hasOwn(o,'selection')){exact(o.selection,['provider','model']);need(o.usageHash!==null&&selectionLabel(o.selection.provider)&&selectionLabel(o.selection.model),'Invalid Router selection evidence')}
-  need(q&&!q.observation&&q.clientId===o.clientId&&['settled','cost_overrun','accounting_incomplete','uncertain'].includes(o.state)&&[o.responseHash,o.usageHash].every(v=>v===null||digest(v))&&(o.routerId===null||uuid(o.routerId))&&[o.actualCostE8,o.knownPartialCostE8,o.inputTokens,o.outputTokens,o.attemptCount].every(v=>v===null||integer(v,0,Number.MAX_SAFE_INTEGER)),'Router observation mismatch');
+  need(q&&!q.observation&&q.clientId===o.clientId&&['settled','cost_overrun','terminal_failed','accounting_incomplete','uncertain'].includes(o.state)&&[o.responseHash,o.usageHash].every(v=>v===null||digest(v))&&(o.routerId===null||uuid(o.routerId))&&[o.actualCostE8,o.knownPartialCostE8,o.inputTokens,o.outputTokens,o.attemptCount].every(v=>v===null||integer(v,0,Number.MAX_SAFE_INTEGER)),'Router observation mismatch');
   if(['settled','cost_overrun'].includes(o.state))need(o.responseHash!==null&&o.routerId!==null&&o.usageHash!==null&&o.actualCostE8!==null&&o.knownPartialCostE8===null&&o.inputTokens!==null&&o.outputTokens!==null&&o.outputTokens<=q.outputTokens&&o.attemptCount===1&&(o.state==='cost_overrun')===(o.actualCostE8>q.routeCostE8),'Invalid accounting settlement');
-  else need(o.actualCostE8===null,'Incomplete accounting cannot settle cost');
+  else if(o.state==='terminal_failed'){
+   const f=o.terminalFailure;exact(f,['status','costBasis','usageCompleteness','logicalCompletionCostUsd','routeCostExceeded']);
+   need(f.status==='error'&&f.costBasis==='all_attempts'&&['complete','unknown'].includes(f.usageCompleteness)&&(f.logicalCompletionCostUsd===null||typeof f.logicalCompletionCostUsd==='number'&&Number.isFinite(f.logicalCompletionCostUsd)&&f.logicalCompletionCostUsd>=0)&&o.responseHash!==null&&o.routerId!==null&&o.usageHash!==null&&o.actualCostE8!==null&&o.knownPartialCostE8===null&&o.attemptCount===1&&!Object.hasOwn(o,'round')&&f.routeCostExceeded===(o.actualCostE8>q.routeCostE8)&&(f.usageCompleteness==='unknown'?o.inputTokens===null&&o.outputTokens===null:o.inputTokens!==null&&o.outputTokens!==null),'Invalid terminal failed accounting');
+  }else need(o.actualCostE8===null,'Incomplete accounting cannot settle cost');
+  need((o.state==='terminal_failed')===Object.hasOwn(o,'terminalFailure'),'Invalid terminal failure marker');
   if(Object.hasOwn(o,'round')){validateRound(o.round);need(q.transcript&&o.state==='settled'&&o.round.responseHash===o.responseHash&&o.round.routerId===o.routerId&&o.round.inputTokens===o.inputTokens&&o.round.outputTokens===o.outputTokens&&(o.round.call===null||r.config.tools.some(t=>t.name===o.round.call.name)),'Serial round receipt mismatch')}
   q.observation=o;
  }else throw Error('Unknown Router journal transition');
@@ -126,6 +131,7 @@ export function routerObservation(intent,{responseHash,routerId,usage,round}){
  const u=normalizeUsage(usage,intent.clientId,base.routerId).record;if(!u)return base;
  const t=u.attempt_totals,actual=costE8(t?.known_cost_usd);
  const complete=u.status==='success'&&u.attempt_count===1&&!u.fallback_used&&!u.usage_estimated&&t?.attempts===1&&t.cost_completeness==='complete'&&t.usage_completeness==='complete'&&actual!==null&&Number.isSafeInteger(t.input_tokens)&&Number.isSafeInteger(t.output_tokens)&&t.output_tokens<=intent.outputTokens&&base.responseHash!==null&&base.routerId!==null;
+ const failedCostComplete=u.status==='error'&&u.attempt_count===1&&!u.fallback_used&&!u.usage_estimated&&t?.attempts===1&&t.attempts_without_cost===0&&t.cost_completeness==='complete'&&actual!==null&&base.responseHash!==null&&base.routerId!==null&&['complete','unknown'].includes(t.usage_completeness);
  const verifiedRound=round!==undefined&&round!==null&&complete&&actual<=intent.routeCostE8&&intent.transcript&&validateRound(round)&&round.responseHash===base.responseHash&&round.routerId===base.routerId&&round.inputTokens===t.input_tokens&&round.outputTokens===t.output_tokens?round:null;
- return {...base,...(verifiedRound?{round:verifiedRound}:{}),routerId:u.requestId,usageHash:hash(usage),state:complete?(actual>intent.routeCostE8?'cost_overrun':'settled'):'accounting_incomplete',actualCostE8:complete?actual:null,knownPartialCostE8:complete?null:actual,inputTokens:t?.input_tokens??null,outputTokens:t?.output_tokens??null,attemptCount:u.attempt_count,selection:{provider:u.resolved_provider,model:u.resolved_model}};
+ return {...base,...(verifiedRound?{round:verifiedRound}:{}),...(failedCostComplete?{terminalFailure:{status:'error',costBasis:'all_attempts',usageCompleteness:t.usage_completeness,logicalCompletionCostUsd:u.actual_cost_usd,routeCostExceeded:actual>intent.routeCostE8}}:{}),routerId:u.requestId,usageHash:hash(usage),state:complete?(actual>intent.routeCostE8?'cost_overrun':'settled'):failedCostComplete?'terminal_failed':'accounting_incomplete',actualCostE8:complete||failedCostComplete?actual:null,knownPartialCostE8:complete||failedCostComplete?null:actual,inputTokens:t?.input_tokens??null,outputTokens:t?.output_tokens??null,attemptCount:u.attempt_count,selection:{provider:u.resolved_provider,model:u.resolved_model}};
 }

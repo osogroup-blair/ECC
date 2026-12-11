@@ -3,6 +3,8 @@
 import {routerRequest} from '../../packages/model-router/transport.mjs';
 import {readKey} from '../../packages/model-router/credential.mjs';
 import {routerIdentity,normalizeUsage} from '../../packages/model-router/contract.mjs';
+import {normalizeTerminal,normalizeAttemptPage} from '../../packages/model-router/terminal.mjs';
+import {costE8} from '../contracts/native-router-policy.mjs';
 import {need,sha,hash} from '../contracts/engineering-domain.mjs';
 import {inspectNativeRoundSse} from './native-round.mjs';
 export async function dispatchPreparedNativeRouter(domain,binding,raw,credential,signal,retain,serialLeaseHash=null){
@@ -14,7 +16,7 @@ export async function dispatchPreparedNativeRouter(domain,binding,raw,credential
  need(typeof retain==='function','Private durable round evidence sink required');
  const prepared=domain.prepareNativeRouterRequest(projectId,planHash,assignmentId,raw);
  need((serial?prepared.serialLeaseHash===serialLeaseHash:prepared.dispatchAllowed===true&&prepared.runtimePermissionsEnforced===true)&&sha(prepared.wire)===prepared.intent.bodyHash,'No durable Router dispatch authority');
- const q=prepared.intent;let responseHash=null,routerId=null,usage=null,round=null;
+ const q=prepared.intent;let responseHash=null,routerId=null,usage=null,round=null,failureEvidence=null;
  const remaining=()=>{const now=Date.now();need(Number.isSafeInteger(q.reservedAt)&&Number.isSafeInteger(q.expiresAt)&&now>=q.reservedAt&&now<q.expiresAt,'Router reservation expired');return Math.min(q.deadlineMs,q.expiresAt-now)};
  try{
   retain(q.clientId,'router-request',prepared.wire);
@@ -28,13 +30,40 @@ export async function dispatchPreparedNativeRouter(domain,binding,raw,credential
   usage=await reconcileUsage(key,q.clientId,routerId,signal,Math.min(q.expiresAt,Date.now()+15000),retain);
   const obs=domain.recordNativeRouterObservation(projectId,assignmentId,q.clientId,{responseHash,routerId,usage,round});
   const observed=obs.router.requests.at(-1).observation;
+  if(observed.state==='terminal_failed'){
+   failureEvidence=await inspectNativeTerminalFailure(key,q.clientId,routerId,usage,observed,signal,Math.min(q.expiresAt,Date.now()+10000),retain);
+   throw Error('Native Router terminal failure; no replay');
+  }
   need(observed.state==='settled'&&observed.round&&round&&hash(observed.round)===hash(round)&&Date.now()<q.expiresAt,'Router stream or accounting incomplete; no further dispatch');
   return {raw:response.raw,contentType:'text/event-stream',clientId:q.clientId,routerId:obs.router.requests.at(-1).observation.routerId};
  }catch{
   const existing=domain.inspectNativeRouter(projectId,assignmentId).router.requests.find(x=>x.clientId===q.clientId);
   if(existing&&!existing.observation)domain.recordNativeRouterObservation(projectId,assignmentId,q.clientId,{responseHash,routerId,usage});
+  if(existing?.observation?.state==='terminal_failed')throw Object.assign(Error('Native Router terminal failure; no replay'),{failureEvidence:failureEvidence??{state:'inspection_unavailable'}});
   throw Error('Native Router dispatch or accounting unresolved; no replay');
  }
+}
+
+// Deterministic metadata projection only: terminal and attempt records must match the correlated usage row and observed all-attempt cost.
+export function nativeTerminalFailureDetails(usage,receipt,terminal,attemptPage,terminalSha256,attemptSha256){
+ const u=normalizeUsage(usage,receipt.clientId,receipt.routerId).record;
+ need(u?.status==='error'&&receipt.state==='terminal_failed'&&hash(usage)===receipt.usageHash&&/^[a-f0-9]{64}$/.test(terminalSha256)&&/^[a-f0-9]{64}$/.test(attemptSha256),'Native failure correlation mismatch');
+ const t=normalizeTerminal(terminal,u),p=normalizeAttemptPage(attemptPage,0,50);
+ need(t.status==='error'&&t.routing.attempt_count===1&&p.nextAfter===null&&p.items.length===1&&p.items[0].outcome==='failed'&&costE8(p.items[0].cost_usd)===receipt.actualCostE8,'Native failure attempt mismatch');
+ const a=p.items[0];
+ return {state:'recorded',terminalSha256,attemptSha256,terminal:{status:t.status,httpStatus:t.http_status,error:t.error,buildCommit:t.build_commit},attempt:{number:a.attempt_no,provider:a.provider,model:a.model,outcome:a.outcome,error:a.error,dispatched:a.dispatched??null,costUsd:a.cost_usd,costSource:a.cost_source??null,usage:a.usage??null}};
+}
+// At most two read-only GETs, under the existing request deadline. Never turns a failed observation into dispatch authority.
+async function inspectNativeTerminalFailure(key,clientId,routerId,usage,receipt,signal,end,retain){
+ try{
+  const get=async(suffix,query={},name)=>{
+   need(Date.now()<end,'Native terminal diagnostic deadline');
+   const r=await routerRequest({path:'/v1/requests/'+routerId+suffix,method:'GET',key,query,signal,deadlineMs:Math.max(1,Math.min(4000,end-Date.now())),maxBytes:131072});
+   retain(clientId,name,r.raw);need(r.status===200,'Native terminal diagnostic unavailable');return r.raw;
+  };
+  const t=await get('',{},'terminal-detail'),a=await get('/attempts',{after_attempt:'0',limit:'50'},'terminal-attempts');
+  return nativeTerminalFailureDetails(usage,receipt,JSON.parse(t.toString('utf8')),JSON.parse(a.toString('utf8')),sha(t),sha(a));
+ }catch{return {state:'inspection_unavailable'}}
 }
 
 // Probe-only path. Never retry POST; bounded GET reconciliation only.
